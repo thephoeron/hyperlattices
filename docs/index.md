@@ -1,50 +1,29 @@
-# Hyperlattices: User's Guide
+# HYPERLATTICES
 
-> :warning: Disclaimer: this documentation has been generated using the [GitHub Copilot Chat](https://github.com/features/preview/copilot-x) private beta, and may contain errors or omissions. Please report any issues to the [GitHub repository](https://github.com/thephoeron/hyperlattices/issues).
+Finite lattices, hyperlattices, superlattices and Morgado hyperlattices for
+Common Lisp, following the axioms of the published literature. Portable ANSI
+Common Lisp with no dependencies.
 
-The `HYPERLATTICES` library provides Generalized Lattice data-types for Common Lisp, including Algebraic Lattices, Hyperlattices, and Probabilistic Hyperlattices.
+- [README](https://github.com/thephoeron/hyperlattices#readme): the
+  definitions the library follows, with references, a quick start, and the
+  choices the definitions leave open.
+- [API reference](api.md): every exported symbol, generated from the
+  docstrings by `t/tools/api-reference.lisp`.
+- [Changelog](https://github.com/thephoeron/hyperlattices/blob/main/CHANGELOG.md)
 
-This manual provides an overview of the interface and implementation of generalized lattices, the use of included generic function interface for manipulating these data-types, and many examples of their real-world applications, including example source-code and algorithm specifications.
+```lisp
+(ql:quickload "hyperlattices")
 
-## Basic Usage
-
-- [Posets](posets.md)
-- [Generalized Lattices](generalized-lattices.md)
-- [Lattices](lattices.md)
-- [Probabilistic Lattices](probabilistic-lattices.md)
-- [Hyperlattices](hyperlattices.md)
-- [Probabilistic Hyperlattices](probabilistic-hyperlattices.md)
-
-## Plotting Hyperlattices
-
-- [Overview](plotting.md)
-- [Plotting Lattices](plotting-lattices.md)
-- [Plotting Hyperlattices](plotting-hyperlattices.md)
-- [Plotting Probabilistic Hyperlattices](plotting-probabilistic-hyperlattices.md)
-
-## Real-World Applications of Hyperlattices
-
-- [Hyperlattices for Distributed Computing](distributed-computing.md)
-- [Hyperlattices for Logic Programming and Theorem Proving](logic-programming.md)
-- [Hyperlattices for Homomorphic Encryption](homomorphic-encryption.md)
-- [Hyperlattices for Machine Learning](machine-learning.md)
-    - [Applications of Hyperlattices in Machine Learning](machine-learning-applications.md)
-    - [Advantages of Hyperlattices over Other Models](advantages-over-other-models.md)
-    - [Limitations of and Alternatives to Hyperlattices](limitations-alternatives.md)
-    - [Common Challenges in Learning Hyperlattices](learning-challenges.md)
-    - [Activation Functions for Hyperlattices](activation-functions.md)
-    - [Learning Parameters of Hyperlattices](learning-parameters.md)
-    - [Variational Inference in Hyperlattices](variational-inference.md)
-    - [Regularization of Hyperlattices](regularization.md)
-    - [Evaluating Performance of Hyperlattices](performance.md)
-    - [Evaluation Metrics for Hyperlattices](evaluation-metrics.md)
-        - [ROC Curves](roc-curve.md)
+(let ((m3 (hyperlattices:diamond-lattice)))
+  (list (hyperlattices:distributive-p m3)
+        (hyperlattices:width m3)))
+;; => (NIL 3)
+```
 
 ---
 
 The Hyperlattice project logo generated with [Midjourney](https://www.midjourney.com) 5.1
 
-Copyright &copy; 2023, ["the Phoeron" Colin J.E. Lupton](https://thephoeron.github.io/). Released under the MIT License.
+Copyright &copy; 2023--2026, ["the Phoeron" Colin J.E. Lupton](https://thephoeron.github.io/). Released under the MIT License.
 
 Back to [//thephoeron.github.io](https://thephoeron.github.io)
-

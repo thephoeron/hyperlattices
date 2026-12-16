@@ -1,49 +1,46 @@
-(in-package :cl-user)
+;;;; hyperlattices.asd
 
-(defpackage hyperlattices/asdf
-  (:nicknames hyperlattices/sys)
-  (:use cl asdf uiop))
+;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
+;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 
-(in-package :hyperlattices/asdf)
-
-(defsystem hyperlattices
-  :description "Generalized Lattice algebraic datatypes, incl., LATTICE, HYPERLATTICE, PROBABILISTIC-LATTICE, and PROBABILISTIC-HYPERLATTICE."
+(defsystem "hyperlattices"
+  :description "Finite lattices, hyperlattices, superlattices and Morgado hyperlattices,
+following the axioms of the hyperstructure literature."
   :author "\"the Phoeron\" Colin J.E. Lupton"
   :mailto "thephoeron@protonmail.com"
+  :license "MIT"
+  :version (:read-file-form "VERSION")
   :homepage "https://thephoeron.github.io/hyperlattices/"
   :source-control (:git "https://github.com/thephoeron/hyperlattices.git")
   :bug-tracker "https://github.com/thephoeron/hyperlattices/issues"
-  :license "MIT"
-  :version (:read-file-form "VERSION")
-  :depends-on (alexandria
-               serapeum
-               closer-mop
-               ; baphomet
-               trivial-types)
+  :depends-on ()
   :serial t
-  :components ((:file "generic-interface")
-               (:file "hash-table-utils")
-               (:file "poset")
-               (:file "generalized-lattice")
-               (:file "lattice")
-               (:file "probabilistic-lattice")
-               (:file "hyperlattice")
-               (:file "probabilistic-hyperlattice"))
-  :in-order-to ((test-op (test-op :hyperlattices/test))))
+  :pathname "src/"
+  :components ((:file "package")
+               (:file "bitset")
+               (:file "conditions")
+               (:file "core")
+               (:file "axioms")
+               (:file "order")
+               (:file "properties")
+               (:file "morphisms")
+               (:file "constructions")
+               (:file "examples"))
+  :in-order-to ((test-op (test-op "hyperlattices/test"))))
 
-(defsystem hyperlattices/test
-  :description "PARACHUTE-powered test suite for the HYPERLATTICES library."
+(defsystem "hyperlattices/test"
+  :description "The cl-falsify test suite for HYPERLATTICES."
   :author "\"the Phoeron\" Colin J.E. Lupton"
   :mailto "thephoeron@protonmail.com"
-  :homepage "https://thephoeron.github.io/hyperlattices/"
-  :source-control (:git "https://github.com/thephoeron/hyperlattices.git")
-  :bug-tracker "https://github.com/thephoeron/hyperlattices/issues"
   :license "MIT"
   :version (:read-file-form "VERSION")
-  :depends-on (hyperlattices
-               parachute)
+  :depends-on ("hyperlattices" "cl-falsify")
   :serial t
-  :components ((:module "test"
-                :serial t
-                :components ((:file "hyperlattice-tests"))))
-  :perform (test-op (op c) (uiop:symbol-call :parachute :test :hyperlattices/test)))
+  :pathname "t/"
+  :components ((:file "package")
+               (:file "suite")
+               (:file "known-answers")
+               (:file "properties")
+               (:file "hardening"))
+  :perform (test-op (op c)
+             (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))

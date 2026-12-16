@@ -1,0 +1,51 @@
+;;;; conditions.lisp
+
+;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
+;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
+
+(in-package #:hyperlattices)
+
+(define-condition hyperlattice-error (error) ()
+  (:documentation "Superclass of every error signalled by this library."))
+
+(define-condition simple-hyperlattice-error (hyperlattice-error simple-error) ())
+
+(defun hl-error (control &rest arguments)
+  (error 'simple-hyperlattice-error :format-control control
+                                    :format-arguments arguments))
+
+(define-condition axiom-violation (hyperlattice-error)
+  ((axiom :initarg :axiom :reader axiom-violation-axiom)
+   (witnesses :initarg :witnesses :reader axiom-violation-witnesses)
+   (structure :initarg :structure :reader axiom-violation-structure))
+  (:report (lambda (condition stream)
+             (format stream "Axiom ~S (~A) fails for ~{~S~^, ~}."
+                     (axiom-violation-axiom condition)
+                     (axiom-description (axiom-violation-axiom condition))
+                     (axiom-violation-witnesses condition))))
+  (:documentation "Signalled when a structure fails one of its axioms.
+The witnesses are the elements for which the axiom fails."))
+
+(define-condition not-an-element (hyperlattice-error)
+  ((object :initarg :object :reader not-an-element-object)
+   (structure :initarg :structure :reader not-an-element-structure))
+  (:report (lambda (condition stream)
+             (format stream "~S is not an element of ~S."
+                     (not-an-element-object condition)
+                     (not-an-element-structure condition))))
+  (:documentation "Signalled when an object that is not in the structure's carrier is passed
+where an element is needed. The object is the stranger."))
+
+(define-condition not-single-valued (hyperlattice-error)
+  ((operation :initarg :operation :reader not-single-valued-operation)
+   (arguments :initarg :arguments :reader not-single-valued-arguments)
+   (result :initarg :result :reader not-single-valued-result))
+  (:report (lambda (condition stream)
+             (format stream "The ~(~A~) of ~{~S~^ and ~} is ~S, not a single element; ~
+                             use ~:@(~A~)-SET for the full result."
+                     (not-single-valued-operation condition)
+                     (not-single-valued-arguments condition)
+                     (not-single-valued-result condition)
+                     (not-single-valued-operation condition))))
+  (:documentation "Signalled by JOIN or MEET when the result is not exactly one element.
+Use JOIN-SET or MEET-SET for the whole result."))
