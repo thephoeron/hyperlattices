@@ -8,8 +8,9 @@ Finite lattices, hyperlattices, superlattices and Morgado hyperlattices for
 Common Lisp, following the axioms of the published literature. Portable ANSI
 Common Lisp with no dependencies.
 
-Version 0.2.0 is a rewrite. It replaces every class and function of 0.1.5;
-[CHANGELOG.md](./CHANGELOG.md) lists what was removed and what replaces it.
+Version 1.0.0 is a rewrite, and its API is meant to be the stable one. It
+replaces every class and function of 0.1.5; [CHANGELOG.md](./CHANGELOG.md)
+lists what was removed and what replaces it.
 
 ## What a hyperlattice is
 
@@ -196,7 +197,7 @@ judge them:
 ## Not included
 
 "Probabilistic lattice" and "probabilistic hyperlattice", which 0.1.5
-sketched, have no settled definition in the hyperlattice literature, so 0.2.0
+sketched, have no settled definition in the hyperlattice literature, so 1.0.0
 leaves them out rather than guess. They belong in a separate system once their
 axioms are pinned to a source, for instance Narens' probabilistic lattices.
 
@@ -263,7 +264,7 @@ Results are from the CI run on 2026-12-16.
 
 ## About this release
 
-Release 0.2.0 was written by Claude (Anthropic's AI model): first drafted in a
+Release 1.0.0 was written by Claude (Anthropic's AI model): first drafted in a
 claude.ai conversation, then compiled, reviewed against the sources above,
 fixed and given its cl-falsify suite, CI and documentation. It was
 orchestrated by "the Phoeron" Colin J.E. Lupton, who maintains the library.

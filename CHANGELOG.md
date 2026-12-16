@@ -4,14 +4,14 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.0] - 2026-12-16
+## [1.0.0] - 2026-12-16
 
 A rewrite. Version 0.1.5 loaded on SBCL, but most of its generic functions
 returned their argument unchanged, its lattice join and meet were fixed
 functions of the symbols `top` and `bottom`, its only test checked that 1 = 1,
 and LispWorks rejected its class definitions (issue #1). Nothing in it is
-kept. Under SemVer §4 a 0.y.z release may change the
-public API; this one replaces all of it.
+kept. The public API is all new, and version 1.0.0 marks it as the stable
+one (SemVer §5): a later breaking change to it needs a new major version.
 
 ### Removed
 
@@ -97,4 +97,4 @@ Every package, class and function of 0.1.5:
 - Issue #1: the LispWorks error on `funcallable-standard-class` is gone,
   because the code that caused it is gone.
 
-[0.2.0]: https://github.com/thephoeron/hyperlattices/compare/e08614b...v0.2.0
+[1.0.0]: https://github.com/thephoeron/hyperlattices/compare/e08614b...v1.0.0
