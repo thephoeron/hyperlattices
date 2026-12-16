@@ -45,11 +45,11 @@
 :SUPERLATTICE) from SPEC, passing KEYS to the constructor."
   (let ((elements (spec-elements spec)) (test (spec-test spec)))
     (ecase kind
-      (:lattice (apply #'hl:make-lattice elements (single (spec-join spec)) (single (spec-meet spec))
+      (:lattice (apply #'hyperlattices:make-lattice elements (single (spec-join spec)) (single (spec-meet spec))
                        :test test keys))
-      (:hyperlattice (apply #'hl:make-hyperlattice elements (spec-join spec) (single (spec-meet spec))
+      (:hyperlattice (apply #'hyperlattices:make-hyperlattice elements (spec-join spec) (single (spec-meet spec))
                             :test test keys))
-      (:superlattice (apply #'hl:make-superlattice elements (spec-join spec) (spec-meet spec)
+      (:superlattice (apply #'hyperlattices:make-superlattice elements (spec-join spec) (spec-meet spec)
                             :test test keys)))))
 
 ;;; Generators
@@ -383,7 +383,7 @@ hyperlattice at all.  SYMMETRIC makes both tables commutative."
 (defun library-spec (structure)
   "A spec that reads STRUCTURE through the public API, for comparing two
 library structures with the models."
-  (make-spec :elements (hl:elements structure)
-             :join (lambda (a b) (hl:join-set structure a b))
-             :meet (lambda (a b) (hl:meet-set structure a b))
+  (make-spec :elements (hyperlattices:elements structure)
+             :join (lambda (a b) (hyperlattices:join-set structure a b))
+             :meet (lambda (a b) (hyperlattices:meet-set structure a b))
              :test 'equal))

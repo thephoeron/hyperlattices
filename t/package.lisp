@@ -7,5 +7,4 @@
 
 (defpackage #:hyperlattices-test
   (:use #:common-lisp #:cl-falsify)
-  (:local-nicknames (#:hl #:hyperlattices))
   (:export #:all))

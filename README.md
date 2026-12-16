@@ -148,7 +148,10 @@ judge them:
 - **Equality.** Each structure has a carrier test: `eq`, `eql`, `equal` (the
   default) or `equalp`, given as a symbol or a function. Elements can be any
   objects that test tells apart; duplicates keep their first occurrence.
-- **Packages.** One package, no global nicknames. Use package-local nicknames.
+- **Packages.** One package, no global nicknames. Use package-local nicknames
+  where your Lisp has them, as in the quick start; on one without them, such
+  as CLISP 2.49, write the `hyperlattices:` prefix in full. The test suite
+  does that, so that it runs everywhere.
 
 ## Not included
 
