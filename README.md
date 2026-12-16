@@ -13,6 +13,46 @@ Version 0.2.0 is a rewrite. It replaces every class and function of 0.1.5;
 
 ## What a hyperlattice is
 
+### In brief
+
+If you know algebraic data types, think of a lattice as an abstract type `L`
+with two binary operations and a few laws, much as a monoid is a type with
+one operation and its laws:
+
+- **join** (∨) gives the least element above both arguments: `max` on
+  integers, `union` on sets, or the least common supertype in a type system
+  where every pair of types has one.
+- **meet** (∧) gives the greatest element below both: `min`, `intersection`,
+  or the greatest common subtype.
+
+Both operations are idempotent (x ∨ x = x), associative and commutative, so
+neither grouping nor argument order matters. They are tied together by
+absorption (x ∨ (x ∧ y) = x and x ∧ (x ∨ y) = x). Reading x ≤ y as
+x ∧ y = x gives a partial order in which x ∨ y is the least upper bound of x
+and y, and x ∧ y the greatest lower bound.
+
+A **hyperlattice** keeps the meet but lets the join return a non-empty *set*
+of elements instead of a single one:
+
+```
+join : L × L → NonEmptySet(L)    ; a hyperoperation
+meet : L × L → L
+```
+
+The laws are restated for sets. Where a lattice law says that two results are
+equal, the hyperlattice law says either that an element belongs to a result,
+or that two sets are equal once the join is applied to each element of a set
+and the results are united. For example, take 0, 1 and 2 with `min` as the
+meet, and let x ∨ y be every element at or above `max(x, y)`. Then
+0 ∨ 1 = {1, 2}, and 1 ∨ 1 = {1, 2}, which contains 1 as idempotence asks. In
+this library that structure is `(upset-hyperlattice (chain-lattice 3))`.
+
+A **superlattice** makes the meet set-valued as well. This library stores each
+structure as finite tables and, by default, checks every law when you build
+one, reporting the elements that break a law if one fails.
+
+### Formal definition
+
 A *hyperoperation* on a set L maps each pair of elements to a subset of L.
 For sets A and B, A ∨ B is the union of a ∨ b over a ∈ A and b ∈ B.
 
