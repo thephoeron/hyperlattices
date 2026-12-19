@@ -164,7 +164,11 @@ pp. 96–106, summarized in this roadmap's words).
 
 **Results cited in the 2017 article.** Thms. 3.13 and 3.16 are summarized
 above. Thm. 2.14, on De Morgan's laws, and Thm. 2.25, Kalmbach's
-characterization of orthomodularity, are discussed under 1.4.0.
+characterization of orthomodularity, are discussed under 1.4.0. No published
+errata for the book was found as of 2026-12-19, on Narens' UC Irvine page or
+on World Scientific's page for the book, so the two likely errata noted here
+(Thm. 2.14 under 1.4.0, and statement 6 of Thm. 3.15 above) rest on this
+roadmap's own counterexamples and checks.
 
 **Brute-force checks.**
 
