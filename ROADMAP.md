@@ -298,8 +298,11 @@ A. Monràs, G. Sentís and P. Wittek, "Inductive supervised quantum learning",
 *Phys. Rev. Lett.* 118, 190503 (2017),
 [arXiv 1605.07541](https://arxiv.org/abs/1605.07541). By the arXiv record,
 A. Monràs appears to be the A. Monras of the hidden quantum Markov models
-cited below, though this is not confirmed. The solution itself was not
-published. The published pieces it may rest on:
+cited below, though this is not confirmed. The maintainer believes that
+Wittek was probably referring to work he knew through this collaboration with
+Monràs, the first author of that paper. This is the maintainer's
+recollection and an inference; no published source confirms it. The solution
+itself was not published. The published pieces it may rest on:
 
 - An HMM need not be unifilar, but its *mixed-state presentation* is: its
   states are the distributions over the HMM's states induced by observed
