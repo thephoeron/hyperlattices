@@ -276,6 +276,48 @@ complexity of classical models", *Nat. Commun.* 3, 762 (2012), DOI
 model *classical* processes more compactly, which is not the same goal as a
 machine for quantum systems.
 
+**Candidate resolution of the unifilarity question.** The hyper step gives an
+ε-machine set-valued transitions, which breaks unifilarity. The maintainer
+recalls resolving this with hidden Markov models, in a solution tied to the
+research of Peter Wittek, and recalls that the link is Wittek's book
+*Quantum Machine Learning: What Quantum Computing Means to Data Mining*
+(Academic Press, 2014), which identified such results as independent. This
+is not yet confirmed: the book's published table of contents names no Markov
+models, so the passage still has to be found. The solution itself was not
+published. The published pieces it may rest on:
+
+- An HMM need not be unifilar, but its *mixed-state presentation* is: its
+  states are the distributions over the HMM's states induced by observed
+  words, and each symbol updates such a distribution to exactly one other.
+  P. M. Riechers and J. P. Crutchfield, "Spectral Simplicity of Apparent
+  Complexity, Part I: The Nondiagonalizable Metadynamics of Prediction",
+  *Chaos* (2018), DOI
+  [10.1063/1.4985199](https://doi.org/10.1063/1.4985199),
+  [arXiv 1705.08042](https://arxiv.org/abs/1705.08042), Section IV. The price
+  is size: the mixed-state presentation of a finite HMM can be infinite. In
+  practice the maintainer found this a non-issue in Lisp, because the REPL
+  can always break out of an infinite cycle. The library's finite tables
+  still need an explicit size bound, which check 2 below measures.
+- *Hidden quantum Markov models* generalize HMMs with quantum operations.
+  A. Monras, A. Beige and K. Wiesner, "Hidden Quantum Markov Models and
+  non-adaptive read-out of many-body states", *Applied Mathematical and
+  Computational Sciences* 3, 93 (2011),
+  [arXiv 1002.2337](https://arxiv.org/abs/1002.2337). Conditioning a density
+  matrix on an observed symbol is again a deterministic update.
+
+Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
+
+1. For every HMM up to 3 states over a binary alphabet, with transition
+   probabilities on a rational grid, the mixed states reached by words up to a
+   fixed length form a unifilar presentation that gives the same word
+   probabilities as the HMM.
+2. Reading an ε-machine with set-valued transitions as a non-unifilar HMM,
+   count how often its mixed-state presentation stays finite within a size
+   cap, since this library stores finite tables only.
+3. For hidden quantum Markov models with rational Kraus operators on ℂ², the
+   conditioned density matrices give a unifilar presentation and the same
+   word probabilities.
+
 ## Open questions
 
 - Which hyper-valuation reading (A, B or C) to adopt: the maintainer's
@@ -284,7 +326,7 @@ machine for quantum systems.
   Sorkin's account passes the checks of 1.3.0 or the milestone falls back.
 - How group-theoretic constraints on a quantum hyperlattice trade expressive
   power against structure.
-- How these types serve open-blackfire's quantum metamachines, and what the
-  hyper step means for an ε-machine: set-valued transitions break
-  unifilarity, the property that makes its states the causal states of the
-  process.
+- How these types serve open-blackfire's quantum metamachines, and whether
+  the mixed-state presentation of a hidden Markov model is the right way to
+  restore unifilarity after the hyper step (see the candidate resolution
+  above), given that it can be infinite.
