@@ -255,6 +255,27 @@ present.
    tensor product (Foulis and Randall, 1981). How composites should be built
    stays an open question for this milestone.
 
+## Background: quantum metamachines in open-blackfire
+
+These types come from [open-blackfire](https://github.com/thephoeron/open-blackfire),
+the maintainer's vendor-agnostic quantum computing framework. The first
+virtual quantum machine bootstrapped there was a *quantum metamachine*, the
+maintainer's term for a composable, higher-order system object. It was needed
+to generalize Blackfire over several quantum architectures and modalities.
+
+The maintainer generalized quantum metamachines from ε-machines along the same
+chain as this roadmap: probabilistic, then hyper, then quantum. ε-machines are
+the minimal predictive models of stochastic processes in computational
+mechanics (J. P. Crutchfield and K. Young, "Inferring Statistical Complexity",
+*Phys. Rev. Lett.* 63, 105 (1989)). No published use of the term "quantum
+metamachine" was found. The nearest published work is the quantum ε-machine of
+M. Gu, K. Wiesner, E. Rieper and V. Vedral, "Quantum mechanics can reduce the
+complexity of classical models", *Nat. Commun.* 3, 762 (2012), DOI
+[10.1038/ncomms1761](https://doi.org/10.1038/ncomms1761),
+[arXiv 1102.1994](https://arxiv.org/abs/1102.1994). It uses quantum memory to
+model *classical* processes more compactly, which is not the same goal as a
+machine for quantum systems.
+
 ## Open questions
 
 - Which hyper-valuation reading (A, B or C) to adopt: the maintainer's
@@ -263,5 +284,7 @@ present.
   Sorkin's account passes the checks of 1.3.0 or the milestone falls back.
 - How group-theoretic constraints on a quantum hyperlattice trade expressive
   power against structure.
-- How these types serve [open-blackfire](https://github.com/thephoeron/open-blackfire),
-  which builds a virtual quantum system on them.
+- How these types serve open-blackfire's quantum metamachines, and what the
+  hyper step means for an ε-machine: set-valued transitions break
+  unifilarity, the property that makes its states the causal states of the
+  process.
