@@ -283,7 +283,22 @@ research of Peter Wittek, and recalls that the link is Wittek's book
 *Quantum Machine Learning: What Quantum Computing Means to Data Mining*
 (Academic Press, 2014), which identified such results as independent. This
 is not yet confirmed: the book's published table of contents names no Markov
-models, so the passage still has to be found. The solution itself was not
+models, so the passage still has to be found. His published papers closest
+to the topic use Markov chain Monte Carlo sampling: P. Wittek and C.
+Gogolin, "Quantum Enhanced Inference in Markov Logic Networks", *Sci. Rep.*
+7, 45672 (2017), [arXiv 1611.08104](https://arxiv.org/abs/1611.08104); and A.
+Kehoe, P. Wittek, Y. Xue and A. Pozas-Kerstjens, "Defence against
+adversarial attacks using classical and quantum-enhanced Boltzmann
+machines", *Mach. Learn.: Sci. Technol.* 2, 045006 (2021), DOI
+[10.1088/2632-2153/abf834](https://doi.org/10.1088/2632-2153/abf834),
+[arXiv 2012.11619](https://arxiv.org/abs/2012.11619), which sets Gibbs
+chains beside samples from a D-Wave 2000Q annealer. Neither is known to
+treat unifilarity. The nearest link to hidden Markov models is a co-author:
+A. Monràs, G. Sentís and P. Wittek, "Inductive supervised quantum learning",
+*Phys. Rev. Lett.* 118, 190503 (2017),
+[arXiv 1605.07541](https://arxiv.org/abs/1605.07541). By the arXiv record,
+A. Monràs appears to be the A. Monras of the hidden quantum Markov models
+cited below, though this is not confirmed. The solution itself was not
 published. The published pieces it may rest on:
 
 - An HMM need not be unifilar, but its *mixed-state presentation* is: its
@@ -303,7 +318,13 @@ published. The published pieces it may rest on:
   non-adaptive read-out of many-body states", *Applied Mathematical and
   Computational Sciences* 3, 93 (2011),
   [arXiv 1002.2337](https://arxiv.org/abs/1002.2337). Conditioning a density
-  matrix on an observed symbol is again a deterministic update.
+  matrix on an observed symbol is again a deterministic update. Learning
+  such a model from a classical process is the completely-positive
+  realization problem: A. Monràs and A. Winter, "Quantum learning of
+  classical stochastic processes: The completely-positive realization
+  problem", *J. Math. Phys.* 57, 015219 (2016), DOI
+  [10.1063/1.4936935](https://doi.org/10.1063/1.4936935),
+  [arXiv 1412.3634](https://arxiv.org/abs/1412.3634).
 
 Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
 
