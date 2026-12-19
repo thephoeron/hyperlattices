@@ -404,16 +404,19 @@ present.
    tensor product (Foulis and Randall, 1981). How composites should be built
    stays an open question for this milestone.
 
-## Background: quantum metamachines in open-blackfire
+## Background: quantum metamachines in the original Blackfire
 
-These types come from [open-blackfire](https://github.com/thephoeron/open-blackfire),
-the maintainer's vendor-agnostic quantum computing framework. The first
-virtual quantum machine bootstrapped there was a *quantum metamachine*, the
-maintainer's term for a composable, higher-order system object. It was needed
-to generalize Blackfire over several quantum architectures and modalities.
+These types are meant for [open-blackfire](https://github.com/thephoeron/open-blackfire),
+the maintainer's vendor-agnostic quantum computing framework. In the original
+Blackfire architecture, the first virtual quantum machine was a *quantum
+metamachine*, the maintainer's term for a composable, higher-order system
+object. It was needed to generalize Blackfire over several quantum
+architectures and modalities.
 
-The maintainer generalized quantum metamachines from ε-machines along the same
-chain as this roadmap: probabilistic, then hyper, then quantum. ε-machines are
+The maintainer generalized quantum metamachines from ε-machines along a chain
+similar to this roadmap's, taking the same steps (probabilistic, then hyper,
+then quantum), though not necessarily by a process isomorphic to the one
+here. ε-machines are
 the minimal predictive models of stochastic processes in computational
 mechanics (J. P. Crutchfield and K. Young, "Inferring Statistical Complexity",
 *Phys. Rev. Lett.* 63, 105 (1989)). No published use of the term "quantum
@@ -499,7 +502,7 @@ Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
   Sorkin's account passes the checks of 1.3.0 or the milestone falls back.
 - How group-theoretic constraints on a quantum hyperlattice trade expressive
   power against structure.
-- How these types serve open-blackfire's quantum metamachines, and whether
+- How these types would serve quantum metamachines in open-blackfire, and whether
   the mixed-state presentation of a hidden Markov model is the right way to
   restore unifilarity after the hyper step (see the candidate resolution
   above), given that it can be infinite.
