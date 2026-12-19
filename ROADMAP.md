@@ -73,26 +73,119 @@ relative joins (the closure system on its join-irreducibles), so the library
 can state these definitions on an abstract finite bounded lattice
 (L, ∨, ∧, 0, 1) without losing generality:
 
-- `probabilistic-lattice`: a lattice with a map P: L → [0, 1] ∩ ℚ, P(0) = 0,
-  P(1) = 1, monotone, and the *valuation law*
-  P(x ∨ y) + P(x ∧ y) = P(x) + P(y).
+- `probabilistic-lattice`: a lattice with a map P: L → [0, 1] ∩ ℚ such that
+  P(0) = 0, P(1) = 1, P is *strictly* monotone (x < y implies P(x) < P(y)),
+  and the *valuation law* P(x ∨ y) + P(x ∧ y) = P(x) + P(y) holds for all
+  x, y. This is the book's L-probability function (below), with rational
+  values.
 - Pseudocomplemented and Heyting lattices as constructors for Narens'
   topological algebras; orthoprobabilities wait for 1.4.0, which adds
   orthocomplements.
 
-**To confirm from the book.** Whether the book defines probabilistic lattices
-more generally than the 2017 article does (abstract lattices, other additivity
-laws, σ-additivity), and its results 2.14, 2.25, 3.13 and 3.16 cited in the
-article.
+**Pseudocomplements in the book** (*Probabilistic Lattices*, §§3.4–3.5,
+pp. 85–90, summarized in this roadmap's words). In a pseudocomplemented
+distributive lattice, x\* is the largest element whose meet with x is 0. The
+book's Thm. 3.13 (pp. 85–86) lists what this gives: 0\* = 1 and 1\* = 0;
+x ∧ y = 0 implies y ≤ x\*; x ∧ x\* = 0; y ≤ x implies x\* ≤ y\*; x ≤ x\*\*;
+x\* = x\*\*\*; (x ∨ y)\* = x\* ∧ y\*; and only the inequality
+x\* ∨ y\* ≤ (x ∧ y)\*. Its Thm. 3.14 (p. 86) uses the open sets of the real
+line to show that x ∨ x\* = 1, x\*\* = x and (x ∧ y)\* = x\* ∨ y\* can each
+fail. So a pseudocomplement reverses order and satisfies one De Morgan law,
+but is not an involution and need not satisfy the other law. This agrees with
+the involution point under 1.4.0, where De Morgan's laws alone also fall short
+of an involution.
+
+The pseudocomplements x\*, which by Thm. 3.13 are exactly the *regular*
+elements (those with x\*\* = x), form what the book calls the refutation
+lattice, with the join x ⊎ y = (x ∨ y)\*\* (Def. 3.9, p. 87). Thm. 3.15
+(pp. 87–89) gives its basic facts, and by Thm. 3.16 (p. 89) it is a Boolean
+lattice with the same meet, the join ⊎, and x\* as complement. The sixth
+statement of Thm. 3.15, which Thm. 3.16 relies on, is printed as x ∨ x\* = 1.
+It holds with ⊎ in place of ∨ but not as printed: it fails for x = (0, ∞) in
+the open sets of Thm. 3.14, which is regular. This roadmap reads ⊎ as meant.
+Def. 3.10 (p. 90) calls the refutation lattice a *stone lattice* when ⊎ is
+the lattice's own join, that is, when the regular elements are closed under
+∨. On every finite distributive lattice searched (check 6 below), that
+condition holds exactly when x\* ∨ x\*\* = 1 for all x, the identity that
+defines Stone algebras, and exactly when (x ∧ y)\* = x\* ∨ y\* for all x, y.
+
+**The book's definitions** (*Probabilistic Lattices*, §§4.1–4.1.3,
+pp. 96–106, summarized in this roadmap's words).
+
+- *L-probabilistic lattices* (§4.1, p. 96) extend additivity from joins of
+  disjoint events to arbitrary joins, and let a non-null event take a
+  positive infinitesimal value. A lattice is read either as an event space (a
+  lattice of sets, possibly with a meet more general than ∩; compare the set
+  representation of the book's Thm. 2.16) or as a propositional logic
+  (p. 97).
+- A *traditional* probability function (Def. 4.5, p. 102) is a finitely
+  additive map from a Boolean algebra of sets into [0, 1] with the empty set
+  at 0 and the whole space at 1; σ-additivity is an optional extra.
+- An *extended* probability function on a lattice (Def. 4.6, p. 102) takes
+  values in the closed unit interval of a nonstandard extension of the reals,
+  sends 0 to 0 and 1 to 1, adds on pairs whose meet is 0, and is strictly
+  monotone, so only 0 has probability 0. Infinitesimal values are handled
+  through their standard parts (Def. 4.7 and Thm. 4.8, p. 103; §4.1.1,
+  p. 97, after Robinson).
+- An *L-probability function* (Def. 4.8, p. 103) is an extended probability
+  function that also satisfies the valuation law for all pairs, and a lattice
+  is *L-probabilistic* when it carries one.
+
+**The book's results** (pp. 104–106).
+
+- Every extended probability function on a Boolean algebra of events is an
+  L-probability function (Thm. 4.9).
+- A complemented L-probabilistic lattice is uniquely complemented exactly
+  when it is Boolean (Thm. 4.10, proved by ruling out an M₃ sublattice).
+- Every L-probabilistic lattice is modular (Thm. 4.11). The proof rules out
+  an N₅ sublattice: there the valuation law forces two comparable elements to
+  have equal probability, which strict monotonicity forbids. This is
+  Birkhoff's argument that a strictly monotone valuation forces modularity.
+- A pseudo-complemented lattice is distributive exactly when it is
+  L-probabilistic and each of its finite sublattices is pseudo-complemented
+  (Thm. 4.12).
+
+**Consequences for this roadmap.**
+
+- A non-modular orthomodular lattice carries no L-probability. That is why
+  the quantum step in 1.4.0 uses orthoprobabilities, which need only add on
+  orthogonal pairs and may vanish on non-null events.
+- For finite lattices, rational values are enough: a finite lattice is
+  L-probabilistic exactly when it is modular, because the height function of
+  a finite modular lattice is a strictly monotone valuation, and dividing it
+  by the height of 1 gives rational values. This uses Birkhoff's theorem on
+  modular lattices of finite length, which has not yet been checked here
+  against a source.
+- Infinitesimals still matter for infinite lattices, and wherever a
+  prescribed probability would otherwise be 0 on a non-null event. An exact
+  option is the ordered field ℚ(ε) of rational functions in a positive
+  infinitesimal ε, which Common Lisp can compute exactly. Whether to support
+  it is open.
+
+**Results cited in the 2017 article.** Thms. 3.13 and 3.16 are summarized
+above. Thm. 2.14, on De Morgan's laws, and Thm. 2.25, Kalmbach's
+characterization of orthomodularity, are discussed under 1.4.0.
 
 **Brute-force checks.**
 
 1. On every finite Boolean lattice, the probability valuations are exactly
    the probability measures given by weights on the atoms.
-2. Birkhoff: a lattice with a strictly monotone valuation is modular. On every
-   non-modular lattice up to 8 elements, including N₅, no strictly monotone
-   probability valuation exists on the rational grid searched.
+2. Narens' Thm. 4.11 and its converse for finite lattices: on every lattice
+   up to 8 elements, a strictly monotone probability valuation exists exactly
+   when the lattice is modular. Where it exists, the normalized height
+   function is one; where the lattice is not modular, including N₅, none
+   exists on the rational grid searched.
 3. On every finite Heyting lattice, P(x) + P(x\*) ≤ 1.
+4. Narens' Thm. 4.10: on every complemented, modular lattice up to 8
+   elements, unique complementation holds exactly when the lattice is
+   Boolean.
+5. Narens' Thms. 3.13 and 3.16: on every finite distributive lattice with at
+   most 6 join-irreducible elements, the eight properties of Thm. 3.13 hold,
+   and the regular elements with ∧, ⊎ and the pseudocomplement form a
+   Boolean lattice.
+6. Narens' Def. 3.10: on the same lattices, the regular elements are closed
+   under ∨ exactly when x\* ∨ x\*\* = 1 for all x, and exactly when
+   (x ∧ y)\* = x\* ∨ y\* for all x, y.
 
 ## 1.2.0: Probabilistic hyperlattices (postulate)
 
@@ -205,6 +298,51 @@ involution x ↦ x⊥ with x ∧ x⊥ = 0 and x ∨ x⊥ = 1. It is *orthomodula
 x ≤ y implies y = x ∨ (x⊥ ∧ y) (Husimi; Kalmbach, *Orthomodular Lattices*,
 1983). A *state* is an orthoprobability, as in Narens (2017).
 
+**Narens' treatment** (*Probabilistic Lattices*, §2.9, pp. 61–66, summarized
+here in this roadmap's notation). Narens calls a complemented lattice whose
+complementation obeys De Morgan's laws an ortholattice (Def. 2.24, p. 61), and
+calls it orthomodular when it also satisfies the law above (Def. 2.25,
+Eq. 2.55). The book shows that the law is equivalent to the unconditional form
+x ∨ (x⊥ ∧ (x ∨ y)) = x ∨ y for all x, y (Eq. 2.56, p. 62), and that modular
+ortholattices and Boolean lattices are orthomodular (Thms. 2.23 and 2.24,
+p. 62). Following Kalmbach (1983, Thm. 2, pp. 22–23), its Thm. 2.25 (p. 64)
+gives five equivalent conditions on an ortholattice:
+
+1. it is orthomodular;
+2. x ≤ y and y ∧ x⊥ = 0 together force x = y;
+3. it has no subalgebra (Def. 2.28, p. 63) isomorphic to O₆, the
+   six-element hexagon of Def. 2.27 (p. 63);
+4. for x ≤ y, the subalgebra generated by x and y is Boolean;
+5. commutation is symmetric, where x commutes with y when
+   x = (x ∧ y) ∨ (x ∧ y⊥) (Def. 2.26, p. 62).
+
+It also shows that a finite lattice is atomic and an atomic orthomodular
+lattice is atomistic, so every nonzero element of a finite orthomodular
+lattice is a finite join of atoms (Def. 2.29, p. 65; Thms. 2.26–2.28, p. 66).
+
+**One difference.** Def. 2.24 does not list the involution x⊥⊥ = x as an
+axiom; the proof of Thm. 2.25 takes y⊥⊥ = y and y⊥ ≤ x⊥ from the book's
+Thm. 2.14 (pp. 45–46). That theorem states that, in a complemented lattice,
+De Morgan's laws (Def. 2.19, p. 45) are equivalent to two conditions together:
+x ≤ y exactly when y⊥ ≤ x⊥, and x⊥⊥ = x. The direction from the two
+conditions to De Morgan's laws is proved on p. 46 and holds. The other
+direction looks like an erratum: its step to the involution on p. 45 already
+uses the involution, and De Morgan's laws give order reversal in one
+direction only. On M₃, sending the atoms around a 3-cycle (a ↦ b ↦ c ↦ a)
+gives complements that satisfy both De Morgan laws, yet a⊥⊥ = c. On N₅
+(0 < x < y < 1 beside 0 < z < 1), sending x and y to z and z to x also
+satisfies both laws, yet y⊥ ≤ x⊥ although y ≰ x, and y⊥⊥ = x. An exhaustive
+search over every complementation of M₃, N₅, O₆ and M₄ found De Morgan
+complementations that are not involutions on each of them (check 5 below
+repeats it in cl-falsify). These are complementations in the book's sense:
+its Def. 2.16 (p. 44) makes a complement of x any element whose meet with x
+is 0 and whose join with x is 1, and lets ⊥ denote a choice of one complement
+for each element, with no involution required. With the 3-cycle, M₃
+meets conditions 1 to 3 of Thm. 2.25 but not 4 or 5: b commutes with a, but a
+does not commute with b, and the subalgebra generated by a and 1 is all of
+M₃. So the equivalence needs the involution, and this library requires it as
+an explicit axiom, as Kalmbach does.
+
 **Postulate.** A *quantum lattice* is a finite orthomodular lattice with a
 state, and optionally with a decoherence functional from 1.3.0.
 
@@ -234,6 +372,13 @@ state, and optionally with a decoherence functional from 1.3.0.
    (2p − 1)² + (2q − 1)² ≤ 1. This predicts Gleason's failure at small size.
 3. The smallest stateless orthomodular lattice the search reaches, compared
    with Greechie (1971).
+4. On every ortholattice up to 10 elements, the five conditions of Narens'
+   Thm. 2.25 agree with one another, and the orthomodular law agrees with its
+   unconditional form (Eq. 2.56).
+5. List the De Morgan complementations on lattices up to 8 elements that are
+   not involutions, starting from the M₃ 3-cycle and the N₅ example, to show
+   what the explicit involution axiom excludes and to test the forward
+   direction of Narens' Thm. 2.14.
 
 ## 1.5.0: Quantum hyperlattices (postulate)
 
