@@ -198,8 +198,9 @@ judge them:
 
 "Probabilistic lattice" and "probabilistic hyperlattice", which 0.1.5
 sketched, have no settled definition in the hyperlattice literature, so 1.0.0
-leaves them out rather than guess. They belong in a separate system once their
-axioms are pinned to a source, for instance Narens' probabilistic lattices.
+leaves them out rather than guess. [ROADMAP.md](./ROADMAP.md) plans them, with
+quantum lattices and quantum hyperlattices, as a separate system built on
+Narens' probabilistic lattices.
 
 ## Running the Tests
 

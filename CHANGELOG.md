@@ -4,6 +4,17 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - UNRELEASED
+
+### Added
+
+- [ROADMAP.md](ROADMAP.md): planned probabilistic lattices, probabilistic
+  hyperlattices, complex-valued probabilities, quantum lattices and quantum
+  hyperlattices, each with its postulates and brute-force checks, and
+  background on the quantum metamachines of the original Blackfire
+  architecture. The README's "Not included" section links to it. No code
+  changes.
+
 ## [1.0.0] - 2026-12-16
 
 A rewrite. Version 0.1.5 loaded on SBCL, but most of its generic functions
@@ -97,4 +108,5 @@ Every package, class and function of 0.1.5:
 - Issue #1: the LispWorks error on `funcallable-standard-class` is gone,
   because the code that caused it is gone.
 
+[1.0.1]: https://github.com/thephoeron/hyperlattices/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/thephoeron/hyperlattices/compare/e08614b...v1.0.0
