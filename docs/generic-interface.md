@@ -1,0 +1,169 @@
+# The generic interface
+
+Package: `hyperlattices/generic-interface`, also exported from
+`hyperlattices`.
+
+Every operation on the structures of the library is a generic function
+in this package, one for each name, with its lambda list as general as
+the operation allows. The type packages specialize them on their
+classes, and a call runs the method of the most specific class its
+arguments share. The package uses only `common-lisp`, so it can be read
+on its own as the interface the types implement; a new type of structure
+can implement it with `defmethod`.
+
+Each generic function has three kinds of method:
+
+- **The methods of the types.** Every operation that makes sense for
+  every type has its method on
+  [`finite-hyperstructure`](finite-hyperstructure.md), the class every
+  type specializes. The properties that are defined only for lattices
+  have their methods on [`lattice`](lattice.md). A subclass adds a
+  method where it has something more specific to do:
+  [`m-hyperlattice`](m-hyperlattice.md) reads its preorder for `leq`,
+  and [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md)
+  and [`lattice`](lattice.md) each make the `direct-product` of their
+  own class.
+- **A method on `t`** for the structure arguments, which signals
+  `type-error` when one of them is of no type the function applies to,
+  naming the argument and the type it should have. A lattice property
+  called on a hyperlattice that is not a lattice signals `type-error`,
+  as does any operation called on something that is not a structure.
+- **Method combination where it helps.** The axioms each class requires
+  are gathered by a generic function with the `append` method
+  combination, so a subclass adds its own axioms to its superclasses'
+  without restating them, and every constructor checks them in
+  `initialize-instance :after`.
+
+`direct-product` is the exception to the second kind: its method on two
+`finite-hyperstructure`s signals [`hyperlattice-error`](conditions.md),
+as it did in 1.0, when the two factors share no class that has a product.
+
+```lisp
+(handler-case (cardinality 42)
+  (type-error (c) (list (type-error-datum c) (type-error-expected-type c))))
+;; => (42 FINITE-HYPERSTRUCTURE)
+(handler-case (modular-p (lashkenari-davvaz-hyperlattice))
+  (type-error (c) (type-error-expected-type c)))
+;; => LATTICE
+(class-name (class-of (direct-product (chain-lattice 2) (chain-lattice 2))))
+;; => LATTICE
+(class-name (class-of (direct-product (chain-lattice 2) (lashkenari-davvaz-hyperlattice))))
+;; => HYPERLATTICE
+```
+
+The tables below list every generic function with its lambda list and
+the classes it has methods for. Each class links to the page that
+documents its methods.
+
+## Every structure
+
+Documented on [finite hyperstructures](finite-hyperstructure.md).
+
+| Generic function | Methods on |
+| --- | --- |
+| `elements` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `cardinality` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `element-p` *structure* *object* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `join-set` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `meet-set` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `join` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `meet` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `join-sets` *structure* *as* *bs* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `meet-sets` *structure* *as* *bs* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `structure-axioms` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `axiom-violations` *structure* `&key` *axioms* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `valid-p` *structure* `&key` *axioms* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `check-axioms` *structure* `&key` *axioms* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `strong-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `konstantinidou-mittas-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `leq` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md), [`m-hyperlattice`](m-hyperlattice.md) |
+| `lt` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `join-leq` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `covers` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `bottom` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `top` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `bounded-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `principal-ideal` *structure* *a* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `principal-filter` *structure* *a* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `longest-chain` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `height` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `maximum-antichain` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `width` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `complements` *structure* *x* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `complemented-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `distributive-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `s-distributive-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `subhyperlattice-p` *structure* *subset* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `ideal-p` *structure* *subset* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `filter-p` *structure* *subset* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `prime-ideal-p` *structure* *subset* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `congruence-p` *structure* *classes* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `print-tables` *structure* `&optional` *stream* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `homomorphism-p` *source* *target* *function* `&key` *mode* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `isomorphism` *source* *target* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `isomorphic-p` *source* *target* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+
+## Lattices
+
+Documented on [lattices](lattice.md).
+
+| Generic function | Methods on |
+| --- | --- |
+| `upset-hyperlattice` *lattice* `&key` *check* | [`lattice`](lattice.md) |
+| `modular-p` *lattice* | [`lattice`](lattice.md) |
+| `boolean-p` *lattice* | [`lattice`](lattice.md) |
+| `uniquely-complemented-p` *lattice* | [`lattice`](lattice.md) |
+| `pseudocomplement` *lattice* *x* | [`lattice`](lattice.md) |
+| `pseudocomplemented-p` *lattice* | [`lattice`](lattice.md) |
+| `heyting-implication` *lattice* *x* *y* | [`lattice`](lattice.md) |
+| `heyting-p` *lattice* | [`lattice`](lattice.md) |
+| `regular-p` *lattice* *x* | [`lattice`](lattice.md) |
+| `regular-elements` *lattice* | [`lattice`](lattice.md) |
+| `refutation-join` *lattice* *x* *y* | [`lattice`](lattice.md) |
+| `refutation-lattice` *lattice* `&key` *check* | [`lattice`](lattice.md) |
+| `stone-p` *lattice* | [`lattice`](lattice.md) |
+
+## Probabilistic lattices
+
+Documented on [probabilistic lattices](probabilistic-lattice.md).
+
+| Generic function | Methods on |
+| --- | --- |
+| `make-probabilistic-lattice` *lattice* *probability* `&key` *check* | [`lattice`](probabilistic-lattice.md) |
+| `probability-valuation-p` *lattice* *probability* | [`lattice`](probabilistic-lattice.md) |
+| `height-probability` *lattice* | [`lattice`](probabilistic-lattice.md) |
+| `l-probabilistic-p` *lattice* | [`lattice`](probabilistic-lattice.md) |
+| `probability` *structure* *x* | [`probabilistic-lattice`](probabilistic-lattice.md) |
+| `probabilities` *structure* | [`probabilistic-lattice`](probabilistic-lattice.md) |
+
+## Direct products
+
+Documented on [superlattices](superlattice.md), with the methods of
+[hyperlattices](hyperlattice.md) and [lattices](lattice.md) on their
+pages.
+
+| Generic function | Methods on |
+| --- | --- |
+| `direct-product` *first* *second* `&key` *check* | [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md), [`lattice`](lattice.md) |
+
+## Using the interface
+
+A method of your own on one of these generic functions runs for the
+structures of its class. For example, a lattice whose elements carry a
+name can print its elements' names, while every other lattice keeps the
+library's method:
+
+```lisp
+(defclass named-lattice (lattice)
+  ((names :initarg :names :reader names)))
+
+(defmethod elements ((structure named-lattice))
+  (mapcar (lambda (x) (cdr (assoc x (names structure)))) (call-next-method)))
+
+(defparameter *named*
+  (change-class (chain-lattice 2) 'named-lattice :names '((0 . "false") (1 . "true"))))
+
+(elements *named*)                 ; => ("false" "true")
+(elements (chain-lattice 2))       ; => (0 1)
+(height *named*)                   ; => 1
+```

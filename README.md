@@ -10,7 +10,16 @@ Common Lisp with no dependencies.
 
 Version 1.0.0 is a rewrite, and its API is meant to be the stable one. It
 replaces every class and function of 0.1.5; [CHANGELOG.md](./CHANGELOG.md)
-lists what was removed and what replaces it.
+lists what was removed and what replaces it. Version 1.1.0 adds
+probabilistic lattices and organizes the library by algebraic data type:
+each type is a class in a package of its own, and every operation is a
+generic function in `hyperlattices/generic-interface`, specialized on the
+most specific class it applies to.
+
+The documentation is at
+[thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
+from the pages in [docs/](./docs/index.md): a page for each package, a quick
+start, and experiments to try at the REPL.
 
 ## What a hyperlattice is
 
@@ -119,25 +128,92 @@ hyperlattice is a superlattice. The classes follow that inclusion: `lattice` ⊂
 (hl:upset-hyperlattice (hl:boolean-lattice 2))
 ```
 
+## Probabilistic lattices
+
+A *probabilistic lattice* is a finite lattice with an L-probability
+function (Narens 2015, Def. 4.8): a map P into the rationals with
+P(0) = 0, P(1) = 1, x < y ⇒ P(x) < P(y), and the valuation law
+P(x ∨ y) + P(x ∧ y) = P(x) + P(y). Every axiom is checked exactly, with
+witnesses, as for the other types.
+
+| N₅: not modular, so no L-probability | M₃: modular, so the height probability (atoms 1/2) | 2³: Boolean, uniquely complemented |
+|:-:|:-:|:-:|
+| ![Hasse diagram of the pentagon lattice N5](./docs/assets/images/hasse/n5.svg) | ![Hasse diagram of the diamond lattice M3](./docs/assets/images/hasse/m3.svg) | ![Hasse diagram of the Boolean lattice of subsets of {a, b, c}](./docs/assets/images/hasse/b3.svg) |
+
+```lisp
+;; In the package DEMO of the quick start, with HL for HYPERLATTICES.
+
+;; A finite lattice with at least two elements carries an L-probability
+;; exactly when it is modular (Narens, Thm. 4.11, and Birkhoff's height
+;; function for the converse).
+(hl:l-probabilistic-p (hl:pentagon-lattice))   ; => NIL, (:A :C :B)
+(hl:probabilities (hl:height-probability (hl:diamond-lattice)))
+;; => ((:BOTTOM . 0) (:A . 1/2) (:B . 1/2) (:C . 1/2) (:TOP . 1))
+
+;; Your own probabilities: a function of an element, or an alist
+(hl:make-probabilistic-lattice (hl:boolean-lattice 2)
+                               (lambda (x) (case x (0 0) (1 1/3) (2 2/3) (3 1))))
+
+;; A weight of 0 on an atom gives a probability valuation in the sense of
+;; Narens (2017), but not an L-probability, which must be strictly monotone.
+(hl:probability-valuation-p (hl:boolean-lattice 2) '((0 . 0) (1 . 0) (2 . 1) (3 . 1)))
+;; => T
+(hl:make-probabilistic-lattice (hl:boolean-lattice 2) '((0 . 0) (1 . 0) (2 . 1) (3 . 1)))
+;; signals AXIOM-VIOLATION: Axiom :PROBABILITY-STRICTLY-MONOTONE
+;; (x < y implies P(x) < P(y)) fails for 0, 1.
+
+;; Pseudocomplements and the refutation lattice (Narens, §§3.4-3.5)
+(mapcar (lambda (x) (hl:pseudocomplement (hl:pentagon-lattice) x))
+        (hl:elements (hl:pentagon-lattice)))   ; => (:TOP :C :C :B :BOTTOM)
+(hl:regular-elements (hl:pentagon-lattice))     ; => (:BOTTOM :B :C :TOP)
+```
+
+Two points differ from Narens. Probabilities are rationals rather than values
+in a nonstandard extension of [0, 1]; for finite lattices nothing is lost,
+since the normalized height function of a finite modular lattice is a
+rational L-probability. And a one-element lattice, though modular, has no
+L-probability, because there 0 = 1. [ROADMAP.md](./ROADMAP.md) has the
+definitions and results from the book, and the brute-force checks that the
+test suite runs.
+
 ## API
 
-The full reference, generated from the docstrings, is in
-[docs/api.md](./docs/api.md).
+The library has a package for each type, a package for its generic
+functions and one for its conditions. The package `hyperlattices` exports
+every symbol they export, so code that uses the library needs only that
+one. [docs/](./docs/index.md) has a page for each package.
 
-| Area | Functions |
+| Package | Exports |
 |---|---|
-| Construction | `make-lattice` `make-hyperlattice` `make-superlattice` `make-m-hyperlattice` `lattice-from-order` `upset-hyperlattice` `direct-product` `operation-from-table` |
-| Examples | `chain-lattice` `boolean-lattice` `diamond-lattice` `pentagon-lattice` `lashkenari-davvaz-hyperlattice` |
+| `hyperlattices/generic-interface` | One generic function for each operation, 61 in all |
+| `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` and their readers |
+| `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the class every type specializes; `axiom-description` `operation-from-table` |
+| `hyperlattices/superlattice` | `superlattice` `make-superlattice` |
+| `hyperlattices/hyperlattice` | `hyperlattice` `make-hyperlattice` `lashkenari-davvaz-hyperlattice` |
+| `hyperlattices/lattice` | `lattice` `make-lattice` `lattice-from-order` `chain-lattice` `boolean-lattice` `diamond-lattice` `pentagon-lattice` |
+| `hyperlattices/m-hyperlattice` | `m-hyperlattice` `make-m-hyperlattice` |
+| `hyperlattices/probabilistic-lattice` | `probabilistic-lattice` |
+
+The generic functions, by area:
+
+| Area | Generic functions |
+|---|---|
 | Carrier | `elements` `cardinality` `element-p` |
 | Operations | `join-set` `meet-set` (always lists), `join` `meet` (one element, or `not-single-valued`), `join-sets` `meet-sets` (extended to sets) |
-| Axioms | `valid-p` `check-axioms` `axiom-violations` `structure-axioms` `axiom-description` `strong-p` `konstantinidou-mittas-p` |
+| Axioms | `valid-p` `check-axioms` `axiom-violations` `structure-axioms` `strong-p` `konstantinidou-mittas-p` |
 | Order | `leq` `lt` `join-leq` `covers` `bottom` `top` `bounded-p` `principal-ideal` `principal-filter` `longest-chain` `height` `maximum-antichain` `width` |
 | Properties | `complements` `complemented-p` `distributive-p` `s-distributive-p` `subhyperlattice-p` `ideal-p` `filter-p` `prime-ideal-p` `congruence-p` |
-| Morphisms | `homomorphism-p` (`:mode :strong` or `:weak`) `isomorphism` `isomorphic-p` |
+| Morphisms and products | `homomorphism-p` (`:mode :strong` or `:weak`) `isomorphism` `isomorphic-p` `direct-product` `upset-hyperlattice` |
+| Lattice properties | `modular-p` `boolean-p` `uniquely-complemented-p` `pseudocomplement` `pseudocomplemented-p` `heyting-implication` `heyting-p` `regular-p` `regular-elements` `refutation-join` `refutation-lattice` `stone-p` |
+| Probabilities | `make-probabilistic-lattice` `probability` `probabilities` `probability-valuation-p` `height-probability` `l-probabilistic-p` |
 | Display | `print-tables` |
-| Conditions | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` and their readers |
 
-Predicates that can fail return a second value with witnesses.
+Every operation that applies to every type has its method on
+`finite-hyperstructure`; the lattice properties and probabilities have
+theirs on `lattice`, and `probability` and `probabilities` on
+`probabilistic-lattice`. An argument of no type a generic function applies
+to signals `type-error`. Predicates that can fail return a second value
+with witnesses.
 
 The order is x ≤ y iff x ∈ x ∧ y. For hyperlattices that means x ∧ y = x,
 a partial order. For Morgado hyperlattices it recovers the preorder they were
@@ -189,18 +265,21 @@ judge them:
 - **Equality.** Each structure has a carrier test: `eq`, `eql`, `equal` (the
   default) or `equalp`, given as a symbol or a function. Elements can be any
   objects that test tells apart; duplicates keep their first occurrence.
-- **Packages.** One package, no global nicknames. Use package-local nicknames
+- **Packages.** One package for each type, one for the generic functions,
+  one for the conditions, and `hyperlattices`, which exports them all; no
+  global nicknames. Use package-local nicknames
   where your Lisp has them, as in the quick start; on one without them, such
   as CLISP 2.49, write the `hyperlattices:` prefix in full. The test suite
   does that, so that it runs everywhere.
 
 ## Not included
 
-"Probabilistic lattice" and "probabilistic hyperlattice", which 0.1.5
-sketched, have no settled definition in the hyperlattice literature, so 1.0.0
-leaves them out rather than guess. [ROADMAP.md](./ROADMAP.md) plans them, with
-quantum lattices and quantum hyperlattices, as a separate system built on
-Narens' probabilistic lattices.
+"Probabilistic hyperlattice", which 0.1.5 sketched, has no settled definition
+in the hyperlattice literature, so the library leaves it out rather than
+guess. [ROADMAP.md](./ROADMAP.md) plans it as a postulate for 1.2.0, with
+complex-valued probabilities, quantum lattices and quantum hyperlattices
+after it. Probabilistic lattices, which rest on Narens' published definition,
+are in `hyperlattices/probabilistic-lattice` since 1.1.0.
 
 ## Running the Tests
 
@@ -214,13 +293,19 @@ The tests use [cl-falsify][], which is not in Quicklisp yet: clone it into
 
 Each test states the prediction it could falsify and records its seed, so any
 failure can be replayed. Property tests compare the library with reference
-models written from the definitions on plain lists. Passing results mean the
+models written from the definitions on plain lists. The tests of
+probabilistic lattices also run the brute-force checks of
+[ROADMAP.md](./ROADMAP.md) over every lattice up to 8 elements and every
+distributive lattice with up to 6 join-irreducibles. Passing results mean the
 predictions survived the trials run: they are corroborated, not proven.
 
-Three tools live in `t/tools/`: `coverage.lisp` (branch coverage with
+Five tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
 sb-cover, report in `./coverage/`), `deliberate-breaks.lisp` (breaks the
-library on purpose to show that the tests notice) and `api-reference.lisp`
-(writes `docs/api.md`).
+library on purpose to show that the tests notice), `hasse-diagrams.lisp`
+(writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG),
+`examples.lisp` (checks every example in `docs/` against the library) and
+`exports.lisp` (checks that every exported symbol is documented).
+[docs/testing.md](./docs/testing.md) says more.
 
 [cl-falsify]: https://github.com/thephoeron/cl-falsify
 
@@ -232,18 +317,18 @@ changes Lisp code, a system definition or the CI itself, on Ubuntu 24.04
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 46 tests, 3771 trials |
-| Clozure CL | 1.14 (binary release) | passes: 46 tests, 3771 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 46 tests, 3771 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 46 tests, 3771 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 46 tests, 3771 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 46 tests, 3771 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 46 tests, 3771 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 70 tests, 3944 trials |
+| Clozure CL | 1.14 (binary release) | passes: 70 tests, 3944 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 70 tests, 3944 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 70 tests, 3944 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 70 tests, 3944 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 70 tests, 3944 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 70 tests, 3944 trials |
 
 Only SBCL's result decides whether a CI run passes; each of the others shows
 its own pass or fail. GCL is not tested, because Quicklisp does not support it.
 
-Results are from the CI run on 2026-12-16.
+Results are from the CI run on 2026-12-20, on PR 5.
 
 ## References
 
@@ -262,6 +347,14 @@ Results are from the CI run on 2026-12-16.
   hyperlattices'", *Eur. J. Pure Appl. Math.* 12(2) (2019) 252–269.
 - J. Morgado, *Introdução à Teoria dos Reticulados*: m-hyperlattices.
 - G. Grätzer, *General Lattice Theory*, 2nd ed. (2003).
+- L. Narens, *Probabilistic Lattices: With Applications to Psychology*,
+  Advanced Series on Mathematical Psychology, World Scientific (2015).
+- L. Narens, "Topological and Orthomodular Modeling of Context in Behavioral
+  Science", *Frontiers in Physics* 5:4 (2017).
+- OEIS A006966 (lattices) and A006981 (modular lattices), and J. Kohonen,
+  "Generating modular lattices of up to 30 elements", arXiv:1708.03750: the
+  counts of unlabeled lattices that the enumeration in the tests is checked
+  against.
 
 ## About this release
 
@@ -269,6 +362,9 @@ Release 1.0.0 was written by Claude (Anthropic's AI model): first drafted in a
 claude.ai conversation, then compiled, reviewed against the sources above,
 fixed and given its cl-falsify suite, CI and documentation. It was
 orchestrated by "the Phoeron" Colin J.E. Lupton, who maintains the library.
+Release 1.1.0, the probabilistic lattices, the generic interface and the
+organization by type, with their tests and documentation, was likewise
+written by Claude and orchestrated by Colin.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

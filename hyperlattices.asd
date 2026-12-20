@@ -4,8 +4,9 @@
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 
 (defsystem "hyperlattices"
-  :description "Finite lattices, hyperlattices, superlattices and Morgado hyperlattices,
-following the axioms of the hyperstructure literature."
+  :description "Finite lattices, hyperlattices, superlattices, Morgado hyperlattices and
+probabilistic lattices, organized by algebraic data type behind one generic
+interface, following the axioms of the published literature."
   :author "\"the Phoeron\" Colin J.E. Lupton"
   :mailto "thephoeron@protonmail.com"
   :license "MIT"
@@ -16,16 +17,27 @@ following the axioms of the hyperstructure literature."
   :depends-on ()
   :serial t
   :pathname "src/"
-  :components ((:file "package")
-               (:file "bitset")
+  :components ((:file "packages")
+               (:file "generic-interface")
                (:file "conditions")
-               (:file "core")
-               (:file "axioms")
-               (:file "order")
-               (:file "properties")
-               (:file "morphisms")
-               (:file "constructions")
-               (:file "examples"))
+               (:module "finite-hyperstructure"
+                :serial t
+                :components ((:file "bitset")
+                             (:file "structure")
+                             (:file "axioms")
+                             (:file "order")
+                             (:file "properties")
+                             (:file "morphisms")
+                             (:file "tables")))
+               (:file "superlattice")
+               (:file "hyperlattice")
+               (:module "lattice"
+                :serial t
+                :components ((:file "lattice")
+                             (:file "properties")
+                             (:file "examples")))
+               (:file "m-hyperlattice")
+               (:file "probabilistic-lattice"))
   :in-order-to ((test-op (test-op "hyperlattices/test"))))
 
 (defsystem "hyperlattices/test"
@@ -36,11 +48,19 @@ following the axioms of the hyperstructure literature."
   :version (:read-file-form "VERSION")
   :depends-on ("hyperlattices" "cl-falsify")
   :serial t
-  :pathname "t/"
+  :pathname "tests/"
   :components ((:file "package")
                (:file "suite")
                (:file "known-answers")
                (:file "properties")
-               (:file "hardening"))
+               (:file "hardening")
+               (:file "generic-interface")
+               (:module "probabilistic-lattice"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")
+                             (:file "hardening"))))
   :perform (test-op (op c)
              (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))

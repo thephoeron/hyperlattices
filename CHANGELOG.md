@@ -4,6 +4,76 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - UNRELEASED
+
+Roadmap milestone 1.1.0: probabilistic lattices, and the library
+organized by algebraic data type around a generic interface. Every
+symbol 1.0.0 exported is still exported by `hyperlattices`, with the same
+lambda list, and the 1.0.0 tests pass; the only two changed are tests of
+internal helpers, which now name them through a package of their own.
+
+### Added
+
+- `probabilistic-lattice`, a lattice with an L-probability function in
+  Narens' sense (rational values, every axiom checked exactly with
+  witnesses), with `make-probabilistic-lattice`, `probability`,
+  `probabilities`, `probability-valuation-p`, `height-probability` and
+  `l-probabilistic-p`; and the lattice properties it rests on: `modular-p`,
+  `boolean-p`, `uniquely-complemented-p`, `pseudocomplement`,
+  `pseudocomplemented-p`, `heyting-implication`, `heyting-p`, `regular-p`,
+  `regular-elements`, `refutation-join`, `refutation-lattice` and `stone-p`.
+- The package `hyperlattices/generic-interface`, restored: the 1.0.0
+  rewrite dropped the name, which 0.1.5 used for its generic functions.
+  It now holds one generic function for each operation of the library, 61
+  in all, and none of 0.1.5's definitions or its global nicknames
+  (`hyperlattices/api`, `hl/api`, `hl-api`).
+- A package for each type, with its class and constructors:
+  `hyperlattices/finite-hyperstructure`, `hyperlattices/superlattice`,
+  `hyperlattices/hyperlattice`, `hyperlattices/lattice`,
+  `hyperlattices/m-hyperlattice` and
+  `hyperlattices/probabilistic-lattice`; and `hyperlattices/conditions`
+  for the conditions. `hyperlattices` exports every symbol they export.
+- Tests of the generic interface, and the brute-force checks of
+  [ROADMAP.md](ROADMAP.md) over every lattice up to 8 elements and every
+  distributive lattice with up to 6 join-irreducibles. CI runs them on all
+  seven Lisps.
+- Documentation in `docs/`: a page for each package, a quick start,
+  experiments to try at the REPL, and a page on testing, with Hasse
+  diagrams drawn by `tests/tools/hasse-diagrams.lisp`. Every example on
+  the pages is checked against the library by `tests/tools/examples.lisp`,
+  and `tests/tools/exports.lisp` checks that every exported symbol is
+  documented.
+
+### Changed
+
+- Every function of 1.0.0 that operates on a structure is now a generic
+  function, with methods on the class it applies to:
+  `finite-hyperstructure` for the operations of every type, `lattice` for
+  `upset-hyperlattice` and the lattice properties. An argument of no type
+  a generic function applies to still signals `type-error`, and
+  `direct-product` of two structures with no product still signals
+  `hyperlattice-error`. `m-hyperlattice` has its own method for `leq`, and
+  `superlattice`, `hyperlattice` and `lattice` their own methods for
+  `direct-product`.
+- The symbols of `hyperlattices` now belong to the packages above, so they
+  print with those packages' names where `hyperlattices` is not used.
+- The tests moved from `t/` to `tests/`; the system is still
+  `hyperlattices/test`.
+- [ROADMAP.md](ROADMAP.md): 1.1.0 is marked as implemented, and the
+  ground rule of a separate system for each milestone is replaced by one
+  package for each type. Check 2 is decided by exact linear algebra
+  instead of a search over a rational grid, the claim that a finite
+  lattice is L-probabilistic exactly when it is modular now excludes the
+  one-element lattice, and checks 1 and 3 state the sizes tested.
+- `tests/tools/deliberate-breaks.lisp` breaks the library through its
+  methods, and covers the probabilistic lattices and the generic
+  interface: 40 breaks.
+
+### Removed
+
+- `docs/api.md` and the tool that generated it, replaced by the pages in
+  `docs/`.
+
 ## [1.0.1] - UNRELEASED
 
 ### Added

@@ -78,6 +78,6 @@ jobs:
         run: |
           {
             grep -m1 '^IMPLEMENTATION:' test.log 2>/dev/null || echo "IMPLEMENTATION: not reached"
-            grep '^cl-falsify: ' test.log 2>/dev/null | tail -n 1 || true
+            grep '^cl-falsify: ' test.log 2>/dev/null || true
             if grep -qx 'HYPERLATTICES-TESTS-PASSED' test.log 2>/dev/null; then echo "Result: passed"; else echo "Result: failed"; fi
           } >> "$GITHUB_STEP_SUMMARY"
