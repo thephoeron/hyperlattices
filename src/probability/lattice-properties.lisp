@@ -41,11 +41,14 @@
 
 (defun %greatest (lattice predicate)
   "The index of the greatest element satisfying PREDICATE (a function of an
-index), or NIL when the elements satisfying it have no greatest one."
-  (let* ((n (cardinality lattice))
-         (candidates (loop for i below n when (funcall predicate i) collect i)))
-    (find-if (lambda (i) (every (lambda (j) (%leq lattice j i)) candidates))
-             candidates)))
+index), or NIL when the elements satisfying it have no greatest one. The
+greatest one, when there is one, is the join of them all, so it is enough to
+form that join and test it."
+  (let ((join nil))
+    (dotimes (i (cardinality lattice))
+      (when (funcall predicate i)
+        (setf join (if join (%join lattice join i) i))))
+    (and join (funcall predicate join) join)))
 
 ;;; Modularity and complements
 
@@ -142,13 +145,25 @@ needs does not exist."
   (check-type lattice lattice)
   (%regular-p lattice (element-index lattice x)))
 
+(defun %pseudocomplements (lattice)
+  "Simple vector of the index of each element's pseudocomplement. Signals a
+HYPERLATTICE-ERROR when an element has none."
+  (let* ((n (cardinality lattice))
+         (pc (make-array n)))
+    (dotimes (i n pc)
+      (setf (svref pc i) (%pseudocomplement* lattice i)))))
+
+(defun %regular-indices (lattice pc)
+  (loop for i below (cardinality lattice)
+        when (= i (svref pc (svref pc i))) collect i))
+
 (defun regular-elements (lattice)
   "The regular elements of LATTICE (those with x** = x), in carrier order. In a
 pseudocomplemented lattice they are exactly the pseudocomplements. Signals a
 HYPERLATTICE-ERROR when LATTICE is not pseudocomplemented."
   (check-type lattice lattice)
-  (loop for i below (cardinality lattice)
-        when (%regular-p lattice i) collect (index-element lattice i)))
+  (mapcar (lambda (i) (index-element lattice i))
+          (%regular-indices lattice (%pseudocomplements lattice))))
 
 (defun refutation-join (lattice x y)
   "The join of the refutation lattice, (x join y)**, for regular X and Y
@@ -169,11 +184,14 @@ meet and the refutation join (Narens, Def. 3.9). For a pseudocomplemented
 distributive lattice it is Boolean, with the pseudocomplement as its
 complement (Narens, Thm. 3.16). With CHECK the lattice axioms are verified."
   (check-type lattice lattice)
-  (make-lattice (regular-elements lattice)
-                (lambda (a b) (refutation-join lattice a b))
-                (lambda (a b) (meet lattice a b))
-                :test (carrier-test lattice)
-                :check check))
+  (let ((pc (%pseudocomplements lattice)))
+    (make-lattice (mapcar (lambda (i) (index-element lattice i)) (%regular-indices lattice pc))
+                  (lambda (a b)
+                    (let ((j (%join lattice (element-index lattice a) (element-index lattice b))))
+                      (index-element lattice (svref pc (svref pc j)))))
+                  (lambda (a b) (meet lattice a b))
+                  :test (carrier-test lattice)
+                  :check check)))
 
 (defun stone-p (lattice)
   "True when the regular elements of LATTICE are closed under its join, so
@@ -183,9 +201,10 @@ x* join x** = 1. The second value is a pair of regular elements whose join is
 not regular. Signals a HYPERLATTICE-ERROR when LATTICE is not
 pseudocomplemented."
   (check-type lattice lattice)
-  (let ((regular (loop for i below (cardinality lattice)
-                       when (%regular-p lattice i) collect i)))
+  (let* ((pc (%pseudocomplements lattice))
+         (regular (%regular-indices lattice pc)))
     (dolist (i regular (values t nil))
       (dolist (j regular)
-        (unless (%regular-p lattice (%join lattice i j))
-          (return-from stone-p (values nil (%elements lattice i j))))))))
+        (let ((k (%join lattice i j)))
+          (unless (= k (svref pc (svref pc k)))
+            (return-from stone-p (values nil (%elements lattice i j)))))))))
