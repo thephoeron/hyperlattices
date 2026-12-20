@@ -84,8 +84,10 @@
     (expect (typep p 'lattice))
     (expect (valid-p p))
     (expect-equal 1/2 (probability p 1))
-    (expect-equal '(:probability-normalized :probability-strictly-monotone :probability-valuation)
-                  (last (structure-axioms p) 3)))
+    (expect (subsetp '(:probability-normalized :probability-strictly-monotone :probability-valuation
+                         :hyper-valuation)
+                     (structure-axioms p))
+            "a probabilistic lattice requires the probability axioms of both its classes"))
   (multiple-value-bind (yes p) (l-probabilistic-p (diamond-lattice))
     (expect yes)
     (expect-equal 1/2 (probability p :c)))

@@ -23,74 +23,67 @@
 
 (in-package #:hyperlattices/probabilistic-lattice)
 
-(defclass probabilistic-lattice (lattice)
-  ((probabilities :initarg :probabilities :reader probability-vector
-                  :documentation "Simple vector of rationals; entry I is the probability of element I."))
+(defclass probabilistic-lattice (lattice probabilistic-hyperlattice)
+  ()
   (:documentation "A finite lattice with an L-probability function P (Narens, Def. 4.8):
 P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and
 P(x join y) + P(x meet y) = P(x) + P(y). Make instances with
-MAKE-PROBABILISTIC-LATTICE or HEIGHT-PROBABILITY."))
+MAKE-PROBABILISTIC-LATTICE or HEIGHT-PROBABILITY. It is also a
+PROBABILISTIC-HYPERLATTICE, whose three readings of the hyper-valuation law
+are all the valuation law on a lattice; its probabilities and their readers
+come from that class."))
 
 (defmethod required-axioms append ((structure probabilistic-lattice))
   '(:probability-normalized :probability-strictly-monotone :probability-valuation))
 
 ;;; Axioms. Each reads the probability vector of the structure it checks.
 
-(define-axiom :probability-normalized (s n jt mt)
-    "P(0) = 0 and P(1) = 1"
+(defun %probability-normalized-witness (s)
+  "The zero, if its probability is not 0, or else the unit, if its
+probability is not 1, as a one-element list, or NIL."
   (let ((p (probability-vector s))
         (zero (%zero s))
         (unit (%unit s)))
-    (unless (zerop (svref p zero)) (fail zero))
-    (unless (= 1 (svref p unit)) (fail unit))))
+    (cond ((not (zerop (svref p zero))) (list zero))
+          ((/= 1 (svref p unit)) (list unit))
+          (t nil))))
 
-(define-axiom :probability-monotone (s n jt mt)
-    "x <= y implies P(x) <= P(y)"
-  (let ((p (probability-vector s)))
-    (dotimes (i n)
+(defun %probability-pair-witness (s predicate)
+  "The first pair (i j) of indices of S for which PREDICATE, called with S's
+probability vector, i and j, is false, or NIL."
+  (let ((p (probability-vector s))
+        (n (%cardinality s)))
+    (dotimes (i n nil)
       (dotimes (j n)
-        (when (and (%leq s i j) (> (svref p i) (svref p j)))
-          (fail i j))))))
+        (unless (funcall predicate p i j)
+          (return-from %probability-pair-witness (list i j)))))))
 
-(define-axiom :probability-strictly-monotone (s n jt mt)
-    "x < y implies P(x) < P(y)"
-  (let ((p (probability-vector s)))
-    (dotimes (i n)
-      (dotimes (j n)
-        (when (and (%lt s i j) (>= (svref p i) (svref p j)))
-          (fail i j))))))
+(defun %probability-monotone-witness (s)
+  "A pair x <= y with P(x) > P(y), or NIL."
+  (%probability-pair-witness s (lambda (p i j)
+                                 (not (and (%leq s i j) (> (svref p i) (svref p j)))))))
 
-(define-axiom :probability-valuation (s n jt mt)
-    "P(x join y) + P(x meet y) = P(x) + P(y)"
-  (let ((p (probability-vector s)))
-    (dotimes (i n)
-      (dotimes (j n)
-        (unless (= (+ (svref p (%join s i j)) (svref p (%meet s i j)))
-                   (+ (svref p i) (svref p j)))
-          (fail i j))))))
+(defun %probability-strictly-monotone-witness (s)
+  "A pair x < y with P(x) >= P(y), or NIL."
+  (%probability-pair-witness s (lambda (p i j)
+                                 (not (and (%lt s i j) (>= (svref p i) (svref p j)))))))
+
+(defun %probability-valuation-witness (s)
+  "A pair on which P(x join y) + P(x meet y) /= P(x) + P(y), or NIL."
+  (%probability-pair-witness s (lambda (p i j)
+                                 (= (+ (svref p (%join s i j)) (svref p (%meet s i j)))
+                                    (+ (svref p i) (svref p j))))))
+
+(setf (gethash :probability-normalized *axioms*)
+      (cons "P(0) = 0 and P(1) = 1" #'%probability-normalized-witness)
+      (gethash :probability-monotone *axioms*)
+      (cons "x <= y implies P(x) <= P(y)" #'%probability-monotone-witness)
+      (gethash :probability-strictly-monotone *axioms*)
+      (cons "x < y implies P(x) < P(y)" #'%probability-strictly-monotone-witness)
+      (gethash :probability-valuation *axioms*)
+      (cons "P(x join y) + P(x meet y) = P(x) + P(y)" #'%probability-valuation-witness))
 
 ;;; Construction
-
-(defun %probability-vector (lattice probability)
-  "The probability of each element of LATTICE, in index order. PROBABILITY is a
-function of an element or an alist from elements to values; every value must
-be a rational."
-  (let ((test (carrier-test lattice)))
-    (when (listp probability)
-      (unless (and (proper-list-p probability) (every #'consp probability))
-        (hl-error "A probability alist must be a proper list of conses, not ~S." probability)))
-    (map 'simple-vector
-         (lambda (x)
-           (let ((value (if (listp probability)
-                            (let ((entry (assoc x probability :test test)))
-                              (unless entry
-                                (hl-error "The probability alist gives no value for ~S." x))
-                              (cdr entry))
-                            (funcall probability x))))
-             (unless (rationalp value)
-               (hl-error "The probability of ~S must be a rational, not ~S." x value))
-             value))
-         (elements-vector lattice))))
 
 (defun %probabilistic-lattice (lattice vector &key check)
   (make-instance 'probabilistic-lattice
@@ -106,12 +99,6 @@ be a rational."
 (defmethod make-probabilistic-lattice ((lattice lattice) probability &key (check t))
   (check-type probability (or function list))
   (%probabilistic-lattice lattice (%probability-vector lattice probability) :check check))
-
-(defmethod probability ((structure probabilistic-lattice) x)
-  (svref (probability-vector structure) (element-index structure x)))
-
-(defmethod probabilities ((structure probabilistic-lattice))
-  (map 'list #'cons (elements-vector structure) (probability-vector structure)))
 
 (defmethod probability-valuation-p ((lattice lattice) probability)
   (check-type probability (or function list))

@@ -9,16 +9,13 @@
 ;;; suite.lisp.  Brute-force models (width, height, isomorphism) are only
 ;;; asked about structures of at most 8 elements.
 
-(defmacro defproperty (name claim &body body)
-  `(deftest ,name (:suite properties :trials 150 :evidence (:max-failure-rate 1/50) :claim ,claim)
-     ,@body))
-
 (defun small-lattices () (lattices :max-atoms 3))
 
 ;;; Construction and operations
 
-(defproperty lattice-operations-match-spec
-    "A lattice built from a closure system is valid and its operations and order are the spec's"
+(deftest lattice-operations-match-spec
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "A lattice built from a closure system is valid and its operations and order are the spec's")
   (with-factors ((spec (lattices)))
     (let ((l (build :lattice spec)))
       (expect (hyperlattices:valid-p l))
@@ -34,8 +31,9 @@
           (expect-equal (model-leq spec x y) (hyperlattices:join-leq l x y)
                         :description "on a lattice the join side gives the same order"))))))
 
-(defproperty set-operations-match-model
-    "JOIN-SETS and MEET-SETS are the unions of the elementwise results"
+(deftest set-operations-match-model
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "JOIN-SETS and MEET-SETS are the unions of the elementwise results")
   (with-factors ((spec (hyperlattices)))
     (let* ((h (build :hyperlattice spec))
            (xs (spec-elements spec))
@@ -51,8 +49,9 @@
 (defparameter +all-axioms+
   (append +lattice-axioms+ '(:strong :konstantinidou-mittas)))
 
-(defproperty axioms-match-definitions
-    "On random tables each axiom is reported failing exactly when its definition fails, with witnesses that fail it"
+(deftest axioms-match-definitions
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "On random tables each axiom is reported failing exactly when its definition fails, with witnesses that fail it")
   (with-factors ((spec (tables :symmetric :sometimes)))
     (let ((s (build :superlattice spec :check nil))
           (to-check +all-axioms+))
@@ -65,8 +64,9 @@
               (expect (model-axiom-fails-p spec axiom (cdr reported)) (format nil "witnesses of ~S" axiom))))))
       (expect-equal (null (model-failing-axioms spec +superlattice-axioms+)) (hyperlattices:valid-p s)))))
 
-(defproperty strong-is-konstantinidou-mittas
-    "With commutative join and meet, STRONG-P and KONSTANTINIDOU-MITTAS-P give the same verdict"
+(deftest strong-is-konstantinidou-mittas
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "With commutative join and meet, STRONG-P and KONSTANTINIDOU-MITTAS-P give the same verdict")
   (with-factors ((spec (tables :symmetric t)))
     (let ((s (build :superlattice spec :check nil)))
       (expect-equal (hyperlattices:strong-p s) (hyperlattices:konstantinidou-mittas-p s))
@@ -84,8 +84,9 @@
       (when symmetric
         (expect-equal (hyperlattices:strong-p s) (hyperlattices:konstantinidou-mittas-p s))))))
 
-(defproperty constructors-check-their-axioms
-    "MAKE-SUPERLATTICE signals AXIOM-VIOLATION exactly when a superlattice axiom fails, naming the first one"
+(deftest constructors-check-their-axioms
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "MAKE-SUPERLATTICE signals AXIOM-VIOLATION exactly when a superlattice axiom fails, naming the first one")
   (with-factors ((spec (tables :symmetric :sometimes)))
     (let ((failing (model-failing-axioms spec +superlattice-axioms+)))
       (if failing
@@ -96,8 +97,9 @@
                                            (hyperlattices:axiom-violation-witnesses condition)))))
           (expect (typep (build :superlattice spec) 'hyperlattices:superlattice))))))
 
-(defproperty hyperlattice-constructor-checks-meet
-    "MAKE-HYPERLATTICE accepts exactly the tables whose hyperlattice axioms hold"
+(deftest hyperlattice-constructor-checks-meet
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "MAKE-HYPERLATTICE accepts exactly the tables whose hyperlattice axioms hold")
   (with-factors ((spec (tables :symmetric t :single-meet t)))
     (let ((failing (model-failing-axioms spec +hyperlattice-axioms+)))
       (if failing
@@ -106,8 +108,9 @@
 
 ;;; The order
 
-(defproperty hyperlattice-order-is-partial
-    "On drawn hyperlattices LEQ is reflexive, antisymmetric and transitive"
+(deftest hyperlattice-order-is-partial
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "On drawn hyperlattices LEQ is reflexive, antisymmetric and transitive")
   (with-factors ((spec (hyperlattices)))
     (let* ((h (build :hyperlattice spec)) (xs (hyperlattices:elements h)))
       (dolist (x xs)
@@ -117,8 +120,9 @@
           (dolist (z xs)
             (when (and (hyperlattices:leq h x y) (hyperlattices:leq h y z)) (expect (hyperlattices:leq h x z)))))))))
 
-(defproperty bounds-and-principal-sets
-    "BOTTOM, TOP, BOUNDED-P, PRINCIPAL-IDEAL and PRINCIPAL-FILTER follow the order"
+(deftest bounds-and-principal-sets
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "BOTTOM, TOP, BOUNDED-P, PRINCIPAL-IDEAL and PRINCIPAL-FILTER follow the order")
   (with-factors ((base (lattices)) (choice (one-of '(:lattice :upset))))
     (let* ((spec (if (eq choice :lattice) base (upset-spec base)))
            (s (build (if (eq choice :lattice) :lattice :hyperlattice) spec)))
@@ -131,8 +135,9 @@
         (expect-equal (remove-if-not (lambda (y) (model-leq spec x y)) (spec-elements spec))
                       (hyperlattices:principal-filter s x))))))
 
-(defproperty covers-match-definition
-    "COVERS lists exactly the pairs a < b with nothing strictly between"
+(deftest covers-match-definition
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "COVERS lists exactly the pairs a < b with nothing strictly between")
   (with-factors ((spec (lattices)))
     (let* ((l (build :lattice spec)) (xs (spec-elements spec))
            (expected (loop for a in xs
@@ -142,8 +147,9 @@
                                           collect (cons a b)))))
       (expect (set-equal expected (hyperlattices:covers l))))))
 
-(defproperty width-and-height-by-brute-force
-    "WIDTH and HEIGHT agree with a search over every subset, and the witnesses are an antichain and a chain"
+(deftest width-and-height-by-brute-force
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "WIDTH and HEIGHT agree with a search over every subset, and the witnesses are an antichain and a chain")
   (with-factors ((spec (small-lattices)) (kind (one-of '(:lattice :upset :distributive))))
     (let* ((spec (ecase kind
                    (:lattice spec)
@@ -161,8 +167,9 @@
 
 ;;; Properties
 
-(defproperty distributivity-matches-model
-    "DISTRIBUTIVE-P and S-DISTRIBUTIVE-P match their definitions, and down-set lattices are distributive"
+(deftest distributivity-matches-model
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "DISTRIBUTIVE-P and S-DISTRIBUTIVE-P match their definitions, and down-set lattices are distributive")
   (with-factors ((kind (one-of '(:lattice :upset :downset))) (spec (small-lattices)))
     (let* ((spec (ecase kind
                    (:lattice spec)
@@ -182,8 +189,9 @@
         (expect-equal (hyperlattices:distributive-p s) (hyperlattices:s-distributive-p s)
                       :description "the two notions coincide on lattices")))))
 
-(defproperty complements-match-model
-    "COMPLEMENTS and COMPLEMENTED-P match their definitions"
+(deftest complements-match-model
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "COMPLEMENTS and COMPLEMENTED-P match their definitions")
   (with-factors ((spec (lattices)))
     (let ((l (build :lattice spec)))
       (dolist (x (spec-elements spec))
@@ -191,8 +199,9 @@
       (expect-equal (every (lambda (x) (model-complements spec x)) (spec-elements spec))
                     (hyperlattices:complemented-p l)))))
 
-(defproperty subsets-match-model
-    "IDEAL-P, FILTER-P, PRIME-IDEAL-P and SUBHYPERLATTICE-P match their definitions on random subsets"
+(deftest subsets-match-model
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "IDEAL-P, FILTER-P, PRIME-IDEAL-P and SUBHYPERLATTICE-P match their definitions on random subsets")
   (with-factors ((seed (integers 0 1000000))
                  (kind (one-of '(:lattice :upset))))
     (let* ((prng (make-prng seed))
@@ -214,8 +223,9 @@
         (expect-equal (and subset (model-closed-p (spec-join spec) subset) (model-closed-p (spec-meet spec) subset) t)
                       (hyperlattices:subhyperlattice-p s subset))))))
 
-(defproperty congruences-match-model
-    "CONGRUENCE-P matches its definition on random partitions, with a failing witness"
+(deftest congruences-match-model
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "CONGRUENCE-P matches its definition on random partitions, with a failing witness")
   (with-factors ((seed (integers 0 1000000)) (kind (one-of '(:lattice :upset :table))))
     (let* ((prng (make-prng seed))
            (spec (ecase kind
@@ -243,8 +253,9 @@
                  :meet (lambda (a b) (mapcar mapping (spec-meet-set spec (old a) (old b))))
                  :test 'equal))))
 
-(defproperty isomorphism-under-relabelling
-    "A shuffled, renamed copy is isomorphic, and the isomorphism found is a strong homomorphism both ways"
+(deftest isomorphism-under-relabelling
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "A shuffled, renamed copy is isomorphic, and the isomorphism found is a strong homomorphism both ways")
   (with-factors ((seed (integers 0 1000000)) (kind (one-of '(:lattice :upset :table))))
     (let* ((prng (make-prng seed))
            (spec (ecase kind
@@ -268,8 +279,9 @@
           (expect (hyperlattices:homomorphism-p a b f))
           (expect (hyperlattices:homomorphism-p b a g)))))))
 
-(defproperty isomorphism-by-brute-force
-    "ISOMORPHIC-P agrees with a search over every bijection on small structures"
+(deftest isomorphism-by-brute-force
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "ISOMORPHIC-P agrees with a search over every bijection on small structures")
   (with-factors ((seed (integers 0 1000000)))
     (let* ((prng (make-prng seed))
            (n (1+ (prng-below prng 4)))
@@ -280,8 +292,9 @@
       (expect-equal (model-isomorphic-p a b)
                     (hyperlattices:isomorphic-p (build :superlattice a :check nil) (build :superlattice b :check nil))))))
 
-(defproperty homomorphisms-match-model
-    "HOMOMORPHISM-P in both modes matches its definition for random maps"
+(deftest homomorphisms-match-model
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "HOMOMORPHISM-P in both modes matches its definition for random maps")
   (with-factors ((seed (integers 0 1000000)) (mode (one-of '(:strong :weak))))
     (let* ((prng (make-prng seed))
            (source (draw (small-lattices) prng))
@@ -298,8 +311,9 @@
 
 ;;; Constructions
 
-(defproperty lattice-from-order-round-trip
-    "LATTICE-FROM-ORDER of a lattice's own order rebuilds the same operations"
+(deftest lattice-from-order-round-trip
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "LATTICE-FROM-ORDER of a lattice's own order rebuilds the same operations")
   (with-factors ((spec (lattices)))
     (let* ((l (build :lattice spec))
            (again (hyperlattices:lattice-from-order (hyperlattices:elements l) (lambda (x y) (hyperlattices:leq l x y)) :test 'eql)))
@@ -308,8 +322,9 @@
           (expect-equal (hyperlattices:join l x y) (hyperlattices:join again x y))
           (expect-equal (hyperlattices:meet l x y) (hyperlattices:meet again x y)))))))
 
-(defproperty upset-hyperlattice-properties
-    "UPSET-HYPERLATTICE is a valid strong KM hyperlattice whose order is the lattice's and whose joins are up-sets"
+(deftest upset-hyperlattice-properties
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "UPSET-HYPERLATTICE is a valid strong KM hyperlattice whose order is the lattice's and whose joins are up-sets")
   (with-factors ((spec (lattices)))
     (let* ((l (build :lattice spec))
            (h (hyperlattices:upset-hyperlattice l)))
@@ -323,8 +338,9 @@
           (expect-equal (hyperlattices:leq l x y) (hyperlattices:leq h x y))
           (expect-equal (hyperlattices:principal-filter l (hyperlattices:join l x y)) (hyperlattices:join-set h x y)))))))
 
-(defproperty m-hyperlattice-recovers-preorder
-    "An m-hyperlattice's LEQ is the preorder it was built from, and it is valid exactly when every pair has least upper and greatest lower bounds"
+(deftest m-hyperlattice-recovers-preorder
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "An m-hyperlattice's LEQ is the preorder it was built from, and it is valid exactly when every pair has least upper and greatest lower bounds")
   (with-factors ((drawn (preorders)))
     (destructuring-bind (xs pairs) drawn
       (flet ((le (a b) (and (member (cons a b) pairs :test #'equal) t)))
@@ -342,8 +358,9 @@
                 (expect (set-equal (extrema t a b) (hyperlattices:join-set m a b)))
                 (expect (set-equal (extrema nil a b) (hyperlattices:meet-set m a b)))))))))))
 
-(defproperty direct-products-are-componentwise
-    "DIRECT-PRODUCT's operations act componentwise and its class is the most specific shared one"
+(deftest direct-products-are-componentwise
+    (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
+     :claim "DIRECT-PRODUCT's operations act componentwise and its class is the most specific shared one")
   (with-factors ((a (small-lattices)) (b (one-of '(:lattice :upset))) (seed (integers 0 100000)))
     (let* ((first (build :lattice a))
            (bspec (let ((l (draw (lattices :max-atoms 2) (make-prng seed)))) (if (eq b :upset) (upset-spec l) l)))

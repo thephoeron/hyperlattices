@@ -67,7 +67,7 @@ MAKE-M-HYPERLATTICE or one of the other constructors."))
 (defun bitset-elements (structure set)
   "The elements of the bitset SET, in index order."
   (let ((result '()))
-    (do-bits (i set (nreverse result))
+    (dolist (i (bitset-indices set) (nreverse result))
       (push (index-element structure i) result))))
 
 (defun elements-bitset (structure objects)
@@ -171,8 +171,8 @@ AXIOM-VIOLATION with witnesses for the first that fails."
 (defun %extend (table n a b)
   "Extend a hyperoperation to bitsets: the union of i*j for i in A and j in B."
   (let ((result 0))
-    (do-bits (i a result)
-      (do-bits (j b)
+    (dolist (i (bitset-indices a) result)
+      (dolist (j (bitset-indices b))
         (setf result (logior result (%ref table n i j)))))))
 
 (defun %op (structure table a b)

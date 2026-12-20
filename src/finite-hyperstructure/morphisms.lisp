@@ -15,7 +15,7 @@
             (element-index target (funcall function (index-element source i)))))
     (flet ((image-of (set)
              (let ((result 0))
-               (do-bits (k set result)
+               (dolist (k (bitset-indices set) result)
                  (setf result (logior result (bit-singleton (svref image k))))))))
       (dotimes (i n (values t nil))
         (dotimes (j n)

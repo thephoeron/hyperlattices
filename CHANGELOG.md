@@ -4,6 +4,71 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - UNRELEASED
+
+Roadmap milestone 1.2.0: probabilistic hyperlattices, a postulate of this
+library. Every symbol 1.1.0 exported is still exported, with the same
+lambda list, and the class hierarchy of 1.1.0 is kept, with one class
+added to it.
+
+### Added
+
+- `probabilistic-hyperlattice`, a bounded join hyperlattice with a
+  probability P: P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and a
+  hyper-valuation law under one of three readings, `:least` (the
+  default), `:every` or `:bound`, each checked exactly with witnesses. It
+  is a subclass of `hyperlattice`, in the package
+  `hyperlattices/probabilistic-hyperlattice`.
+- Three generic functions: `make-probabilistic-hyperlattice`,
+  `hyper-valuation-p` and `probability-reading`, each with a method on
+  `t` that signals `type-error`.
+- The axiom `:hyper-valuation`.
+- Tests of the new type, and the three brute-force checks of
+  [ROADMAP.md](ROADMAP.md) over every lattice up to 8 elements, the upset
+  hyperlattice of every lattice up to 6, and every join hyperlattice on
+  the meet of a lattice up to 4, with what they found recorded there.
+- Documentation: a page for the new package, a Hasse diagram of a
+  probabilistic hyperlattice, and an experiment that compares the
+  readings.
+- A roadmap item for deriving the class hierarchy axiomatically, from
+  type theory.
+
+### Changed
+
+- The library and its tests define no macros of their own. The six they
+  had are replaced with plain definitions and functions:
+  `define-generic` with 60 `defgeneric` forms, each with its method on
+  `t`, and a helper function; `define-umbrella-package` with a
+  `defpackage` that lists the symbols `hyperlattices` exports;
+  `define-axiom` with a function for each axiom, registered in the axiom
+  table; `do-bits` with the function `bitset-indices` and `dolist`;
+  `defproperty` with `deftest` forms; and `failures` with a function. The
+  API and the behaviour are unchanged. The internal package no longer
+  exports `define-axiom`, `fail`, `do-bits` or `*generic-signatures*`;
+  the tests keep their own table of the generic functions' signatures,
+  and the test of `define-generic`'s expansion is now a test of the
+  helper.
+- `probabilistic-lattice` now has two superclasses, `lattice` and
+  `probabilistic-hyperlattice`, so every probabilistic lattice is a
+  probabilistic hyperlattice. It requires the axiom `:hyper-valuation` as
+  well as its own; on a lattice that axiom asks nothing the valuation law
+  does not. `structure-axioms` of a probabilistic lattice lists the
+  probability axioms in a new order, and one 1.1.0 test that compared that
+  order now checks the set instead.
+- `probability` and `probabilities` have their methods on
+  `probabilistic-hyperlattice`, which a probabilistic lattice inherits.
+  They expect a `probabilistic-hyperlattice` where they expected a
+  `probabilistic-lattice`.
+- `make-probabilistic-hyperlattice` on a lattice makes a
+  `probabilistic-lattice`, which asks the valuation law whatever its
+  reading, so a lattice that satisfies `:bound` alone is refused there,
+  though `hyper-valuation-p` accepts it.
+
+### Fixed
+
+- `docs/probabilistic-lattice.md` said that five generic functions have
+  their methods on `lattice`; there are four.
+
 ## [1.1.0] - UNRELEASED
 
 Roadmap milestone 1.1.0: probabilistic lattices, and the library

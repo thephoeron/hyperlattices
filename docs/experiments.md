@@ -247,3 +247,37 @@ what it means for that hyperlattice not to be strong:
   (list (join-leq h :b :c) (leq h :b :c)))
 ;; => (T NIL)
 ```
+
+## Three readings of one law
+
+A [probabilistic hyperlattice](probabilistic-hyperlattice.md) needs a law
+for P on a join that is a set, and the library offers three readings of
+it. Try every probability in twelfths on the atoms of the upset
+hyperlattice of the subsets of {*a*, *b*} and count how many each reading
+accepts:
+
+```lisp
+(defparameter *square* (upset-hyperlattice (boolean-lattice 2)))
+
+(defun twelfths ()
+  (loop for a from 1 to 11
+        append (loop for b from 1 to 11
+                     collect (list (cons 0 0) (cons 1 (/ a 12)) (cons 2 (/ b 12)) (cons 3 1)))))
+
+(loop for reading in '(:least :every :bound)
+      collect (count-if (lambda (p) (hyper-valuation-p *square* p :reading reading)) (twelfths)))
+;; => (11 0 66)
+```
+
+Reading (A) is the valuation law of the square, so it asks
+P(*a*) + P(*b*) = 1, which 11 of the 121 pairs meet. Reading (B) fails
+on every one: *a* ∨ *a* = {*a*, *ab*} would need P(*a*) = P(*ab*) = 1.
+Reading (C) asks only P(*a*) + P(*b*) ≤ 1, and every pair that (A)
+accepts is among its 66:
+
+```lisp
+(loop for p in (twelfths)
+      always (or (not (hyper-valuation-p *square* p))
+                 (hyper-valuation-p *square* p :reading :bound)))
+;; => T
+```

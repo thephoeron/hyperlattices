@@ -14,15 +14,22 @@
 upper bounds of {x, y} and x meet y the set of greatest lower bounds, both
 required to be non-empty (Morgado, Introducao a Teoria dos Reticulados)."))
 
-(define-axiom :preorder (s n jt mt)
-    "the underlying relation is reflexive and transitive"
+(defun %preorder-witness (s)
+  "An element at which the preorder of the M-HYPERLATTICE S is not
+reflexive, as a one-element list, or a pair (i j) with i <= j through which
+it is not transitive, or NIL."
   (unless (typep s 'm-hyperlattice)
     (hl-error "The axiom :PREORDER applies only to an M-HYPERLATTICE, not to ~S." s))
   (let ((up (preorder-table s)))
-    (dotimes (i n)
-      (unless (logbitp i (svref up i)) (fail i))
-      (do-bits (j (svref up i))
-        (unless (bitset-subset-p (svref up j) (svref up i)) (fail i j))))))
+    (dotimes (i (%cardinality s) nil)
+      (unless (logbitp i (svref up i))
+        (return-from %preorder-witness (list i)))
+      (dolist (j (bitset-indices (svref up i)))
+        (unless (bitset-subset-p (svref up j) (svref up i))
+          (return-from %preorder-witness (list i j)))))))
+
+(setf (gethash :preorder *axioms*)
+      (cons "the underlying relation is reflexive and transitive" #'%preorder-witness))
 
 (defmethod required-axioms append ((structure m-hyperlattice))
   '(:preorder :join-nonempty :meet-nonempty))
@@ -39,7 +46,7 @@ ones. CHECK verifies that PREORDER is a preorder and no join or meet is empty."
                (let ((bounds (logand (svref rows (gethash a index))
                                      (svref rows (gethash b index))))
                      (result '()))
-                 (do-bits (k bounds (nreverse result))
+                 (dolist (k (bitset-indices bounds) (nreverse result))
                    (when (bitset-subset-p bounds (svref rows k))
                      (push (svref vector k) result))))))
         (%make 'm-hyperlattice (coerce vector 'list)

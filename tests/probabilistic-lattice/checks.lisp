@@ -11,9 +11,9 @@
 ;;; fails, and expects that collection to be empty, so a failure names its
 ;;; counterexamples.
 
-(defmacro failures ((var list) &body test)
-  "The elements of LIST for which TEST, with VAR bound to one, is false."
-  `(remove-if (lambda (,var) (progn ,@test)) ,list))
+(defun failures (list predicate)
+  "The elements of LIST for which PREDICATE is false."
+  (remove-if predicate list))
 
 (defun eq3 (a b c)
   "True when A, B and C are the same object."
@@ -87,19 +87,22 @@
     ;; The library agrees with the model on modularity.
     (expect-equal '()
                   (mapcar (lambda (e) (describe-model (car e)))
-                          (failures (e lattices)
-                            (eq (model-modular-p (car e)) (and (modular-p (cdr e)) t))))
+                          (failures lattices
+                                    (lambda (e)
+                                      (eq (model-modular-p (car e)) (and (modular-p (cdr e)) t)))))
                   :description "MODULAR-P agrees with the reference model")
     ;; Modular: the height probability is an L-probability by the model's
     ;; independent check, and no comparable pair is forced to be equal.
     (let ((modular (remove-if-not (lambda (e) (model-modular-p (car e))) lattices)))
       (expect-equal '()
                     (mapcar (lambda (e) (describe-model (car e)))
-                            (failures (e modular)
-                              (let ((p (map 'simple-vector #'cdr (probabilities (height-probability (cdr e))))))
-                                (and (model-probability-p (car e) p :strict t)
-                                     (null (forced-pair (car e) (valuation-space (car e))))
-                                     (l-probabilistic-p (cdr e))))))
+                            (failures modular
+                                      (lambda (e)
+                                        (let ((p (map 'simple-vector #'cdr
+                                                      (probabilities (height-probability (cdr e))))))
+                                          (and (model-probability-p (car e) p :strict t)
+                                               (null (forced-pair (car e) (valuation-space (car e))))
+                                               (l-probabilistic-p (cdr e)))))))
                     :description "a strictly monotone valuation exists on every modular lattice"))
     ;; Not modular: exact linear algebra finds a pair x < y on which every
     ;; valuation agrees, so no strictly monotone valuation exists at all.
@@ -107,9 +110,10 @@
       (expect (plusp (length other)) "non-modular lattices occur")
       (expect-equal '()
                     (mapcar (lambda (e) (describe-model (car e)))
-                            (failures (e other)
-                              (and (forced-pair (car e) (valuation-space (car e)))
-                                   (not (l-probabilistic-p (cdr e))))))
+                            (failures other
+                                      (lambda (e)
+                                        (and (forced-pair (car e) (valuation-space (car e)))
+                                             (not (l-probabilistic-p (cdr e)))))))
                     :description "no strictly monotone valuation exists on a non-modular lattice")))
   (expect (not (l-probabilistic-p (chain-lattice 1)))
           "the one-element lattice is modular but has no L-probability"))
@@ -135,8 +139,9 @@ M has none."
         (prng (make-prng 20261220)))
     (expect-equal '()
                   (mapcar (lambda (e) (describe-model (car e)))
-                          (failures (e lattices)
-                            (eq (model-distributive-p (car e)) (and (heyting-p (cdr e)) t))))
+                          (failures lattices
+                                    (lambda (e)
+                                      (eq (model-distributive-p (car e)) (and (heyting-p (cdr e)) t)))))
                   :description "HEYTING-P agrees with distributivity")
     (let ((heyting (remove-if-not (lambda (e) (model-distributive-p (car e))) lattices))
           (bad '()))
@@ -162,20 +167,24 @@ M has none."
             "a complemented modular lattice that is not Boolean occurs (M3)")
     (expect-equal '()
                   (mapcar (lambda (e) (describe-model (car e)))
-                          (failures (e lattices)
-                            (eq (model-boolean-p (car e)) (boolean-p (cdr e)))))
+                          (failures lattices
+                                    (lambda (e)
+                                      (eq (model-boolean-p (car e)) (boolean-p (cdr e))))))
                   :description "BOOLEAN-P agrees with the reference model")
     (expect-equal '()
                   (mapcar (lambda (e) (describe-model (car e)))
-                          (failures (e lattices)
-                            (eq (loop for x below (model-n (car e))
-                                      always (= 1 (length (model-complements (car e) x))))
-                                (and (uniquely-complemented-p (cdr e)) t))))
+                          (failures lattices
+                                    (lambda (e)
+                                      (eq (loop for x below (model-n (car e))
+                                                always (= 1 (length (model-complements (car e) x))))
+                                          (and (uniquely-complemented-p (cdr e)) t)))))
                   :description "UNIQUELY-COMPLEMENTED-P agrees with the reference model")
     (expect-equal '()
                   (mapcar (lambda (e) (describe-model (car e)))
-                          (failures (e candidates)
-                            (eq (model-boolean-p (car e)) (and (uniquely-complemented-p (cdr e)) t))))
+                          (failures candidates
+                                    (lambda (e)
+                                      (eq (model-boolean-p (car e))
+                                          (and (uniquely-complemented-p (cdr e)) t)))))
                   :description "uniquely complemented iff Boolean")))
 
 ;;; Checks 5 and 6 run over the distributive lattices of down-sets.
@@ -220,24 +229,26 @@ join-irreducibles, with repeats, computed once and cached."
   (let ((lattices (distributive-up-to-6)))
     (expect-equal '()
                   (mapcar #'car
-                          (failures (e lattices)
-                            (destructuring-bind (downs . lattice) e
-                              (every (lambda (x) (eql (pseudocomplement lattice x)
-                                                      (mask-pseudocomplement downs x)))
-                                     downs))))
+                          (failures lattices
+                                    (lambda (e)
+                                      (destructuring-bind (downs . lattice) e
+                                        (every (lambda (x) (eql (pseudocomplement lattice x)
+                                                                (mask-pseudocomplement downs x)))
+                                               downs)))))
                   :description "PSEUDOCOMPLEMENT agrees with the union of the disjoint down-sets")
-    (expect-equal '() (mapcar #'car (failures (e lattices) (thm-3-13-holds-p (cdr e))))
+    (expect-equal '() (mapcar #'car (failures lattices (lambda (e) (thm-3-13-holds-p (cdr e)))))
                   :description "Thm. 3.13")
     (expect-equal '()
                   (mapcar #'car
-                          (failures (e lattices)
-                            (let* ((lattice (cdr e))
-                                   (refutation (refutation-lattice lattice)))
-                              (and (boolean-p refutation)
-                                   (every (lambda (x)
-                                            (equal (complements refutation x)
-                                                   (list (pseudocomplement lattice x))))
-                                          (elements refutation))))))
+                          (failures lattices
+                                    (lambda (e)
+                                      (let* ((lattice (cdr e))
+                                             (refutation (refutation-lattice lattice)))
+                                        (and (boolean-p refutation)
+                                             (every (lambda (x)
+                                                      (equal (complements refutation x)
+                                                             (list (pseudocomplement lattice x))))
+                                                    (elements refutation)))))))
                   :description "Thm. 3.16: the refutation lattice is Boolean with x* as complement")))
 
 (deftest check-6-stone
@@ -247,21 +258,24 @@ join-irreducibles, with repeats, computed once and cached."
         (stone 0))
     (expect-equal '()
                   (mapcar #'car
-                          (failures (e lattices)
-                            (destructuring-bind (downs . lattice) e
-                              (let* ((unit (reduce #'logior downs))
-                                     (pc (lambda (x) (mask-pseudocomplement downs x)))
-                                     (identity (every (lambda (x) (= unit (logior (funcall pc x)
-                                                                                 (funcall pc (funcall pc x)))))
-                                                      downs))
-                                     (de-morgan (every (lambda (x)
-                                                         (every (lambda (y)
-                                                                  (= (funcall pc (logand x y))
-                                                                     (logior (funcall pc x) (funcall pc y))))
+                          (failures lattices
+                                    (lambda (e)
+                                      (destructuring-bind (downs . lattice) e
+                                        (let* ((unit (reduce #'logior downs))
+                                               (pc (lambda (x) (mask-pseudocomplement downs x)))
+                                               (identity (every (lambda (x)
+                                                                  (= unit (logior (funcall pc x)
+                                                                                  (funcall pc (funcall pc x)))))
                                                                 downs))
-                                                       downs))
-                                     (library (and (stone-p lattice) t)))
-                                (when library (incf stone))
-                                (eq3 library identity de-morgan)))))
+                                               (de-morgan (every (lambda (x)
+                                                                   (every (lambda (y)
+                                                                            (= (funcall pc (logand x y))
+                                                                               (logior (funcall pc x)
+                                                                                       (funcall pc y))))
+                                                                          downs))
+                                                                 downs))
+                                               (library (and (stone-p lattice) t)))
+                                          (when library (incf stone))
+                                          (eq3 library identity de-morgan))))))
                   :description "STONE-P, the Stone identity and the second De Morgan law agree")
     (expect (< 0 stone (length lattices)) "both Stone and non-Stone lattices occur")))

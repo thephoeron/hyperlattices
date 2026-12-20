@@ -127,7 +127,13 @@ probability."
                    (list "c2xc3" (direct-product (chain-lattice 2) (chain-lattice 3)) #'pair-label
                          "Hasse diagram of the direct product of the chains 0 < 1 and 0 < 1 < 2")
                    (list "n5-refutation" (refutation-lattice (pentagon-lattice)) #'keyword-label
-                         "Hasse diagram of the refutation lattice of N5"))
+                         "Hasse diagram of the refutation lattice of N5")
+                   (list "b2-upset-probability" (upset-hyperlattice (boolean-lattice 2)) #'subset-label
+                         "Hasse diagram of the upset hyperlattice of the subsets of {a, b}, ordered by its meet, with the probability of each element"
+                         :note (let ((p (make-probabilistic-hyperlattice
+                                         (upset-hyperlattice (boolean-lattice 2))
+                                         '((0 . 0) (1 . 1/3) (2 . 2/3) (3 . 1)))))
+                                 (lambda (x) (princ-to-string (probability p x))))))
         do (format t "~&wrote ~A~%"
                    (apply #'write-hasse-svg lattice label title
                           (merge-pathnames (format nil "~A.svg" name) directory)

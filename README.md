@@ -14,7 +14,9 @@ lists what was removed and what replaces it. Version 1.1.0 adds
 probabilistic lattices and organizes the library by algebraic data type:
 each type is a class in a package of its own, and every operation is a
 generic function in `hyperlattices/generic-interface`, specialized on the
-most specific class it applies to.
+most specific class it applies to. Version 1.2.0 adds probabilistic
+hyperlattices, a postulate of this library, under three readings of the
+valuation law.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -176,6 +178,29 @@ L-probability, because there 0 = 1. [ROADMAP.md](./ROADMAP.md) has the
 definitions and results from the book, and the brute-force checks that the
 test suite runs.
 
+## Probabilistic hyperlattices
+
+A *probabilistic hyperlattice* is a bounded join hyperlattice, ordered by its
+meet, with a probability P: P(0) = 0, P(1) = 1, x < y ⇒ P(x) < P(y), and a
+hyper-valuation law. The join is a set, so the law has to say which elements
+of x ∨ y it speaks of, and the library offers three readings: `:least` (the
+default), P(x) + P(y) = P(x ∧ y) + min P on x ∨ y; `:every`, the equation for
+every element of x ∨ y; and `:bound`, ≤ for every element of x ∨ y. This is a
+postulate of this library, not a published definition, and
+[ROADMAP.md](./ROADMAP.md) records what its brute-force checks found. Every
+probabilistic lattice is a probabilistic hyperlattice.
+
+```lisp
+;; The upset hyperlattice of the chain 0 < 1 < 2 joins x and y to every
+;; element at or above both.
+(defvar *chain-up* (hl:upset-hyperlattice (hl:chain-lattice 3)))
+(hl:make-probabilistic-hyperlattice *chain-up* '((0 . 0) (1 . 1/2) (2 . 1)))
+
+;; :EVERY fails at once: 0 join 0 = {0, 1, 2} would need P(0) = P(1).
+(hl:hyper-valuation-p *chain-up* '((0 . 0) (1 . 1/2) (2 . 1)) :reading :every)
+;; => NIL, (:HYPER-VALUATION 0 0)
+```
+
 ## API
 
 The library has a package for each type, a package for its generic
@@ -185,7 +210,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 
 | Package | Exports |
 |---|---|
-| `hyperlattices/generic-interface` | One generic function for each operation, 61 in all |
+| `hyperlattices/generic-interface` | One generic function for each operation, 64 in all |
 | `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` and their readers |
 | `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the class every type specializes; `axiom-description` `operation-from-table` |
 | `hyperlattices/superlattice` | `superlattice` `make-superlattice` |
@@ -193,6 +218,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 | `hyperlattices/lattice` | `lattice` `make-lattice` `lattice-from-order` `chain-lattice` `boolean-lattice` `diamond-lattice` `pentagon-lattice` |
 | `hyperlattices/m-hyperlattice` | `m-hyperlattice` `make-m-hyperlattice` |
 | `hyperlattices/probabilistic-lattice` | `probabilistic-lattice` |
+| `hyperlattices/probabilistic-hyperlattice` | `probabilistic-hyperlattice` |
 
 The generic functions, by area:
 
@@ -205,15 +231,16 @@ The generic functions, by area:
 | Properties | `complements` `complemented-p` `distributive-p` `s-distributive-p` `subhyperlattice-p` `ideal-p` `filter-p` `prime-ideal-p` `congruence-p` |
 | Morphisms and products | `homomorphism-p` (`:mode :strong` or `:weak`) `isomorphism` `isomorphic-p` `direct-product` `upset-hyperlattice` |
 | Lattice properties | `modular-p` `boolean-p` `uniquely-complemented-p` `pseudocomplement` `pseudocomplemented-p` `heyting-implication` `heyting-p` `regular-p` `regular-elements` `refutation-join` `refutation-lattice` `stone-p` |
-| Probabilities | `make-probabilistic-lattice` `probability` `probabilities` `probability-valuation-p` `height-probability` `l-probabilistic-p` |
+| Probabilities | `make-probabilistic-lattice` `make-probabilistic-hyperlattice` `probability` `probabilities` `probability-reading` `probability-valuation-p` `hyper-valuation-p` `height-probability` `l-probabilistic-p` |
 | Display | `print-tables` |
 
 Every operation that applies to every type has its method on
 `finite-hyperstructure`; the lattice properties and probabilities have
-theirs on `lattice`, and `probability` and `probabilities` on
-`probabilistic-lattice`. An argument of no type a generic function applies
-to signals `type-error`. Predicates that can fail return a second value
-with witnesses.
+theirs on `lattice`, `make-probabilistic-hyperlattice` and
+`hyper-valuation-p` on `hyperlattice` as well, and `probability`,
+`probabilities` and `probability-reading` on `probabilistic-hyperlattice`.
+An argument of no type a generic function applies to signals `type-error`.
+Predicates that can fail return a second value with witnesses.
 
 The order is x ≤ y iff x ∈ x ∧ y. For hyperlattices that means x ∧ y = x,
 a partial order. For Morgado hyperlattices it recovers the preorder they were
@@ -275,11 +302,13 @@ judge them:
 ## Not included
 
 "Probabilistic hyperlattice", which 0.1.5 sketched, has no settled definition
-in the hyperlattice literature, so the library leaves it out rather than
-guess. [ROADMAP.md](./ROADMAP.md) plans it as a postulate for 1.2.0, with
-complex-valued probabilities, quantum lattices and quantum hyperlattices
-after it. Probabilistic lattices, which rest on Narens' published definition,
-are in `hyperlattices/probabilistic-lattice` since 1.1.0.
+in the hyperlattice literature. Since 1.2.0 the library offers it as a
+postulate of its own, with the reading of its law left to the user, in
+`hyperlattices/probabilistic-hyperlattice`. Probabilistic lattices, which
+rest on Narens' published definition, are in
+`hyperlattices/probabilistic-lattice` since 1.1.0.
+[ROADMAP.md](./ROADMAP.md) plans complex-valued probabilities, quantum
+lattices and quantum hyperlattices next.
 
 ## Running the Tests
 
@@ -296,8 +325,11 @@ failure can be replayed. Property tests compare the library with reference
 models written from the definitions on plain lists. The tests of
 probabilistic lattices also run the brute-force checks of
 [ROADMAP.md](./ROADMAP.md) over every lattice up to 8 elements and every
-distributive lattice with up to 6 join-irreducibles. Passing results mean the
-predictions survived the trials run: they are corroborated, not proven.
+distributive lattice with up to 6 join-irreducibles, and those of
+probabilistic hyperlattices over the upset hyperlattice of every lattice up
+to 6 elements and every join hyperlattice on the meet of a lattice up to 4.
+Passing results mean the predictions survived the trials run: they are
+corroborated, not proven.
 
 Five tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
 sb-cover, report in `./coverage/`), `deliberate-breaks.lisp` (breaks the
@@ -317,13 +349,13 @@ changes Lisp code, a system definition or the CI itself, on Ubuntu 24.04
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 70 tests, 3944 trials |
-| Clozure CL | 1.14 (binary release) | passes: 70 tests, 3944 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 70 tests, 3944 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 70 tests, 3944 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 70 tests, 3944 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 70 tests, 3944 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 70 tests, 3944 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 79 tests, 3953 trials |
+| Clozure CL | 1.14 (binary release) | passes: 79 tests, 3953 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 79 tests, 3953 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 79 tests, 3953 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 79 tests, 3953 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 79 tests, 3953 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 79 tests, 3953 trials |
 
 Only SBCL's result decides whether a CI run passes; each of the others shows
 its own pass or fail. GCL is not tested, because Quicklisp does not support it.
@@ -364,7 +396,8 @@ fixed and given its cl-falsify suite, CI and documentation. It was
 orchestrated by "the Phoeron" Colin J.E. Lupton, who maintains the library.
 Release 1.1.0, the probabilistic lattices, the generic interface and the
 organization by type, with their tests and documentation, was likewise
-written by Claude and orchestrated by Colin.
+written by Claude and orchestrated by Colin, and so was release 1.2.0, the
+probabilistic hyperlattices.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

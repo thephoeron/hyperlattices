@@ -37,6 +37,7 @@ interface, following the axioms of the published literature."
                              (:file "properties")
                              (:file "examples")))
                (:file "m-hyperlattice")
+               (:file "probabilistic-hyperlattice")
                (:file "probabilistic-lattice"))
   :in-order-to ((test-op (test-op "hyperlattices/test"))))
 
@@ -56,6 +57,13 @@ interface, following the axioms of the published literature."
                (:file "hardening")
                (:file "generic-interface")
                (:module "probabilistic-lattice"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")
+                             (:file "hardening")))
+               (:module "probabilistic-hyperlattice"
                 :serial t
                 :components ((:file "package")
                              (:file "models")

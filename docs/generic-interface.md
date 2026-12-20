@@ -17,8 +17,10 @@ Each generic function has three kinds of method:
   every type has its method on
   [`finite-hyperstructure`](finite-hyperstructure.md), the class every
   type specializes. The properties that are defined only for lattices
-  have their methods on [`lattice`](lattice.md). A subclass adds a
-  method where it has something more specific to do:
+  have their methods on [`lattice`](lattice.md), and the probabilities
+  theirs on [`hyperlattice`](hyperlattice.md), [`lattice`](lattice.md)
+  and [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md). A
+  subclass adds a method where it has something more specific to do:
   [`m-hyperlattice`](m-hyperlattice.md) reads its preorder for `leq`,
   and [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md)
   and [`lattice`](lattice.md) each make the `direct-product` of their
@@ -133,8 +135,20 @@ Documented on [probabilistic lattices](probabilistic-lattice.md).
 | `probability-valuation-p` *lattice* *probability* | [`lattice`](probabilistic-lattice.md) |
 | `height-probability` *lattice* | [`lattice`](probabilistic-lattice.md) |
 | `l-probabilistic-p` *lattice* | [`lattice`](probabilistic-lattice.md) |
-| `probability` *structure* *x* | [`probabilistic-lattice`](probabilistic-lattice.md) |
-| `probabilities` *structure* | [`probabilistic-lattice`](probabilistic-lattice.md) |
+
+## Probabilistic hyperlattices
+
+Documented on [probabilistic hyperlattices](probabilistic-hyperlattice.md).
+A probabilistic lattice is a probabilistic hyperlattice, so these apply to
+both.
+
+| Generic function | Methods on |
+| --- | --- |
+| `make-probabilistic-hyperlattice` *hyperlattice* *probability* `&key` *reading* *check* | [`hyperlattice`](probabilistic-hyperlattice.md), [`lattice`](probabilistic-hyperlattice.md) |
+| `hyper-valuation-p` *hyperlattice* *probability* `&key` *reading* | [`hyperlattice`](probabilistic-hyperlattice.md) |
+| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
+| `probabilities` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
+| `probability-reading` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
 
 ## Direct products
 

@@ -16,6 +16,7 @@
 ;;;;   hyperlattices/hyperlattice           join hyperlattices
 ;;;;   hyperlattices/lattice                lattices and their properties
 ;;;;   hyperlattices/m-hyperlattice         Morgado hyperlattices
+;;;;   hyperlattices/probabilistic-hyperlattice  bounded hyperlattices with a probability
 ;;;;   hyperlattices/probabilistic-lattice  lattices with an L-probability
 ;;;;   hyperlattices                        all of the above
 ;;;;
@@ -57,7 +58,8 @@ signals TYPE-ERROR.")
    #:regular-p #:regular-elements #:refutation-join #:refutation-lattice #:stone-p
    ;; Probabilities
    #:make-probabilistic-lattice #:probability #:probabilities
-   #:probability-valuation-p #:height-probability #:l-probabilistic-p))
+   #:probability-valuation-p #:height-probability #:l-probabilistic-p
+   #:make-probabilistic-hyperlattice #:hyper-valuation-p #:probability-reading))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -79,7 +81,7 @@ signals TYPE-ERROR.")
    ;; Conditions
    #:hl-error #:simple-hyperlattice-error
    ;; Bitsets
-   #:bit-singleton #:singleton-bitset-p #:singleton-index #:bitset-subset-p #:do-bits
+   #:bit-singleton #:singleton-bitset-p #:singleton-index #:bitset-subset-p #:bitset-indices
    ;; Structures
    #:elements-vector #:index-table #:carrier-test #:join-table #:meet-table #:extra-axioms
    #:%cardinality #:%ref #:element-index #:index-element #:bitset-elements #:elements-bitset
@@ -87,11 +89,11 @@ signals TYPE-ERROR.")
    #:%extend #:%op #:%single #:%leq #:%lt
    #:%join #:%meet #:%zero #:%unit #:%index-elements #:%greatest #:%direct-product
    ;; Axioms
-   #:*axioms* #:define-axiom #:fail #:required-axioms
+   #:*axioms* #:required-axioms
    ;; Orders and tables
    #:%relation-rows #:%transpose-rows #:%check-partial-order
-   ;; The generic interface
-   #:*generic-signatures*))
+   ;; Probabilities
+   #:probability-vector #:%probability-vector))
 
 (defpackage #:hyperlattices/finite-hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
@@ -133,34 +135,31 @@ implication, the refutation lattice and Stone lattices.")
   (:documentation "M-HYPERLATTICE: Morgado's hyperlattice of a preorder.")
   (:export #:m-hyperlattice #:make-m-hyperlattice))
 
+(defpackage #:hyperlattices/probabilistic-hyperlattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/hyperlattice #:hyperlattices/lattice)
+  (:documentation "PROBABILISTIC-HYPERLATTICE: a finite bounded join hyperlattice with a
+probability P into the rationals, ordered by its meet, with P(0) = 0,
+P(1) = 1, x < y implies P(x) < P(y), and a hyper-valuation law that says
+which elements of x join y it speaks of: the least value of P on x join y
+(reading :LEAST), every value (:EVERY), or a bound on every value (:BOUND).
+The postulate of the 1.2.0 roadmap.")
+  (:export #:probabilistic-hyperlattice))
+
 (defpackage #:hyperlattices/probabilistic-lattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
-        #:hyperlattices/lattice)
+        #:hyperlattices/lattice #:hyperlattices/probabilistic-hyperlattice)
   (:documentation "PROBABILISTIC-LATTICE: a finite lattice with an L-probability function
 (L. Narens, Probabilistic Lattices, World Scientific 2015, Def. 4.8): a map P
 into the rationals with P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and
 P(x join y) + P(x meet y) = P(x) + P(y) for all x and y.")
   (:export #:probabilistic-lattice))
 
-(in-package #:hyperlattices/internals)
-
-(defmacro define-umbrella-package (name documentation &rest packages)
-  "Define the package NAME, which exports every external symbol of PACKAGES."
-  (let ((symbols (loop for p in packages
-                       collect (cons p (let ((names '()))
-                                         (do-external-symbols (s p) (push (symbol-name s) names))
-                                         (sort names #'string<))))))
-    `(defpackage ,name
-       (:use)
-       (:documentation ,documentation)
-       ,@(loop for (p . names) in symbols
-               collect `(:import-from ,p ,@(mapcar #'make-symbol names)))
-       (:export ,@(loop for (nil . names) in symbols
-                        append (mapcar #'make-symbol names))))))
-
-(define-umbrella-package #:hyperlattices
-  "Finite lattices and their multi-valued generalizations, organized by
+(defpackage #:hyperlattices
+  (:use)
+  (:documentation "Finite lattices and their multi-valued generalizations, organized by
 algebraic data type.
 
 A HYPERLATTICE here is a join hyperlattice in the sense of Konstantinidou and
@@ -169,17 +168,70 @@ non-empty subsets) and a single-valued meet. A SUPERLATTICE makes both
 operations multi-valued, and an M-HYPERLATTICE is Morgado's structure built
 from a preorder. Every LATTICE is a HYPERLATTICE, and every HYPERLATTICE is a
 SUPERLATTICE; the class hierarchy follows that inclusion. A
-PROBABILISTIC-LATTICE is a LATTICE with an L-probability function.
+PROBABILISTIC-LATTICE is a LATTICE with an L-probability function, and a
+PROBABILISTIC-HYPERLATTICE a bounded HYPERLATTICE with a probability; every
+PROBABILISTIC-LATTICE is a PROBABILISTIC-HYPERLATTICE.
 
 This package exports every public symbol of HYPERLATTICES/GENERIC-INTERFACE,
 HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
 defined. Use a package-local nickname if you want a short prefix, e.g.
-(:local-nicknames (#:hl #:hyperlattices))."
-  #:hyperlattices/generic-interface
-  #:hyperlattices/conditions
-  #:hyperlattices/finite-hyperstructure
-  #:hyperlattices/superlattice
-  #:hyperlattices/hyperlattice
-  #:hyperlattices/lattice
-  #:hyperlattices/m-hyperlattice
-  #:hyperlattices/probabilistic-lattice)
+(:local-nicknames (#:hl #:hyperlattices)).")
+  (:import-from #:hyperlattices/generic-interface
+                #:axiom-violations #:boolean-p #:bottom #:bounded-p #:cardinality
+                #:check-axioms #:complemented-p #:complements #:congruence-p #:covers
+                #:direct-product #:distributive-p #:element-p #:elements #:filter-p
+                #:height #:height-probability #:heyting-implication #:heyting-p
+                #:homomorphism-p #:hyper-valuation-p #:ideal-p #:isomorphic-p
+                #:isomorphism #:join #:join-leq #:join-set #:join-sets
+                #:konstantinidou-mittas-p #:l-probabilistic-p #:leq #:longest-chain #:lt
+                #:make-probabilistic-hyperlattice #:make-probabilistic-lattice
+                #:maximum-antichain #:meet #:meet-set #:meet-sets #:modular-p
+                #:prime-ideal-p #:principal-filter #:principal-ideal #:print-tables
+                #:probabilities #:probability #:probability-reading
+                #:probability-valuation-p #:pseudocomplement #:pseudocomplemented-p
+                #:refutation-join #:refutation-lattice #:regular-elements #:regular-p
+                #:s-distributive-p #:stone-p #:strong-p #:structure-axioms
+                #:subhyperlattice-p #:top #:uniquely-complemented-p #:upset-hyperlattice
+                #:valid-p #:width)
+  (:import-from #:hyperlattices/conditions
+                #:axiom-violation #:axiom-violation-axiom #:axiom-violation-structure
+                #:axiom-violation-witnesses #:hyperlattice-error #:not-an-element
+                #:not-an-element-object #:not-single-valued)
+  (:import-from #:hyperlattices/finite-hyperstructure
+                #:axiom-description #:finite-hyperstructure #:operation-from-table)
+  (:import-from #:hyperlattices/superlattice
+                #:make-superlattice #:superlattice)
+  (:import-from #:hyperlattices/hyperlattice
+                #:hyperlattice #:lashkenari-davvaz-hyperlattice #:make-hyperlattice)
+  (:import-from #:hyperlattices/lattice
+                #:boolean-lattice #:chain-lattice #:diamond-lattice #:lattice
+                #:lattice-from-order #:make-lattice #:pentagon-lattice)
+  (:import-from #:hyperlattices/m-hyperlattice
+                #:m-hyperlattice #:make-m-hyperlattice)
+  (:import-from #:hyperlattices/probabilistic-hyperlattice
+                #:probabilistic-hyperlattice)
+  (:import-from #:hyperlattices/probabilistic-lattice
+                #:probabilistic-lattice)
+  (:export #:axiom-description #:axiom-violation #:axiom-violation-axiom
+           #:axiom-violation-structure #:axiom-violation-witnesses #:axiom-violations
+           #:boolean-lattice #:boolean-p #:bottom #:bounded-p #:cardinality
+           #:chain-lattice #:check-axioms #:complemented-p #:complements #:congruence-p
+           #:covers #:diamond-lattice #:direct-product #:distributive-p #:element-p
+           #:elements #:filter-p #:finite-hyperstructure #:height #:height-probability
+           #:heyting-implication #:heyting-p #:homomorphism-p #:hyper-valuation-p
+           #:hyperlattice #:hyperlattice-error #:ideal-p #:isomorphic-p #:isomorphism
+           #:join #:join-leq #:join-set #:join-sets #:konstantinidou-mittas-p
+           #:l-probabilistic-p #:lashkenari-davvaz-hyperlattice #:lattice
+           #:lattice-from-order #:leq #:longest-chain #:lt #:m-hyperlattice
+           #:make-hyperlattice #:make-lattice #:make-m-hyperlattice
+           #:make-probabilistic-hyperlattice #:make-probabilistic-lattice
+           #:make-superlattice #:maximum-antichain #:meet #:meet-set #:meet-sets
+           #:modular-p #:not-an-element #:not-an-element-object #:not-single-valued
+           #:operation-from-table #:pentagon-lattice #:prime-ideal-p #:principal-filter
+           #:principal-ideal #:print-tables #:probabilistic-hyperlattice
+           #:probabilistic-lattice #:probabilities #:probability #:probability-reading
+           #:probability-valuation-p #:pseudocomplement #:pseudocomplemented-p
+           #:refutation-join #:refutation-lattice #:regular-elements #:regular-p
+           #:s-distributive-p #:stone-p #:strong-p #:structure-axioms #:subhyperlattice-p
+           #:superlattice #:top #:uniquely-complemented-p #:upset-hyperlattice #:valid-p
+           #:width))
