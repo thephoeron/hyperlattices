@@ -1,23 +1,121 @@
-# HYPERLATTICES
+# HYPERLATTICES documentation
 
-Finite lattices, hyperlattices, superlattices and Morgado hyperlattices for
-Common Lisp, following the axioms of the published literature. Portable ANSI
-Common Lisp with no dependencies.
+These pages document version 1.1.0. HYPERLATTICES builds finite lattices,
+join hyperlattices, superlattices, Morgado hyperlattices and probabilistic
+lattices from tables or from functions, checks every axiom when it builds
+one, and reports the elements that break an axiom when one fails. It is
+portable ANSI Common Lisp with no dependencies.
 
-- [README](https://github.com/thephoeron/hyperlattices#readme): the
-  definitions the library follows, with references, a quick start, and the
-  choices the definitions leave open.
-- [API reference](api.md): every exported symbol, generated from the
-  docstrings by `t/tools/api-reference.lisp`.
-- [Changelog](https://github.com/thephoeron/hyperlattices/blob/main/CHANGELOG.md)
+The library is organized by algebraic data type. Each type has a class and
+a package of its own, and every operation on the types is a generic
+function in one package, `hyperlattices/generic-interface`. Each type
+package specializes those generic functions on its class, so that a call
+runs the method of the most specific class its arguments share. The
+top-level package `hyperlattices` exports every symbol the others export,
+so code that uses the library needs only that one.
+
+| Page | Package | Contents |
+| --- | --- | --- |
+| [The generic interface](generic-interface.md) | `hyperlattices/generic-interface` | Every generic function, with the classes it has methods for. |
+| [Conditions](conditions.md) | `hyperlattices/conditions` | The errors the library signals, and their readers. |
+| [Finite hyperstructures](finite-hyperstructure.md) | `hyperlattices/finite-hyperstructure` | The class every type specializes: a finite carrier, two hyperoperations stored as tables, and the named axioms. |
+| [Superlattices](superlattice.md) | `hyperlattices/superlattice` | Both operations multi-valued. |
+| [Hyperlattices](hyperlattice.md) | `hyperlattices/hyperlattice` | Join hyperlattices: a multi-valued join and a single-valued meet. |
+| [Lattices](lattice.md) | `hyperlattices/lattice` | Ordinary lattices, the example lattices, and the properties of lattices: modularity, complements, pseudocomplements, Heyting implication and the refutation lattice. |
+| [Morgado hyperlattices](m-hyperlattice.md) | `hyperlattices/m-hyperlattice` | Hyperlattices built from a preorder. |
+| [Probabilistic lattices](probabilistic-lattice.md) | `hyperlattices/probabilistic-lattice` | Lattices with an L-probability function in the sense of Narens. |
+
+[Experiments](experiments.md) has things to try at the REPL, and
+[Testing](testing.md) says how the library is tested and what the tools in
+`tests/tools/` do.
+
+The classes follow the inclusion of the structures they model:
+
+```
+finite-hyperstructure
+├── superlattice
+│   └── hyperlattice
+│       └── lattice
+│           └── probabilistic-lattice
+└── m-hyperlattice
+```
+
+## Loading
+
+With the checkout where ASDF can find it, or from Quicklisp:
+
+```
+(asdf:load-system "hyperlattices")
+(asdf:test-system "hyperlattices")
+```
+
+## Quick start
+
+The examples on these pages are run in a package that uses
+`common-lisp` and `hyperlattices`:
+
+```
+(defpackage #:demo (:use #:common-lisp #:hyperlattices))
+(in-package #:demo)
+```
+
+The package `hyperlattices` defines no global nicknames. Where your Lisp
+has package-local nicknames, `(:local-nicknames (#:hl #:hyperlattices))`
+gives a short prefix instead.
+
+A lattice from a partial order, and a few of its properties:
 
 ```lisp
-(ql:quickload "hyperlattices")
+(defparameter *n5* (pentagon-lattice))
+(elements *n5*)                    ; => (:BOTTOM :A :B :C :TOP)
+(join *n5* :a :c)                  ; => :TOP
+(meet *n5* :b :c)                  ; => :BOTTOM
+(leq *n5* :a :b)                   ; => T
+(distributive-p *n5*)              ; => NIL, (:B :A :C)
+(modular-p *n5*)                   ; => NIL, (:A :C :B)
+```
 
-(let ((m3 (hyperlattices:diamond-lattice)))
-  (list (hyperlattices:distributive-p m3)
-        (hyperlattices:width m3)))
-;; => (NIL 3)
+A hyperlattice, whose join may be a set of elements:
+
+```lisp
+(defparameter *h* (lashkenari-davvaz-hyperlattice))
+(join-set *h* :b :c)               ; => (:A :B :C)
+(join *h* :b :c)
+;; signals NOT-SINGLE-VALUED: The join of :B and :C is (:A :B :C), not a single element; use JOIN-SET for the full result.
+(valid-p *h*)                      ; => T
+(strong-p *h*)                     ; => NIL
+```
+
+Your own structures: a function, or a table, for each operation. The
+constructor checks every axiom of the type.
+
+```lisp
+(join-set (make-hyperlattice '(0 1 2)
+                             (lambda (a b) (loop for x from (max a b) to 2 collect x))
+                             #'min)
+          0 1)
+;; => (1 2)
+(make-lattice '(0 1 2) #'max #'max)
+;; signals AXIOM-VIOLATION: Axiom :ABSORPTION (x is in x meet (x join y) and in x join (x meet y)) fails for 0, 1.
+```
+
+Every operation is a generic function, specialized on the most specific
+class:
+
+```lisp
+(class-of (direct-product (chain-lattice 2) (lashkenari-davvaz-hyperlattice)))
+;; => #<STANDARD-CLASS HYPERLATTICES/HYPERLATTICE:HYPERLATTICE>
+(handler-case (modular-p (lashkenari-davvaz-hyperlattice))
+  (type-error (c) (type-error-expected-type c)))
+;; => LATTICE
+```
+
+A probabilistic lattice:
+
+```lisp
+(probabilities (height-probability (diamond-lattice)))
+;; => ((:BOTTOM . 0) (:A . 1/2) (:B . 1/2) (:C . 1/2) (:TOP . 1))
+(l-probabilistic-p *n5*)           ; => NIL, (:A :C :B)
 ```
 
 ---

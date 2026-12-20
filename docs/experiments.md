@@ -1,0 +1,249 @@
+# Experiments
+
+Things to try at the REPL: small explorations that show what the library
+can tell you, and a few places where the mathematics is more interesting
+than it first looks. Each one runs in a second or two. Every result below
+was run against the library on SBCL by `tests/tools/examples.lisp`, like
+the examples on the other pages.
+
+The code runs in a package that uses `common-lisp` and `hyperlattices`:
+
+```
+(defpackage #:demo (:use #:common-lisp #:hyperlattices))
+(in-package #:demo)
+```
+
+## Divisors, and when they are Boolean
+
+The divisors of *n*, ordered by divisibility, form a lattice with the
+least common multiple as join and the greatest common divisor as meet. It
+is always distributive. When is it Boolean?
+
+```lisp
+(defun divisors (n)
+  (make-lattice (loop for d from 1 to n when (zerop (mod n d)) collect d) #'lcm #'gcd))
+
+(every #'distributive-p (mapcar #'divisors '(12 30 36 60)))  ; => T
+
+(loop for n from 1 to 30 when (boolean-p (divisors n)) collect n)
+;; => (1 2 3 5 6 7 10 11 13 14 15 17 19 21 22 23 26 29 30)
+```
+
+Those are the square-free numbers. A divisor lattice is the product of
+one chain for each prime, as long as its prime's exponent plus one, and a
+chain longer than two elements has an element with no complement:
+
+```lisp
+(complements (divisors 12) 2)      ; => NIL
+(isomorphic-p (divisors 12) (direct-product (chain-lattice 3) (chain-lattice 2)))
+;; => T
+```
+
+## Three ways to draw the diamond
+
+M₃, the diamond, turns up in places that look unrelated. The subspaces
+of the plane over the field with two elements are the zero space, three
+lines and the whole plane. With the vectors as the integers 0 to 3 and
+addition as `logxor`, a subspace is a set of vectors closed under
+`logxor`:
+
+```lisp
+(defun subspace-p (set)
+  (and (member 0 set)
+       (every (lambda (u) (every (lambda (v) (member (logxor u v) set)) set)) set)))
+
+(defparameter *subspaces*
+  (remove-if-not #'subspace-p
+                 (loop for mask below 16
+                       collect (loop for v below 4 when (logbitp v mask) collect v))))
+
+*subspaces*                        ; => ((0) (0 1) (0 2) (0 3) (0 1 2 3))
+
+(isomorphic-p (lattice-from-order *subspaces* #'subsetp) (diamond-lattice))
+;; => T
+```
+
+So do the partitions of a three-element set, ordered by refinement:
+
+```lisp
+(defun partitions (set)
+  (if (null set)
+      (list '())
+      (loop for p in (partitions (rest set))
+            append (cons (cons (list (first set)) p)
+                         (loop for i below (length p)
+                               collect (loop for block in p for j from 0
+                                             collect (if (= i j) (cons (first set) block) block)))))))
+
+(defun refines-p (p q)
+  (every (lambda (block) (some (lambda (other) (subsetp block other)) q)) p))
+
+(isomorphic-p (lattice-from-order (partitions '(1 2 3)) #'refines-p) (diamond-lattice))
+;; => T
+```
+
+M₃ is modular but not distributive. The partitions of a four-element set
+are not even modular. The witness is a triple (*x* *y* *z*) with
+*x* ≤ *z* on which modularity fails, and those three elements generate a
+copy of N₅:
+
+```lisp
+(defparameter *pi4* (lattice-from-order (partitions '(1 2 3 4)) #'refines-p))
+
+(cardinality *pi4*)                ; => 15
+(modular-p *pi4*)
+;; => NIL, (((1 2) (3) (4)) ((2 3) (1 4)) ((1 2) (3 4)))
+```
+
+## Sperner, by counting
+
+The width of a lattice is the size of its largest antichain. For the
+Boolean lattice of subsets of *n* atoms, Sperner's theorem says it is the
+middle binomial coefficient:
+
+```lisp
+(loop for n from 1 to 6 collect (width (boolean-lattice n)))
+;; => (1 2 3 6 10 20)
+(defun choose (n k)
+  (if (zerop k) 1 (/ (* n (choose (1- n) (1- k))) k)))
+
+(loop for n from 1 to 6 collect (choose n (floor n 2)))
+;; => (1 2 3 6 10 20)
+(mapcar #'logcount (maximum-antichain (boolean-lattice 4)))
+;; => (2 2 2 2 2 2)
+```
+
+The largest antichain the library finds in 2⁴ is the middle layer: the
+six subsets of two atoms.
+
+## Congruences: simple and not so simple
+
+A congruence is a partition that the operations respect. Every partition
+of a chain into intervals is one, so a chain of four elements has eight:
+
+```lisp
+(defun congruences (lattice)
+  (remove-if-not (lambda (p) (congruence-p lattice p))
+                 (partitions (elements lattice))))
+
+(length (congruences (chain-lattice 4)))   ; => 8
+```
+
+M₃ has only the two trivial ones, which makes it a *simple* lattice. N₅
+has five, though it has the same number of elements:
+
+```lisp
+(congruences (diamond-lattice))
+;; => (((:BOTTOM) (:A) (:B) (:C) (:TOP)) ((:BOTTOM :A :B :C :TOP)))
+(length (congruences (pentagon-lattice)))  ; => 5
+```
+
+## Bending a chain
+
+The constructors check every axiom; with `:check nil` they don't, and
+`axiom-violations` then lists everything that fails. Take the chain
+0 < 1 < 2, with `max` as join and `min` as meet, and change one join to a
+set:
+
+```lisp
+(defun bend (pair set)
+  "The chain 0 < 1 < 2, except that the join of the two elements of PAIR is SET."
+  (make-hyperlattice '(0 1 2)
+                     (lambda (a b) (if (equal (sort (list a b) #'<) pair) set (list (max a b))))
+                     #'min
+                     :check nil))
+
+(axiom-violations (bend '(0 0) '(0 1)))   ; => NIL
+(axiom-violations (bend '(0 1) '(0 1)))   ; => NIL
+(axiom-violations (bend '(0 2) '(0 2)))   ; => ((:JOIN-ASSOCIATIVE 0 1 2))
+(axiom-violations (bend '(0 1) '(2)))     ; => ((:ABSORPTION 1 0))
+(axiom-violations (bend '(0 0) '(1)))     ; => ((:JOIN-IDEMPOTENT 0) (:ABSORPTION 0 0))
+```
+
+Adding elements to a join keeps the four axioms of a hyperlattice more
+often than you might expect. Adding one above, as in 0 ∨ 0 = {0, 1}, even
+keeps it strong; adding one below, as in 0 ∨ 1 = {0, 1}, keeps the axioms
+but not the strong condition:
+
+```lisp
+(strong-p (bend '(0 0) '(0 1)))           ; => T
+(strong-p (bend '(0 1) '(0 1)))           ; => NIL
+```
+
+The witness for 0 ∨ 2 = {0, 2} is the triple 0, 1, 2, and you can follow
+it: (0 ∨ 1) ∨ 2 is {2}, but 0 ∨ (1 ∨ 2) is {0, 2}.
+
+```lisp
+(let ((h (bend '(0 2) '(0 2))))
+  (list (join-sets h (join-set h 0 1) '(2))
+        (join-sets h '(0) (join-set h 1 2))))
+;; => ((2) (0 2))
+```
+
+## Probabilities on a cube
+
+The height probability of the Boolean lattice 2³ gives each subset its
+size divided by 3, the uniform measure on the three atoms. Any weights on
+the atoms that are positive and add up to 1 give an L-probability too,
+by additivity:
+
+```lisp
+(defparameter *weights* '(1/2 1/3 1/6))
+
+(defun measure (subset)
+  (loop for i below 3 when (logbitp i subset) sum (nth i *weights*)))
+
+(defparameter *cube* (make-probabilistic-lattice (boolean-lattice 3) #'measure))
+
+(probabilities *cube*)
+;; => ((0 . 0) (1 . 1/2) (2 . 1/3) (3 . 5/6) (4 . 1/6) (5 . 2/3) (6 . 1/2) (7 . 1))
+```
+
+A weight of 0 is a valuation, but not an L-probability: strict
+monotonicity fails between the empty set and that atom.
+
+```lisp
+(let ((*weights* '(1/2 1/2 0)))
+  (list (probability-valuation-p (boolean-lattice 3) #'measure)
+        (handler-case (make-probabilistic-lattice (boolean-lattice 3) #'measure)
+          (axiom-violation (c) (axiom-violation-witnesses c)))))
+;; => (T (0 4))
+```
+
+M₃ can't take arbitrary weights on its atoms: the valuation law on two
+atoms *a* and *b* says P(*a*) + P(*b*) = P(1) + P(0) = 1, for every pair,
+so every atom has probability 1/2.
+
+```lisp
+(probability-valuation-p (diamond-lattice)
+                         '((:bottom . 0) (:a . 1/3) (:b . 2/3) (:c . 1/2) (:top . 1)))
+;; => NIL, (:PROBABILITY-VALUATION :A :C)
+```
+
+![Hasse diagram of M3 with the probability of each element](assets/images/hasse/m3-probability.svg)
+
+## The upset hyperlattice, read both ways
+
+On a hyperlattice the order can be read from the meet (`leq`) or from the
+join (`join-leq`). On the upset hyperlattice of a chain they agree, as
+they must on a strong hyperlattice, but the joins are sets that grow
+toward the top:
+
+```lisp
+(defparameter *up* (upset-hyperlattice (chain-lattice 4)))
+
+(loop for a below 4 collect (join-set *up* a a))
+;; => ((0 1 2 3) (1 2 3) (2 3) (3))
+(loop for a below 4 always (loop for b below 4 always (eq (leq *up* a b) (join-leq *up* a b))))
+;; => T
+(strong-p *up*)                    ; => T
+```
+
+On Example 3 of Soltani Lashkenari and Davvaz they don't agree, which is
+what it means for that hyperlattice not to be strong:
+
+```lisp
+(let ((h (lashkenari-davvaz-hyperlattice)))
+  (list (join-leq h :b :c) (leq h :b :c)))
+;; => (T NIL)
+```

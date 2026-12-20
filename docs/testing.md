@@ -1,0 +1,66 @@
+# Testing
+
+The tests are in `tests/`, in the system `hyperlattices/test`, and use
+[cl-falsify](https://github.com/thephoeron/cl-falsify). cl-falsify is not
+in Quicklisp yet, so clone it into `~/quicklisp/local-projects/` first.
+Then:
+
+```
+(ql:quickload "hyperlattices/test")
+(asdf:test-system "hyperlattices")
+```
+
+or `(cl-falsify:run 'hyperlattices-test:all)` for a report at the REPL.
+
+Each test states the prediction it could falsify and records its seed, so
+that any failure can be replayed. Property tests compare the library with
+reference models written from the definitions, on plain lists, without
+the library's bitset tables. A pass means that the predictions survived
+the trials run: they are corroborated, not proven.
+
+## Suites
+
+| Suite | Files | What it tests |
+| --- | --- | --- |
+| `hyperlattices-test:all` | `tests/suite.lisp` | Every test below. |
+| `known-answers` | `tests/known-answers.lisp` | Fixed examples, with answers from the literature or worked by hand. |
+| `properties` | `tests/properties.lisp` | Claims tested on drawn structures against the reference models. |
+| `hardening` | `tests/hardening.lisp` | Malformed input, the conditions and their reports. |
+| `generic-interface` | `tests/generic-interface.lisp` | Every exported generic function has a method on `t`; a wrong type signals `type-error` naming the argument and the type; the most specific method runs; `hyperlattices` exports exactly its component packages' symbols. |
+| `hyperlattices/probabilistic-lattice-test:all` | `tests/probabilistic-lattice/` | Probabilistic lattices and the lattice properties: known answers, refusals, and the brute-force checks of [ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md) over every lattice of up to 8 elements and every distributive lattice of the down-sets of an order of up to 6 points. |
+
+The run on SBCL 2.6.11 is 70 tests and 3944 trials, in about 6 seconds.
+The enumeration of lattices is checked against OEIS A006966 (1, 1, 1, 2,
+5, 15, 53, 222 lattices of 1 to 8 elements) and the count of modular ones
+against OEIS A006981 and Kohonen's table (1, 1, 1, 2, 4, 8, 16, 34).
+
+The tests that call the library's internal helpers name them through
+`hyperlattices/internals`, a package that is not part of the API.
+
+## Tools
+
+Each tool is a script, run from the repository root with
+`sbcl --non-interactive --no-userinit --load tests/tools/NAME.lisp`.
+
+| Tool | What it does |
+| --- | --- |
+| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. Every branch of the library is covered. |
+| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 40 breaks, all caught, and no test fails after the restore. |
+| `hasse-diagrams.lisp` | Writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG, from the library's own covering relation. |
+| `examples.lisp` | Runs every example in `docs/`, each page in a fresh SBCL, and compares each result with the one on the page. |
+| `exports.lisp` | Checks that every exported symbol is named on its package's page, that every generic function has a heading on the page of the type it is documented with, and that `hyperlattices` exports exactly the symbols of its component packages. |
+
+`examples.lisp` and `exports.lisp` run on SBCL; continuous integration
+doesn't run them.
+
+## Continuous integration
+
+GitHub Actions runs the tests for every push and pull request that
+changes Lisp code, a system definition or the CI itself, on seven Lisps:
+SBCL, Clozure CL, ECL, ABCL, Clasp, CLISP and CMUCL, each installed from
+its most recent binary release. Only SBCL's result decides whether a run
+passes; each of the others shows its own pass or fail. The README lists
+the versions and the latest results.
+
+The tests don't depend on line endings: none reads a file, and the
+examples and reports they compare are made in memory.
