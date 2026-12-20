@@ -27,8 +27,9 @@
                       :claim "The enumeration finds every lattice up to 8 elements exactly once up to isomorphism")
   ;; Unlabeled lattices with 1 to 8 elements: 1, 1, 1, 2, 5, 15, 53, 222
   ;; (OEIS A006966).  Unlabeled modular lattices: 1, 1, 1, 2, 4, 8, 16, 34
-  ;; (J. Kohonen, "Generating modular lattices of up to 30 elements", Order
-  ;; 36 (2019), Table 1; arXiv:1708.03750).
+  ;; (OEIS A006981, and Table 1 of J. Kohonen, "Generating modular lattices
+  ;; of up to 30 elements", arXiv:1708.03750v3, DOI 10.1007/s11083-018-9475-2).
+  ;; Both OEIS entries were checked on 2026-12-20.
   (let ((lattices (lattices-up-to-8)))
     (expect-equal '(1 1 1 2 5 15 53 222)
                   (loop for n from 1 to 8

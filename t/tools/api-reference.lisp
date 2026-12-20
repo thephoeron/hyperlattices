@@ -3,13 +3,14 @@
 ;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 
-;;;; Writes docs/api.md from the docstrings of every exported symbol.  From the
+;;;; Writes docs/api.md from the docstrings of every exported symbol of
+;;;; HYPERLATTICES and HYPERLATTICES/PROBABILITY.  From the
 ;;;; repository root:
 ;;;;   sbcl --non-interactive --no-userinit --load t/tools/api-reference.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (push (uiop:getcwd) asdf:*central-registry*)
-(asdf:load-system "hyperlattices")
+(asdf:load-system "hyperlattices/probability")
 (require :sb-introspect)
 
 (defparameter *sections*
@@ -44,12 +45,26 @@
      hyperlattices:diamond-lattice hyperlattices:pentagon-lattice
      hyperlattices:lashkenari-davvaz-hyperlattice)))
 
-;; Every external symbol must appear in exactly one section.
-(let ((listed (loop for s in *sections* append (rest s)))
-      (external '()))
-  (do-external-symbols (s :hyperlattices) (push s external))
-  (assert (null (set-exclusive-or listed external))
-          () "Sections and exports differ: ~S" (set-exclusive-or listed external)))
+(defparameter *probability-sections*
+  '(("Lattice properties" hyperlattices/probability:modular-p hyperlattices/probability:boolean-p
+     hyperlattices/probability:uniquely-complemented-p hyperlattices/probability:pseudocomplement
+     hyperlattices/probability:pseudocomplemented-p hyperlattices/probability:heyting-implication
+     hyperlattices/probability:heyting-p hyperlattices/probability:regular-p
+     hyperlattices/probability:regular-elements hyperlattices/probability:refutation-join
+     hyperlattices/probability:refutation-lattice hyperlattices/probability:stone-p)
+    ("Probabilistic lattices" hyperlattices/probability:probabilistic-lattice
+     hyperlattices/probability:make-probabilistic-lattice hyperlattices/probability:probability
+     hyperlattices/probability:probabilities hyperlattices/probability:probability-valuation-p
+     hyperlattices/probability:height-probability hyperlattices/probability:l-probabilistic-p)))
+
+;; Every external symbol of each package must appear in exactly one of its sections.
+(loop for (package sections) in (list (list :hyperlattices *sections*)
+                                      (list :hyperlattices/probability *probability-sections*))
+      do (let ((listed (loop for s in sections append (rest s)))
+               (external '()))
+           (do-external-symbols (s package) (push s external))
+           (assert (null (set-exclusive-or listed external))
+                   () "Sections and exports of ~A differ: ~S" package (set-exclusive-or listed external))))
 
 (defun lambda-list (symbol)
   #+sbcl (sb-introspect:function-lambda-list symbol)
@@ -75,16 +90,22 @@
   (format out "# HYPERLATTICES API reference~%~%")
   (format out "Generated from the docstrings of version ~A by `t/tools/api-reference.lisp`.~%"
           (asdf:component-version (asdf:find-system "hyperlattices")))
-  (format out "Every exported symbol of the package `HYPERLATTICES` is listed once.~%")
-  (dolist (section *sections*)
-    (format out "~%## ~A~%" (first section))
-    (dolist (symbol (rest section))
-      (let ((kind (kind symbol)))
-        (format out "~%### `~(~A~)`~%~%" symbol)
-        (if (equal kind "function")
-            (format out "*Function:* `(~(~A~)~{ ~(~A~)~})`~%~%" symbol (lambda-list symbol))
-            (format out "*~@(~A~)*~@[, a subclass of ~{`~(~A~)`~^, ~}~]~%~%" kind
-                    (remove-if (lambda (c) (member c '(standard-object error condition)))
-                               (mapcar #'class-name (sb-mop:class-direct-superclasses (find-class symbol))))))
-        (format out "~A~%" (documentation-of symbol))))))
+  (format out "Every exported symbol of the packages `HYPERLATTICES` and~%")
+  (format out "`HYPERLATTICES/PROBABILITY` is listed once.~%")
+  (dolist (section (append *sections* (list :probability) *probability-sections*))
+    (if (eq section :probability)
+        (format out "~%## HYPERLATTICES/PROBABILITY~%~%The system `hyperlattices/probability`, loaded with~%~
+                     `(ql:quickload \"hyperlattices/probability\")`, adds these symbols in~%~
+                     its own package.~%")
+        (progn
+          (format out "~%## ~A~%" (first section))
+          (dolist (symbol (rest section))
+            (let ((kind (kind symbol)))
+              (format out "~%### `~(~A~)`~%~%" symbol)
+              (if (equal kind "function")
+                  (format out "*Function:* `(~(~A~)~{ ~(~A~)~})`~%~%" symbol (lambda-list symbol))
+                  (format out "*~@(~A~)*~@[, a subclass of ~{`~(~A~)`~^, ~}~]~%~%" kind
+                          (remove-if (lambda (c) (member c '(standard-object error condition)))
+                                     (mapcar #'class-name (sb-mop:class-direct-superclasses (find-class symbol))))))
+              (format out "~A~%" (documentation-of symbol))))))))
 (uiop:quit 0)

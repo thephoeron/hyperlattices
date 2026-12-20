@@ -119,6 +119,64 @@ hyperlattice is a superlattice. The classes follow that inclusion: `lattice` ⊂
 (hl:upset-hyperlattice (hl:boolean-lattice 2))
 ```
 
+## Probabilistic lattices
+
+The system `hyperlattices/probability` adds probabilistic lattices in the
+sense of Narens, in a package of its own, and leaves the core system and its
+API unchanged. A *probabilistic lattice* is a finite lattice with an
+L-probability function (Narens 2015, Def. 4.8): a map P into the rationals
+with P(0) = 0, P(1) = 1, x < y ⇒ P(x) < P(y), and the valuation law
+P(x ∨ y) + P(x ∧ y) = P(x) + P(y). Every axiom is checked exactly, with
+witnesses, as in the core.
+
+| N₅: not modular, so no L-probability | M₃: modular, so the height probability (atoms 1/2) | 2³: Boolean, uniquely complemented |
+|:-:|:-:|:-:|
+| ![Hasse diagram of the pentagon lattice N5](./docs/assets/images/hasse/n5.svg) | ![Hasse diagram of the diamond lattice M3](./docs/assets/images/hasse/m3.svg) | ![Hasse diagram of the Boolean lattice of subsets of {a, b, c}](./docs/assets/images/hasse/b3.svg) |
+
+```lisp
+(asdf:load-system "hyperlattices/probability")
+(defpackage #:demo (:use #:cl)
+  (:local-nicknames (#:hl #:hyperlattices) (#:hp #:hyperlattices/probability)))
+(in-package #:demo)
+
+;; A finite lattice with at least two elements carries an L-probability
+;; exactly when it is modular (Narens, Thm. 4.11, and Birkhoff's height
+;; function for the converse).
+(hp:l-probabilistic-p (hl:pentagon-lattice))   ; => NIL, (:A :C :B)
+(hp:probabilities (hp:height-probability (hl:diamond-lattice)))
+;; => ((:BOTTOM . 0) (:A . 1/2) (:B . 1/2) (:C . 1/2) (:TOP . 1))
+
+;; Your own probabilities: a function of an element, or an alist
+(hp:make-probabilistic-lattice (hl:boolean-lattice 2)
+                               (lambda (x) (case x (0 0) (1 1/3) (2 2/3) (3 1))))
+
+;; A weight of 0 on an atom gives a probability valuation in the sense of
+;; Narens (2017), but not an L-probability, which must be strictly monotone.
+(hp:probability-valuation-p (hl:boolean-lattice 2) '((0 . 0) (1 . 0) (2 . 1) (3 . 1)))
+;; => T
+(hp:make-probabilistic-lattice (hl:boolean-lattice 2) '((0 . 0) (1 . 0) (2 . 1) (3 . 1)))
+;; signals AXIOM-VIOLATION: Axiom :PROBABILITY-STRICTLY-MONOTONE
+;; (x < y implies P(x) < P(y)) fails for 0, 1.
+
+;; Pseudocomplements and the refutation lattice (Narens, §§3.4-3.5)
+(mapcar (lambda (x) (hp:pseudocomplement (hl:pentagon-lattice) x))
+        (hl:elements (hl:pentagon-lattice)))   ; => (:TOP :C :C :B :BOTTOM)
+(hp:regular-elements (hl:pentagon-lattice))     ; => (:BOTTOM :B :C :TOP)
+```
+
+| Area | Functions |
+|---|---|
+| Probabilistic lattices | `probabilistic-lattice` `make-probabilistic-lattice` `probability` `probabilities` `probability-valuation-p` `height-probability` `l-probabilistic-p` |
+| Lattice properties | `modular-p` `boolean-p` `uniquely-complemented-p` `pseudocomplement` `pseudocomplemented-p` `heyting-implication` `heyting-p` `regular-p` `regular-elements` `refutation-join` `refutation-lattice` `stone-p` |
+
+Two points differ from Narens. Probabilities are rationals rather than values
+in a nonstandard extension of [0, 1]; for finite lattices nothing is lost,
+since the normalized height function of a finite modular lattice is a
+rational L-probability. And a one-element lattice, though modular, has no
+L-probability, because there 0 = 1. [ROADMAP.md](./ROADMAP.md) has the
+definitions and results from the book, and the brute-force checks that the
+test suite runs.
+
 ## API
 
 The full reference, generated from the docstrings, is in
@@ -189,18 +247,21 @@ judge them:
 - **Equality.** Each structure has a carrier test: `eq`, `eql`, `equal` (the
   default) or `equalp`, given as a symbol or a function. Elements can be any
   objects that test tells apart; duplicates keep their first occurrence.
-- **Packages.** One package, no global nicknames. Use package-local nicknames
+- **Packages.** One package per system (`hyperlattices`, and
+  `hyperlattices/probability` for the probabilistic types), no global
+  nicknames. Use package-local nicknames
   where your Lisp has them, as in the quick start; on one without them, such
   as CLISP 2.49, write the `hyperlattices:` prefix in full. The test suite
   does that, so that it runs everywhere.
 
 ## Not included
 
-"Probabilistic lattice" and "probabilistic hyperlattice", which 0.1.5
-sketched, have no settled definition in the hyperlattice literature, so 1.0.0
-leaves them out rather than guess. [ROADMAP.md](./ROADMAP.md) plans them, with
-quantum lattices and quantum hyperlattices, as a separate system built on
-Narens' probabilistic lattices.
+"Probabilistic hyperlattice", which 0.1.5 sketched, has no settled definition
+in the hyperlattice literature, so the library leaves it out rather than
+guess. [ROADMAP.md](./ROADMAP.md) plans it as a postulate for 1.2.0, with
+complex-valued probabilities, quantum lattices and quantum hyperlattices
+after it. Probabilistic lattices, which rest on Narens' published definition,
+are in `hyperlattices/probability` since 1.1.0.
 
 ## Running the Tests
 
@@ -208,19 +269,25 @@ The tests use [cl-falsify][], which is not in Quicklisp yet: clone it into
 `~/quicklisp/local-projects/` first. Then:
 
 ```lisp
-(ql:quickload "hyperlattices/test")
+(ql:quickload (list "hyperlattices/test" "hyperlattices/probability/test"))
 (asdf:test-system "hyperlattices")
+(asdf:test-system "hyperlattices/probability")
 ```
 
 Each test states the prediction it could falsify and records its seed, so any
 failure can be replayed. Property tests compare the library with reference
-models written from the definitions on plain lists. Passing results mean the
+models written from the definitions on plain lists. The suite of
+`hyperlattices/probability` also runs the brute-force checks of
+[ROADMAP.md](./ROADMAP.md) over every lattice up to 8 elements and every
+distributive lattice with up to 6 join-irreducibles. Passing results mean the
 predictions survived the trials run: they are corroborated, not proven.
 
-Three tools live in `t/tools/`: `coverage.lisp` (branch coverage with
-sb-cover, report in `./coverage/`), `deliberate-breaks.lisp` (breaks the
-library on purpose to show that the tests notice) and `api-reference.lisp`
-(writes `docs/api.md`).
+Five tools live in `t/tools/`: `coverage.lisp` (branch coverage of both
+systems with sb-cover, report in `./coverage/`), `deliberate-breaks.lisp` and
+`probability-breaks.lisp` (break each system on purpose to show that the
+tests notice), `api-reference.lisp` (writes `docs/api.md`) and
+`hasse-diagrams.lisp` (writes the Hasse diagrams in
+`docs/assets/images/hasse/` as SVG).
 
 [cl-falsify]: https://github.com/thephoeron/cl-falsify
 
@@ -232,18 +299,18 @@ changes Lisp code, a system definition or the CI itself, on Ubuntu 24.04
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 46 tests, 3771 trials |
-| Clozure CL | 1.14 (binary release) | passes: 46 tests, 3771 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 46 tests, 3771 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 46 tests, 3771 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 46 tests, 3771 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 46 tests, 3771 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 46 tests, 3771 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: core 46 tests, 3771 trials; probability 19 tests, 168 trials |
+| Clozure CL | 1.14 (binary release) | passes: core 46 tests, 3771 trials; probability 19 tests, 168 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: core 46 tests, 3771 trials; probability 19 tests, 168 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: core 46 tests, 3771 trials; probability 19 tests, 168 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: core 46 tests, 3771 trials; probability 19 tests, 168 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: core 46 tests, 3771 trials; probability 19 tests, 168 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: core 46 tests, 3771 trials; probability 19 tests, 168 trials |
 
 Only SBCL's result decides whether a CI run passes; each of the others shows
 its own pass or fail. GCL is not tested, because Quicklisp does not support it.
 
-Results are from the CI run on 2026-12-16.
+Results are from the CI run on 2026-12-20, on PR 5.
 
 ## References
 
@@ -262,6 +329,14 @@ Results are from the CI run on 2026-12-16.
   hyperlattices'", *Eur. J. Pure Appl. Math.* 12(2) (2019) 252–269.
 - J. Morgado, *Introdução à Teoria dos Reticulados*: m-hyperlattices.
 - G. Grätzer, *General Lattice Theory*, 2nd ed. (2003).
+- L. Narens, *Probabilistic Lattices: With Applications to Psychology*,
+  Advanced Series on Mathematical Psychology, World Scientific (2015).
+- L. Narens, "Topological and Orthomodular Modeling of Context in Behavioral
+  Science", *Frontiers in Physics* 5:4 (2017).
+- OEIS A006966 (lattices) and A006981 (modular lattices), and J. Kohonen,
+  "Generating modular lattices of up to 30 elements", arXiv:1708.03750: the
+  counts of unlabeled lattices that the enumeration in the tests is checked
+  against.
 
 ## About this release
 
@@ -269,6 +344,8 @@ Release 1.0.0 was written by Claude (Anthropic's AI model): first drafted in a
 claude.ai conversation, then compiled, reviewed against the sources above,
 fixed and given its cl-falsify suite, CI and documentation. It was
 orchestrated by "the Phoeron" Colin J.E. Lupton, who maintains the library.
+Release 1.1.0, the system `hyperlattices/probability` with its tests and
+documentation, was likewise written by Claude and orchestrated by Colin.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

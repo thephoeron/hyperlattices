@@ -1,7 +1,8 @@
 # HYPERLATTICES API reference
 
-Generated from the docstrings of version 1.0.0 by `t/tools/api-reference.lisp`.
-Every exported symbol of the package `HYPERLATTICES` is listed once.
+Generated from the docstrings of version 1.0.1 by `t/tools/api-reference.lisp`.
+Every exported symbol of the packages `HYPERLATTICES` and
+`HYPERLATTICES/PROBABILITY` is listed once.
 
 ## Conditions
 
@@ -496,3 +497,165 @@ Davvaz (2017), with b join c = {a, b, c}. The extracted text of the paper
 shows c meet b = b, contradicting b meet c = a and commutativity; this uses
 c meet b = a. The result satisfies the four join-hyperlattice axioms but is
 neither strong nor Konstantinidou-Mittas.
+
+## HYPERLATTICES/PROBABILITY
+
+The system `hyperlattices/probability`, loaded with
+`(ql:quickload "hyperlattices/probability")`, adds these symbols in
+its own package.
+
+## Lattice properties
+
+### `modular-p`
+
+*Function:* `(modular-p lattice)`
+
+True when x <= z implies x join (y meet z) = (x join y) meet z for all x, y,
+z. The second value is a failing triple (x y z).
+
+### `boolean-p`
+
+*Function:* `(boolean-p lattice)`
+
+True when LATTICE is a Boolean lattice: distributive and complemented.
+
+### `uniquely-complemented-p`
+
+*Function:* `(uniquely-complemented-p lattice)`
+
+True when every element of LATTICE has exactly one complement. The second
+value is an element with none or with more than one.
+
+### `pseudocomplement`
+
+*Function:* `(pseudocomplement lattice x)`
+
+The pseudocomplement x* of X: the greatest element whose meet with X is the
+zero. Signals a HYPERLATTICE-ERROR when there is none.
+
+### `pseudocomplemented-p`
+
+*Function:* `(pseudocomplemented-p lattice)`
+
+True when every element of LATTICE has a pseudocomplement. The second value
+is an element without one.
+
+### `heyting-implication`
+
+*Function:* `(heyting-implication lattice x y)`
+
+The relative pseudocomplement x -> y: the greatest z with x meet z <= y.
+Signals a HYPERLATTICE-ERROR when there is none.
+
+### `heyting-p`
+
+*Function:* `(heyting-p lattice)`
+
+True when x -> y exists for all x and y, so that LATTICE is a Heyting
+lattice. A finite lattice is Heyting exactly when it is distributive. The
+second value is a pair (x y) without an implication.
+
+### `regular-p`
+
+*Function:* `(regular-p lattice x)`
+
+True when X = x**. Signals a HYPERLATTICE-ERROR when a pseudocomplement it
+needs does not exist.
+
+### `regular-elements`
+
+*Function:* `(regular-elements lattice)`
+
+The regular elements of LATTICE (those with x** = x), in carrier order. In a
+pseudocomplemented lattice they are exactly the pseudocomplements. Signals a
+HYPERLATTICE-ERROR when LATTICE is not pseudocomplemented.
+
+### `refutation-join`
+
+*Function:* `(refutation-join lattice x y)`
+
+The join of the refutation lattice, (x join y)**, for regular X and Y
+(Narens, Def. 3.9). Signals a HYPERLATTICE-ERROR when X or Y is not regular.
+
+### `refutation-lattice`
+
+*Function:* `(refutation-lattice lattice &key (check t))`
+
+The refutation lattice of LATTICE: its regular elements with the lattice's
+meet and the refutation join (Narens, Def. 3.9). For a pseudocomplemented
+distributive lattice it is Boolean, with the pseudocomplement as its
+complement (Narens, Thm. 3.16). With CHECK the lattice axioms are verified.
+
+### `stone-p`
+
+*Function:* `(stone-p lattice)`
+
+True when the regular elements of LATTICE are closed under its join, so
+that the refutation join is the lattice's own join (Narens, Def. 3.10). On
+every finite distributive lattice searched this agrees with the Stone identity
+x* join x** = 1. The second value is a pair of regular elements whose join is
+not regular. Signals a HYPERLATTICE-ERROR when LATTICE is not
+pseudocomplemented.
+
+## Probabilistic lattices
+
+### `probabilistic-lattice`
+
+*Class*, a subclass of `lattice`
+
+A finite lattice with an L-probability function P (Narens, Def. 4.8):
+P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and
+P(x join y) + P(x meet y) = P(x) + P(y). Make instances with
+MAKE-PROBABILISTIC-LATTICE or HEIGHT-PROBABILITY.
+
+### `make-probabilistic-lattice`
+
+*Function:* `(make-probabilistic-lattice lattice probability &key (check t))`
+
+Make a PROBABILISTIC-LATTICE from LATTICE and PROBABILITY, a function of an
+element or an alist from elements to values. Every value must be a rational.
+With CHECK (the default) the lattice axioms and the three probability axioms
+are verified, and an AXIOM-VIOLATION is signalled on failure.
+
+### `probability`
+
+*Function:* `(probability structure x)`
+
+The probability of the element X.
+
+### `probabilities`
+
+*Function:* `(probabilities structure)`
+
+A fresh alist of (element . probability), in carrier order.
+
+### `probability-valuation-p`
+
+*Function:* `(probability-valuation-p lattice probability)`
+
+True when PROBABILITY, given as for MAKE-PROBABILISTIC-LATTICE, is a
+probability valuation on LATTICE: P(0) = 0, P(1) = 1, monotone (not
+necessarily strictly) and satisfying the valuation law. This is the form of
+Narens (2017) for topological algebras, where a non-null event may have
+probability 0. The second value is (AXIOM . WITNESSES) for the first axiom
+that fails.
+
+### `height-probability`
+
+*Function:* `(height-probability lattice)`
+
+The PROBABILISTIC-LATTICE whose probability is the height of each element
+(the length of a longest chain from the zero up to it) divided by the height
+of the lattice. On a finite modular lattice the height function is a strictly
+monotone valuation, so this is an L-probability. Signals a HYPERLATTICE-ERROR
+when LATTICE is not modular (Narens, Thm. 4.11) or has only one element.
+
+### `l-probabilistic-p`
+
+*Function:* `(l-probabilistic-p lattice)`
+
+True when LATTICE carries an L-probability function with rational values.
+For a finite lattice this holds exactly when it is modular and has at least
+two elements. The second value is the HEIGHT-PROBABILITY of LATTICE when it
+does, and otherwise a triple (x y z) on which modularity fails, or NIL for a
+one-element lattice.

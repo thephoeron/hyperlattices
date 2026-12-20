@@ -1,0 +1,106 @@
+;;;; t/tools/hasse-diagrams.lisp
+
+;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
+;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
+
+;;;; Writes the Hasse diagrams in docs/assets/images/hasse/ as SVG, drawn from
+;;;; the library's own covering relation.  From the repository root:
+;;;;   sbcl --non-interactive --no-userinit --load t/tools/hasse-diagrams.lisp
+;;;;
+;;;; Each element sits on the row of its height (the length of a longest
+;;;; chain from the zero up to it), so the rows are exact even for lattices
+;;;; that are not graded.  Within a row, elements are ordered by the mean
+;;;; position of the elements they cover, which keeps crossings down on
+;;;; small lattices; it does not minimize them in general.
+
+(load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
+(push (uiop:getcwd) asdf:*central-registry*)
+(asdf:load-system "hyperlattices")
+
+(defpackage #:hyperlattices/hasse-diagrams (:use #:common-lisp #:hyperlattices))
+(in-package #:hyperlattices/hasse-diagrams)
+
+(defun heights (lattice)
+  "Hash table from each element to the length of a longest chain from the
+zero up to it."
+  (let ((height (make-hash-table :test 'equal)))
+    (dolist (x (sort (elements lattice) #'<
+                     :key (lambda (x) (length (principal-ideal lattice x))))
+               height)
+      (setf (gethash x height)
+            (loop for y in (principal-ideal lattice x)
+                  unless (equal x y) maximize (1+ (gethash y height)))))))
+
+(defun write-hasse-svg (lattice label title path)
+  "Write the Hasse diagram of LATTICE to PATH. LABEL maps an element to its
+text; TITLE is the SVG's title, for screen readers."
+  (let* ((height (heights lattice))
+         (top (loop for h being the hash-values of height maximize h))
+         (rows (loop for r from 0 to top
+                     collect (remove-if-not (lambda (x) (= r (gethash x height)))
+                                            (elements lattice))))
+         (width (max 160 (* 70 (reduce #'max rows :key #'length))))
+         (depth (+ 60 (* 80 top)))
+         (covers (covers lattice))
+         (position (make-hash-table :test 'equal)))
+    (flet ((place (row)
+             (loop with k = (length row)
+                   for x in row
+                   for i from 0
+                   do (setf (gethash x position)
+                            (cons (* width (/ (+ i 1/2) k))
+                                  (- depth 30 (* 80 (gethash x height))))))))
+      (place (first rows))
+      (dolist (row (rest rows))
+        (place (stable-sort (copy-list row) #'<
+                            :key (lambda (x)
+                                   (let ((below (loop for (a . b) in covers
+                                                      when (equal b x)
+                                                        collect (car (gethash a position)))))
+                                     (/ (reduce #'+ below) (length below))))))))
+    (with-open-file (out path :direction :output :if-exists :supersede
+                              :external-format :utf-8)
+      (format out "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~D\" height=\"~D\" ~
+                   viewBox=\"0 0 ~D ~D\" role=\"img\">~%"
+              width depth width depth)
+      (format out "<title>~A</title>~%" title)
+      (format out "<rect width=\"100%\" height=\"100%\" fill=\"white\"/>~%")
+      (loop for (a . b) in covers
+            do (destructuring-bind ((x1 . y1) (x2 . y2)) (list (gethash a position) (gethash b position))
+                 (format out "<line x1=\"~,1F\" y1=\"~,1F\" x2=\"~,1F\" y2=\"~,1F\" ~
+                              stroke=\"#333\" stroke-width=\"1.5\"/>~%"
+                         x1 y1 x2 y2)))
+      (dolist (x (elements lattice))
+        (destructuring-bind (cx . cy) (gethash x position)
+          (format out "<circle cx=\"~,1F\" cy=\"~,1F\" r=\"15\" fill=\"white\" stroke=\"#333\" ~
+                       stroke-width=\"1.5\"/>~%" cx cy)
+          (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" ~
+                       font-size=\"13\" text-anchor=\"middle\">~A</text>~%"
+                  cx (+ cy 4.5) (funcall label x))))
+      (format out "</svg>~%"))
+    path))
+
+(defun keyword-label (x)
+  (case x (:bottom "0") (:top "1") (t (string-downcase (symbol-name x)))))
+
+(defun subset-label (x)
+  "A subset of atoms a, b, c, ... given as a bit mask, or 0 for the empty set."
+  (if (zerop x)
+      "0"
+      (coerce (loop for i below (integer-length x)
+                    when (logbitp i x) collect (code-char (+ (char-code #\a) i)))
+              'string)))
+
+(let ((directory (merge-pathnames "docs/assets/images/hasse/" (uiop:getcwd))))
+  (ensure-directories-exist directory)
+  (loop for (name lattice label title)
+          in (list (list "n5" (pentagon-lattice) #'keyword-label
+                         "Hasse diagram of the pentagon lattice N5")
+                   (list "m3" (diamond-lattice) #'keyword-label
+                         "Hasse diagram of the diamond lattice M3")
+                   (list "b3" (boolean-lattice 3) #'subset-label
+                         "Hasse diagram of the Boolean lattice of subsets of {a, b, c}"))
+        do (format t "~&wrote ~A~%"
+                   (write-hasse-svg lattice label title
+                                    (merge-pathnames (format nil "~A.svg" name) directory)))))
+(uiop:quit 0)
