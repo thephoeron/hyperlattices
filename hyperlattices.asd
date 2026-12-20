@@ -44,3 +44,23 @@ following the axioms of the hyperstructure literature."
                (:file "hardening"))
   :perform (test-op (op c)
              (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))
+
+(defsystem "hyperlattices/probability"
+  :description "Probabilistic lattices in the sense of Narens, and the lattice
+properties they rest on: modularity, pseudocomplements, Heyting implication,
+the refutation lattice and Stone lattices."
+  :author "Claude (Anthropic)"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton"
+  :mailto "thephoeron@protonmail.com"
+  :license "MIT"
+  :version (:read-file-form "VERSION")
+  :homepage "https://thephoeron.github.io/hyperlattices/"
+  :source-control (:git "https://github.com/thephoeron/hyperlattices.git")
+  :bug-tracker "https://github.com/thephoeron/hyperlattices/issues"
+  :depends-on ("hyperlattices")
+  :serial t
+  :pathname "src/probability/"
+  :components ((:file "package")
+               (:file "lattice-properties")
+               (:file "probabilistic-lattice"))
+  :in-order-to ((test-op (test-op "hyperlattices/probability/test"))))
