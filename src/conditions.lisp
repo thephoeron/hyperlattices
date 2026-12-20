@@ -3,15 +3,15 @@
 ;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 
-(in-package #:hyperlattices)
+(in-package #:hyperlattices/conditions)
 
 (define-condition hyperlattice-error (error) ()
   (:documentation "Superclass of every error signalled by this library."))
 
-(define-condition simple-hyperlattice-error (hyperlattice-error simple-error) ())
+(define-condition hyperlattices/internals:simple-hyperlattice-error (hyperlattice-error simple-error) ())
 
-(defun hl-error (control &rest arguments)
-  (error 'simple-hyperlattice-error :format-control control
+(defun hyperlattices/internals:hl-error (control &rest arguments)
+  (error 'hyperlattices/internals:simple-hyperlattice-error :format-control control
                                     :format-arguments arguments))
 
 (define-condition axiom-violation (hyperlattice-error)
@@ -21,7 +21,7 @@
   (:report (lambda (condition stream)
              (format stream "Axiom ~S (~A) fails for ~{~S~^, ~}."
                      (axiom-violation-axiom condition)
-                     (axiom-description (axiom-violation-axiom condition))
+                     (hyperlattices/finite-hyperstructure:axiom-description (axiom-violation-axiom condition))
                      (axiom-violation-witnesses condition))))
   (:documentation "Signalled when a structure fails one of its axioms.
 The witnesses are the elements for which the axiom fails."))
