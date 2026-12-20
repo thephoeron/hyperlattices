@@ -1,6 +1,6 @@
 # HYPERLATTICES API reference
 
-Generated from the docstrings of version 1.0.1 by `t/tools/api-reference.lisp`.
+Generated from the docstrings of version 1.1.0 by `t/tools/api-reference.lisp`.
 Every exported symbol of the packages `HYPERLATTICES` and
 `HYPERLATTICES/PROBABILITY` is listed once.
 

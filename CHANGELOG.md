@@ -4,6 +4,40 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - UNRELEASED
+
+Roadmap milestone 1.1.0: probabilistic lattices. The core system and its API
+are unchanged.
+
+### Added
+
+- The system `hyperlattices/probability`, in a package of its own:
+  `probabilistic-lattice`, a lattice with an L-probability function in
+  Narens' sense (rational values, every axiom checked exactly with
+  witnesses), with `make-probabilistic-lattice`, `probability`,
+  `probabilities`, `probability-valuation-p`, `height-probability` and
+  `l-probabilistic-p`; and the lattice properties it rests on: `modular-p`,
+  `boolean-p`, `uniquely-complemented-p`, `pseudocomplement`,
+  `pseudocomplemented-p`, `heyting-implication`, `heyting-p`, `regular-p`,
+  `regular-elements`, `refutation-join`, `refutation-lattice` and `stone-p`.
+- Its cl-falsify suite, which runs the six brute-force checks of
+  [ROADMAP.md](ROADMAP.md) over every lattice up to 8 elements and every
+  distributive lattice with up to 6 join-irreducibles. CI runs it on all
+  seven Lisps.
+- `t/tools/probability-breaks.lisp`, which breaks the new system on purpose
+  to show that its tests notice, and `t/tools/hasse-diagrams.lisp`, which
+  draws the Hasse diagrams of N₅, M₃ and 2³ now in the README.
+
+### Changed
+
+- [ROADMAP.md](ROADMAP.md): 1.1.0 is marked as implemented. Check 2 is
+  decided by exact linear algebra instead of a search over a rational grid,
+  the claim that a finite lattice is L-probabilistic exactly when it is
+  modular now excludes the one-element lattice, and checks 1 and 3 state the
+  sizes tested.
+- `docs/api.md` covers both packages, and the coverage tool covers both
+  systems.
+
 ## [1.0.1] - UNRELEASED
 
 ### Added
