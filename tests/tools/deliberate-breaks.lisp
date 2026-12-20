@@ -16,7 +16,7 @@
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals
         #:hyperlattices/conditions #:hyperlattices/finite-hyperstructure #:hyperlattices/superlattice
         #:hyperlattices/hyperlattice #:hyperlattices/lattice #:hyperlattices/m-hyperlattice
-        #:hyperlattices/probabilistic-lattice))
+        #:hyperlattices/probabilistic-lattice #:hyperlattices/probabilistic-hyperlattice))
 (in-package #:hyperlattices/deliberate-breaks)
 
 (defun generic-functions ()
@@ -280,14 +280,86 @@ system, which puts back each method and function a break redefined."
                   (cdr (assoc x probability :test (carrier-test lattice)))
                   (funcall probability x)))
             (elements-vector lattice)))
-     (bad-probabilities))))
+     (bad-probabilities))
+    ;; Probabilistic hyperlattices.
+    ("reading (A) takes the greatest value on x join y"
+     (setf (gethash :hyper-valuation *axioms*)
+           (cons "broken" (let ((real (cdr (gethash :hyper-valuation *axioms*))))
+                            (lambda (s)
+                              (if (eq (probability-reading s) :least)
+                                  (let ((p (probability-vector s)) (n (cardinality s)) (jt (join-table s)))
+                                    (dotimes (i n nil)
+                                      (dotimes (j n)
+                                        (unless (= (+ (svref p i) (svref p j))
+                                                   (+ (svref p (%meet s i j))
+                                                      (loop for z below n when (logbitp z (%ref jt n i j))
+                                                            maximize (svref p z))))
+                                          (return-from nil (list i j))))))
+                                  (funcall real s))))))
+     (readings-on-an-upset-chain check-2-upset-hyperlattices))
+    ("reading (B) looks only at the least value"
+     (setf (gethash :hyper-valuation *axioms*)
+           (cons "broken" (let ((real (cdr (gethash :hyper-valuation *axioms*))))
+                            (lambda (s)
+                              (if (eq (probability-reading s) :every)
+                                  (progn (reinitialize-instance s :reading :least)
+                                         (prog1 (funcall real s)
+                                           (reinitialize-instance s :reading :every)))
+                                  (funcall real s))))))
+     (readings-on-an-upset-chain hyper-valuations check-3-readings-compared))
+    ("reading (C) runs the inequality the wrong way"
+     (setf (gethash :hyper-valuation *axioms*)
+           (cons "broken" (let ((real (cdr (gethash :hyper-valuation *axioms*))))
+                            (lambda (s)
+                              (if (eq (probability-reading s) :bound)
+                                  (let ((p (probability-vector s)) (n (cardinality s)) (jt (join-table s)))
+                                    (dotimes (i n nil)
+                                      (dotimes (j n)
+                                        (unless (loop for z below n
+                                                      never (and (logbitp z (%ref jt n i j))
+                                                                 (< (+ (svref p i) (svref p j))
+                                                                    (+ (svref p (%meet s i j)) (svref p z)))))
+                                          (return-from nil (list i j))))))
+                                  (funcall real s))))))
+     (bound-reading-on-a-lattice check-1-lattices-under-each-reading check-3-readings-compared))
+    ("the hyper-valuation law is never checked"
+     (setf (gethash :hyper-valuation *axioms*) (cons "broken" (constantly nil)))
+     (readings-on-an-upset-chain hyper-valuations))
+    ("hyperlattices without a unit are accepted"
+     (defun hyperlattices/probabilistic-hyperlattice::%check-bounded (hyperlattice)
+       (declare (ignore hyperlattice))
+       nil)
+     (refusals-of-probabilistic-hyperlattices))
+    ("any reading is accepted"
+     (defun hyperlattices/probabilistic-hyperlattice::%check-reading (reading)
+       (declare (ignore reading))
+       nil)
+     (refusals-of-probabilistic-hyperlattices))
+    ("a lattice makes a probabilistic hyperlattice, not a probabilistic lattice"
+     (defmethod make-probabilistic-hyperlattice ((lattice lattice) probability &key (reading :least) (check t))
+       (hyperlattices/probabilistic-hyperlattice::%probabilistic-hyperlattice
+        lattice (%probability-vector lattice probability) reading :check check))
+     (lattices-make-probabilistic-lattices check-1-lattices-under-each-reading))
+    ("HYPER-VALUATION-P asks strict monotonicity"
+     (defmethod hyper-valuation-p :around ((hyperlattice hyperlattice) probability &key (reading :least))
+       (handler-case (progn (make-probabilistic-hyperlattice hyperlattice probability :reading reading)
+                            (values t nil))
+         (axiom-violation (c) (values nil (cons (axiom-violation-axiom c) (axiom-violation-witnesses c))))))
+     (hyper-valuations))
+    ("the default reading is (C)"
+     (defmethod make-probabilistic-hyperlattice :around ((hyperlattice hyperlattice) probability
+                                                         &key (reading :bound) (check t))
+       (call-next-method hyperlattice probability :reading reading :check check))
+     (readings-on-an-upset-chain))))
 
 (defun bitset-elements-of (vector set)
   (let ((r '())) (do-bits (i set (nreverse r)) (push (svref vector i) r))))
 
 (defun test-symbol (name)
-  "The test NAME names, in the suite of the library or of probabilistic lattices."
-  (loop for package in '(:hyperlattices-test :hyperlattices/probabilistic-lattice-test)
+  "The test NAME names, in the suite of the library, of probabilistic lattices or of
+probabilistic hyperlattices."
+  (loop for package in '(:hyperlattices-test :hyperlattices/probabilistic-lattice-test
+                         :hyperlattices/probabilistic-hyperlattice-test)
         for symbol = (find-symbol (symbol-name name) package)
         when (and symbol (eq (symbol-package symbol) (find-package package))) return symbol
         finally (error "No test is named ~A." name)))

@@ -23,13 +23,15 @@
 
 (in-package #:hyperlattices/probabilistic-lattice)
 
-(defclass probabilistic-lattice (lattice)
-  ((probabilities :initarg :probabilities :reader probability-vector
-                  :documentation "Simple vector of rationals; entry I is the probability of element I."))
+(defclass probabilistic-lattice (lattice probabilistic-hyperlattice)
+  ()
   (:documentation "A finite lattice with an L-probability function P (Narens, Def. 4.8):
 P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and
 P(x join y) + P(x meet y) = P(x) + P(y). Make instances with
-MAKE-PROBABILISTIC-LATTICE or HEIGHT-PROBABILITY."))
+MAKE-PROBABILISTIC-LATTICE or HEIGHT-PROBABILITY. It is also a
+PROBABILISTIC-HYPERLATTICE, whose three readings of the hyper-valuation law
+are all the valuation law on a lattice; its probabilities and their readers
+come from that class."))
 
 (defmethod required-axioms append ((structure probabilistic-lattice))
   '(:probability-normalized :probability-strictly-monotone :probability-valuation))
@@ -71,27 +73,6 @@ MAKE-PROBABILISTIC-LATTICE or HEIGHT-PROBABILITY."))
 
 ;;; Construction
 
-(defun %probability-vector (lattice probability)
-  "The probability of each element of LATTICE, in index order. PROBABILITY is a
-function of an element or an alist from elements to values; every value must
-be a rational."
-  (let ((test (carrier-test lattice)))
-    (when (listp probability)
-      (unless (and (proper-list-p probability) (every #'consp probability))
-        (hl-error "A probability alist must be a proper list of conses, not ~S." probability)))
-    (map 'simple-vector
-         (lambda (x)
-           (let ((value (if (listp probability)
-                            (let ((entry (assoc x probability :test test)))
-                              (unless entry
-                                (hl-error "The probability alist gives no value for ~S." x))
-                              (cdr entry))
-                            (funcall probability x))))
-             (unless (rationalp value)
-               (hl-error "The probability of ~S must be a rational, not ~S." x value))
-             value))
-         (elements-vector lattice))))
-
 (defun %probabilistic-lattice (lattice vector &key check)
   (make-instance 'probabilistic-lattice
                  :check check
@@ -106,12 +87,6 @@ be a rational."
 (defmethod make-probabilistic-lattice ((lattice lattice) probability &key (check t))
   (check-type probability (or function list))
   (%probabilistic-lattice lattice (%probability-vector lattice probability) :check check))
-
-(defmethod probability ((structure probabilistic-lattice) x)
-  (svref (probability-vector structure) (element-index structure x)))
-
-(defmethod probabilities ((structure probabilistic-lattice))
-  (map 'list #'cons (elements-vector structure) (probability-vector structure)))
 
 (defmethod probability-valuation-p ((lattice lattice) probability)
   (check-type probability (or function list))

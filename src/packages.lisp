@@ -16,6 +16,7 @@
 ;;;;   hyperlattices/hyperlattice           join hyperlattices
 ;;;;   hyperlattices/lattice                lattices and their properties
 ;;;;   hyperlattices/m-hyperlattice         Morgado hyperlattices
+;;;;   hyperlattices/probabilistic-hyperlattice  bounded hyperlattices with a probability
 ;;;;   hyperlattices/probabilistic-lattice  lattices with an L-probability
 ;;;;   hyperlattices                        all of the above
 ;;;;
@@ -57,7 +58,8 @@ signals TYPE-ERROR.")
    #:regular-p #:regular-elements #:refutation-join #:refutation-lattice #:stone-p
    ;; Probabilities
    #:make-probabilistic-lattice #:probability #:probabilities
-   #:probability-valuation-p #:height-probability #:l-probabilistic-p))
+   #:probability-valuation-p #:height-probability #:l-probabilistic-p
+   #:make-probabilistic-hyperlattice #:hyper-valuation-p #:probability-reading))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -91,7 +93,9 @@ signals TYPE-ERROR.")
    ;; Orders and tables
    #:%relation-rows #:%transpose-rows #:%check-partial-order
    ;; The generic interface
-   #:*generic-signatures*))
+   #:*generic-signatures*
+   ;; Probabilities
+   #:probability-vector #:%probability-vector))
 
 (defpackage #:hyperlattices/finite-hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
@@ -133,10 +137,22 @@ implication, the refutation lattice and Stone lattices.")
   (:documentation "M-HYPERLATTICE: Morgado's hyperlattice of a preorder.")
   (:export #:m-hyperlattice #:make-m-hyperlattice))
 
+(defpackage #:hyperlattices/probabilistic-hyperlattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/hyperlattice #:hyperlattices/lattice)
+  (:documentation "PROBABILISTIC-HYPERLATTICE: a finite bounded join hyperlattice with a
+probability P into the rationals, ordered by its meet, with P(0) = 0,
+P(1) = 1, x < y implies P(x) < P(y), and a hyper-valuation law that says
+which elements of x join y it speaks of: the least value of P on x join y
+(reading :LEAST), every value (:EVERY), or a bound on every value (:BOUND).
+The postulate of the 1.2.0 roadmap.")
+  (:export #:probabilistic-hyperlattice))
+
 (defpackage #:hyperlattices/probabilistic-lattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
-        #:hyperlattices/lattice)
+        #:hyperlattices/lattice #:hyperlattices/probabilistic-hyperlattice)
   (:documentation "PROBABILISTIC-LATTICE: a finite lattice with an L-probability function
 (L. Narens, Probabilistic Lattices, World Scientific 2015, Def. 4.8): a map P
 into the rationals with P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and
@@ -169,7 +185,9 @@ non-empty subsets) and a single-valued meet. A SUPERLATTICE makes both
 operations multi-valued, and an M-HYPERLATTICE is Morgado's structure built
 from a preorder. Every LATTICE is a HYPERLATTICE, and every HYPERLATTICE is a
 SUPERLATTICE; the class hierarchy follows that inclusion. A
-PROBABILISTIC-LATTICE is a LATTICE with an L-probability function.
+PROBABILISTIC-LATTICE is a LATTICE with an L-probability function, and a
+PROBABILISTIC-HYPERLATTICE a bounded HYPERLATTICE with a probability; every
+PROBABILISTIC-LATTICE is a PROBABILISTIC-HYPERLATTICE.
 
 This package exports every public symbol of HYPERLATTICES/GENERIC-INTERFACE,
 HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
@@ -182,4 +200,5 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
   #:hyperlattices/hyperlattice
   #:hyperlattices/lattice
   #:hyperlattices/m-hyperlattice
+  #:hyperlattices/probabilistic-hyperlattice
   #:hyperlattices/probabilistic-lattice)

@@ -26,20 +26,27 @@ checks that the tests run.
 
 The class `probabilistic-lattice` is a subclass of
 [`lattice`](lattice.md), so every lattice operation and property applies
-to it. The package exports the class. The generic functions on this page
-are in [the generic interface](generic-interface.md): five have their
-methods on `lattice`, since they take any lattice and a probability, and
-two on `probabilistic-lattice`. The package uses `common-lisp`,
-`hyperlattices/generic-interface` and `hyperlattices/conditions`.
+to it, and of
+[`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), so it is a
+probabilistic hyperlattice whose joins are single elements. The package
+exports the class. The generic functions on this page are in
+[the generic interface](generic-interface.md): four have their methods on
+`lattice`, since they take any lattice and a probability, and
+`probability` and `probabilities` have theirs on
+`probabilistic-hyperlattice`, the superclass. The package uses
+`common-lisp`, `hyperlattices/generic-interface` and
+`hyperlattices/conditions`.
 
 ## The class
 
 ### `probabilistic-lattice`
 
 A finite lattice with an L-probability. Its required axioms are a
-lattice's and `:probability-normalized`, `:probability-strictly-monotone`
-and `:probability-valuation` (see
-[the axioms](finite-hyperstructure.md#axioms)).
+lattice's, a probabilistic hyperlattice's (`:probability-normalized`,
+`:probability-strictly-monotone` and `:hyper-valuation`) and
+`:probability-valuation` (see
+[the axioms](finite-hyperstructure.md#axioms)). On a lattice
+`:hyper-valuation` asks nothing that `:probability-valuation` does not.
 
 ### `make-probabilistic-lattice` *lattice probability* `&key` *check*
 

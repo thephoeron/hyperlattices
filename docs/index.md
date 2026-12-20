@@ -1,10 +1,11 @@
 # HYPERLATTICES documentation
 
 These pages document version 1.1.0. HYPERLATTICES builds finite lattices,
-join hyperlattices, superlattices, Morgado hyperlattices and probabilistic
-lattices from tables or from functions, checks every axiom when it builds
-one, and reports the elements that break an axiom when one fails. It is
-portable ANSI Common Lisp with no dependencies.
+join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
+lattices and probabilistic hyperlattices from tables or from functions,
+checks every axiom when it builds one, and reports the elements that break
+an axiom when one fails. It is portable ANSI Common Lisp with no
+dependencies.
 
 The library is organized by algebraic data type. Each type has a class and
 a package of its own, and every operation on the types is a generic
@@ -23,19 +24,24 @@ so code that uses the library needs only that one.
 | [Hyperlattices](hyperlattice.md) | `hyperlattices/hyperlattice` | Join hyperlattices: a multi-valued join and a single-valued meet. |
 | [Lattices](lattice.md) | `hyperlattices/lattice` | Ordinary lattices, the example lattices, and the properties of lattices: modularity, complements, pseudocomplements, Heyting implication and the refutation lattice. |
 | [Morgado hyperlattices](m-hyperlattice.md) | `hyperlattices/m-hyperlattice` | Hyperlattices built from a preorder. |
+| [Probabilistic hyperlattices](probabilistic-hyperlattice.md) | `hyperlattices/probabilistic-hyperlattice` | Bounded hyperlattices with a probability, under one of three readings of the valuation law. |
 | [Probabilistic lattices](probabilistic-lattice.md) | `hyperlattices/probabilistic-lattice` | Lattices with an L-probability function in the sense of Narens. |
 
 [Experiments](experiments.md) has things to try at the REPL, and
 [Testing](testing.md) says how the library is tested and what the tools in
 `tests/tools/` do.
 
-The classes follow the inclusion of the structures they model:
+The classes follow the inclusion of the structures they model.
+`probabilistic-lattice` has two superclasses, `lattice` and
+`probabilistic-hyperlattice`, so it appears under both:
 
 ```
 finite-hyperstructure
 ├── superlattice
 │   └── hyperlattice
-│       └── lattice
+│       ├── lattice
+│       │   └── probabilistic-lattice
+│       └── probabilistic-hyperlattice
 │           └── probabilistic-lattice
 └── m-hyperlattice
 ```

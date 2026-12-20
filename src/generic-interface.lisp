@@ -360,9 +360,46 @@ does, and otherwise a triple (x y z) on which modularity fails, or NIL for a
 one-element lattice.")
 
 (define-generic probability (structure x)
-    (hyperlattices/probabilistic-lattice:probabilistic-lattice)
+    (hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice)
   "The probability of the element X.")
 
 (define-generic probabilities (structure)
-    (hyperlattices/probabilistic-lattice:probabilistic-lattice)
+    (hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice)
   "A fresh alist of (element . probability), in carrier order.")
+
+;;; Probabilistic hyperlattices
+
+(defgeneric make-probabilistic-hyperlattice (hyperlattice probability &key reading check)
+  (:documentation "Make a PROBABILISTIC-HYPERLATTICE from the bounded HYPERLATTICE and
+PROBABILITY, a function of an element or an alist from elements to values,
+every value a rational. READING is :LEAST (the default), :EVERY or :BOUND,
+and says which elements of x join y the hyper-valuation law speaks of. With
+CHECK (the default) the hyperlattice axioms, P(0) = 0, P(1) = 1, strict
+monotonicity and the law are verified, and an AXIOM-VIOLATION is signalled
+on failure. Given a LATTICE, it returns a PROBABILISTIC-LATTICE, which asks
+the valuation law of Narens whatever the reading. On a lattice :LEAST and
+:EVERY are that law and :BOUND is only its inequality, so a lattice that
+satisfies :BOUND alone is refused here, though HYPER-VALUATION-P accepts it.")
+  (:method ((hyperlattice t) probability &key reading check)
+    (declare (ignore probability reading check))
+    (error 'type-error :datum hyperlattice
+                       :expected-type 'hyperlattices/hyperlattice:hyperlattice)))
+
+(defgeneric hyper-valuation-p (hyperlattice probability &key reading)
+  (:documentation "True when PROBABILITY, given as for MAKE-PROBABILISTIC-HYPERLATTICE, is
+a probability valuation on the bounded HYPERLATTICE under READING: P(0) = 0,
+P(1) = 1, monotone (not necessarily strictly) and satisfying the
+hyper-valuation law. The second value is (AXIOM . WITNESSES) for the first
+axiom that fails.")
+  (:method ((hyperlattice t) probability &key reading)
+    (declare (ignore probability reading))
+    (error 'type-error :datum hyperlattice
+                       :expected-type 'hyperlattices/hyperlattice:hyperlattice)))
+
+(defgeneric probability-reading (structure)
+  (:documentation "The reading of the hyper-valuation law that STRUCTURE satisfies: :LEAST,
+:EVERY or :BOUND. A probabilistic lattice satisfies the valuation law, and
+so all three.")
+  (:method ((structure t))
+    (error 'type-error :datum structure
+                       :expected-type 'hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice)))

@@ -16,8 +16,23 @@
 (defparameter *component-packages*
   '(:hyperlattices/generic-interface :hyperlattices/conditions :hyperlattices/finite-hyperstructure
     :hyperlattices/superlattice :hyperlattices/hyperlattice :hyperlattices/lattice
-    :hyperlattices/m-hyperlattice :hyperlattices/probabilistic-lattice)
+    :hyperlattices/m-hyperlattice :hyperlattices/probabilistic-hyperlattice
+    :hyperlattices/probabilistic-lattice)
   "The packages whose external symbols HYPERLATTICES re-exports.")
+
+(defparameter *plain-signatures*
+  '((hyperlattices:make-probabilistic-hyperlattice (hyperlattice probability &key reading check)
+     (hyperlattices:hyperlattice))
+    (hyperlattices:hyper-valuation-p (hyperlattice probability &key reading)
+     (hyperlattices:hyperlattice))
+    (hyperlattices:probability-reading (structure)
+     (hyperlattices:probabilistic-hyperlattice)))
+  "The generic functions written as plain DEFGENERIC forms, with their lambda
+lists and the types their leading required arguments must have.")
+
+(defun signatures ()
+  "Every generic function with a method on T for the type of its arguments."
+  (append hyperlattices/internals:*generic-signatures* *plain-signatures*))
 
 (defun external-symbols (package)
   (let ((symbols '()))
@@ -27,13 +42,20 @@
   "A structure of class TYPE and of no more specific class this file tests."
   (ecase type
     (hyperlattices:finite-hyperstructure (hyperlattices:lashkenari-davvaz-hyperlattice))
+    (hyperlattices:hyperlattice (hyperlattices:upset-hyperlattice (hyperlattices:chain-lattice 2)))
     (hyperlattices:lattice (hyperlattices:chain-lattice 2))
+    (hyperlattices:probabilistic-hyperlattice
+     (hyperlattices:make-probabilistic-hyperlattice
+      (hyperlattices:upset-hyperlattice (hyperlattices:chain-lattice 2)) '((0 . 0) (1 . 1))))
     (hyperlattices:probabilistic-lattice (hyperlattices:height-probability (hyperlattices:chain-lattice 2)))))
 
 (defun near-miss (type)
   "An object of the class just above TYPE, or 42 for FINITE-HYPERSTRUCTURE."
   (ecase type
     (hyperlattices:finite-hyperstructure 42)
+    (hyperlattices:hyperlattice
+     (hyperlattices:make-superlattice '(0 1) (lambda (a b) (list (max a b))) (lambda (a b) (list (min a b)))))
+    (hyperlattices:probabilistic-hyperlattice (hyperlattices:lashkenari-davvaz-hyperlattice))
     (hyperlattices:lattice (hyperlattices:lashkenari-davvaz-hyperlattice))
     (hyperlattices:probabilistic-lattice (hyperlattices:chain-lattice 2))))
 
@@ -43,17 +65,17 @@
 
 (deftest every-name-is-generic (:suite generic-interface :claim "Every external symbol of HYPERLATTICES/GENERIC-INTERFACE names a generic function with a method on T")
   (let ((names (external-symbols :hyperlattices/generic-interface)))
-    (expect (= (length names) (1+ (length hyperlattices/internals:*generic-signatures*)))
-            "one name for each recorded signature, and DIRECT-PRODUCT")
+    (expect (= (length names) (1+ (length (signatures))))
+            "one name for each signature, and DIRECT-PRODUCT")
     (dolist (name names)
       (expect (typep (fdefinition name) 'generic-function) (format nil "~S is a generic function" name))
       (expect (find-method (fdefinition name) '()
-                           (let ((signature (assoc name hyperlattices/internals:*generic-signatures*)))
+                           (let ((signature (assoc name (signatures))))
                              (make-list (if signature (required-count (second signature)) 2)
                                         :initial-element (find-class t)))
                            nil)
               (format nil "~S has a method on T" name)))
-    (dolist (signature hyperlattices/internals:*generic-signatures*)
+    (dolist (signature (signatures))
       (expect (member (first signature) names) (format nil "~S is exported" (first signature))))))
 
 (deftest umbrella-exports-components (:suite generic-interface :claim "HYPERLATTICES exports exactly the external symbols of its component packages, as the same symbols")
@@ -67,7 +89,7 @@
             "no global nicknames")))
 
 (deftest wrong-types-signal-type-error (:suite generic-interface :claim "A call with an argument of no type the generic function applies to signals TYPE-ERROR naming that argument and type")
-  (dolist (signature hyperlattices/internals:*generic-signatures*)
+  (dolist (signature (signatures))
     (destructuring-bind (name lambda-list expects) signature
       (let ((required (required-count lambda-list)))
         (loop for k below (length expects)

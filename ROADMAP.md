@@ -208,6 +208,15 @@ roadmap's own counterexamples and checks.
 
 ## 1.2.0: Probabilistic hyperlattices (postulate)
 
+**Status.** Implemented in 1.2.0 as the class `probabilistic-hyperlattice`,
+in the package `hyperlattices/probabilistic-hyperlattice`, a subclass of
+`hyperlattice` and a superclass of `probabilistic-lattice`. The constructor
+`make-probabilistic-hyperlattice` takes the reading as `:reading`, with (A)
+as the default, and asks P to be *strictly* monotone, as a probabilistic
+lattice does; `hyper-valuation-p` asks only monotonicity, as
+`probability-valuation-p` does for lattices. The tests in
+`tests/probabilistic-hyperlattice/` run the three checks below.
+
 **Postulate.** A *probabilistic hyperlattice* is a bounded hyperlattice
 (L, ∨, ∧) from 1.0.0, ordered by its meet (x ≤ y iff x ∧ y = x), with a map
 P: L → [0, 1] ∩ ℚ that has P(0) = 0, P(1) = 1, is monotone, and satisfies a
@@ -227,6 +236,45 @@ of x ∨ y it speaks of. Three readings, of which the first is suggested:
 3. Count, over all hyperlattices up to 4 elements and a rational grid, how
    many structures each reading admits, so that the choice between them rests
    on data.
+
+**What the checks found.**
+
+1. Holds under each reading: on a lattice, (A) and (B) are the valuation
+   law, and the valuation law implies (C). The converse fails for (C).
+   With the normalized height function, (A) and (B) hold on a lattice of 2
+   to 8 elements exactly when it is modular, while (C) holds on every
+   modular one and on 1, 6, 30 and 142 non-modular lattices of 5, 6, 7 and
+   8 elements, N₅ among them. (C) on a lattice is only the inequality
+   P(x) + P(y) ≤ P(x ∧ y) + P(x ∨ y).
+2. Holds: on every lattice of 2 to 6 elements, with every strictly
+   monotone probability in sixths, `(upset-hyperlattice L)` satisfies (A)
+   exactly when L satisfies the valuation law. In an upset hyperlattice the
+   least value of P on x ∨ y is P at the lattice join, so (A) is the
+   valuation law there. (B) never holds on an upset hyperlattice of two or
+   more elements: 0 ∨ 0 is every element, so (B) would need P(0) = P(1).
+3. A bounded hyperlattice has a meet that is a lattice meet, since a finite
+   meet-semilattice with a top is a lattice, so the search runs over every
+   join table on one labelling of each lattice of 2 to 4 elements, not up
+   to isomorphism. The idempotence and absorption axioms fix which sets a
+   pair may join to (a comparable pair's join holds the larger element; an
+   incomparable pair's holds an element above each), and associativity is
+   checked as the table fills. There are 7 join tables on the 2-chain and
+   779 on the 3-chain; a one-off run found 9,771,702 on the 4-chain (193 s)
+   and 11,891,683 on the 2 × 2 Boolean lattice (255 s) on SBCL, too slow
+   for the suite. With the probability fixed first, in twelfths, each
+   reading admits these (join table, probability) pairs:
+
+   | Meet | Strict probabilities | (A) | (B) | (C) |
+   | --- | ---: | ---: | ---: | ---: |
+   | 2-chain | 1 | 2 | 1 | 2 |
+   | 3-chain | 11 | 121 | 11 | 121 |
+   | 2 × 2 | 121 | 528 | 11 | 3168 |
+   | 4-chain | 55 | 12045 | 55 | 12045 |
+
+   (A) implies (C) on every one. (B) admits only the lattice's own joins,
+   so up to 4 elements it is the valuation law and adds nothing to 1.1.0.
+   (A) and (C) agree on chains; on the 2 × 2 Boolean lattice (C) admits six
+   times as many.
 
 ## 1.3.0: Complex-valued probabilities (postulate: Sorkin's quantum measures)
 
@@ -419,6 +467,27 @@ present.
    tensor product (Foulis and Randall, 1981). How composites should be built
    stays an open question for this milestone.
 
+## The class hierarchy, from type theory (axiomatic)
+
+The class hierarchy is to be restructured strictly according to type
+theory, and derived axiomatically rather than guessed. In the present one
+`lattice` is a subclass of `hyperlattice`, and `hyperlattice` of
+`superlattice`, an order the 1.0.0 rewrite introduced without saying so in
+its CHANGELOG. In 0.1.5 it was the other way round: `hyperlattice` was a
+subclass of `lattice`, under `generalized-lattice` and `poset`.
+Which of these, if either, is right is what this milestone settles.
+
+- **Derived, not chosen.** Each type is given by its axioms, and one type
+  is a subtype of another exactly when its axioms entail the other's. The
+  class order is read off that relation, with multiple inheritance where
+  the relation calls for it.
+- **Checked.** Brute force over every small structure confirms that the
+  class order matches the entailment between the axiom sets, in both
+  directions: every structure of a subtype satisfies its supertypes'
+  axioms, and no entailment is missing from the classes.
+- **A major release.** A change to the hierarchy changes which structures
+  are of which type, so under SemVer it is a major release.
+
 ## Background: quantum metamachines in the original Blackfire
 
 These types are meant for [open-blackfire](https://github.com/thephoeron/open-blackfire),
@@ -512,7 +581,9 @@ Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
 ## Open questions
 
 - Which hyper-valuation reading (A, B or C) to adopt: the maintainer's
-  choice, informed by the counts in 1.2.0.
+  choice, informed by the counts in 1.2.0. Up to 4 elements (B) admits only
+  a lattice's own joins, so the choice is between (A) and (C). The library
+  offers all three for now.
 - Whether a decoherence functional should be strongly positive, and whether
   Sorkin's account passes the checks of 1.3.0 or the milestone falls back.
 - How group-theoretic constraints on a quantum hyperlattice trade expressive

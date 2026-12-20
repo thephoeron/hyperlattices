@@ -28,8 +28,9 @@ the trials run: they are corroborated, not proven.
 | `hardening` | `tests/hardening.lisp` | Malformed input, the conditions and their reports. |
 | `generic-interface` | `tests/generic-interface.lisp` | Every exported generic function has a method on `t`; a wrong type signals `type-error` naming the argument and the type; the most specific method runs; `hyperlattices` exports exactly its component packages' symbols. |
 | `hyperlattices/probabilistic-lattice-test:all` | `tests/probabilistic-lattice/` | Probabilistic lattices and the lattice properties: known answers, refusals, and the brute-force checks of [ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md) over every lattice of up to 8 elements and every distributive lattice of the down-sets of an order of up to 6 points. |
+| `hyperlattices/probabilistic-hyperlattice-test:all` | `tests/probabilistic-hyperlattice/` | Probabilistic hyperlattices and the three readings: known answers, refusals, and the brute-force checks of ROADMAP.md over every lattice of up to 8 elements, the upset hyperlattice of every lattice of up to 6, and every join hyperlattice on the meet of a lattice of up to 4. |
 
-The run on SBCL 2.6.11 is 70 tests and 3944 trials, in about 6 seconds.
+The run on SBCL 2.6.11 is 79 tests and 3953 trials, in about 9 seconds.
 The enumeration of lattices is checked against OEIS A006966 (1, 1, 1, 2,
 5, 15, 53, 222 lattices of 1 to 8 elements) and the count of modular ones
 against OEIS A006981 and Kohonen's table (1, 1, 1, 2, 4, 8, 16, 34).
@@ -45,7 +46,7 @@ Each tool is a script, run from the repository root with
 | Tool | What it does |
 | --- | --- |
 | `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. Every branch of the library is covered. |
-| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 40 breaks, all caught, and no test fails after the restore. |
+| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 49 breaks, all caught, and no test fails after the restore. |
 | `hasse-diagrams.lisp` | Writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG, from the library's own covering relation. |
 | `examples.lisp` | Runs every example in `docs/`, each page in a fresh SBCL, and compares each result with the one on the page. |
 | `exports.lisp` | Checks that every exported symbol is named on its package's page, that every generic function has a heading on the page of the type it is documented with, and that `hyperlattices` exports exactly the symbols of its component packages. |

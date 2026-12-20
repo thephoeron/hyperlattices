@@ -7,4 +7,9 @@
 
 (defpackage #:hyperlattices/probabilistic-lattice-test
   (:use #:common-lisp #:cl-falsify #:hyperlattices)
-  (:export #:all))
+  (:export #:all
+           ;; The lattice models, which the tests of probabilistic
+           ;; hyperlattices use too
+           #:iota #:model-n #:model-leq #:model-lt #:model-join #:model-meet
+           #:model-zero #:model-unit #:model-modular-p #:model-lattice
+           #:lattices-up-to-8))
