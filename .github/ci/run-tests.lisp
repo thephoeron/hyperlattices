@@ -1,7 +1,7 @@
 ;;;; .github/ci/run-tests.lisp
 
-;;;; Load hyperlattices and its cl-falsify suite from this checkout
-;;;; through Quicklisp and run the suite.  Print
+;;;; Load hyperlattices, hyperlattices/probability and their cl-falsify
+;;;; suites from this checkout through Quicklisp and run both suites.  Print
 ;;;; HYPERLATTICES-TESTS-PASSED and exit 0 only when it passes; exit 1
 ;;;; on any test failure or error.  The workflow looks for the line as well
 ;;;; as the exit code, because on ECL an internal error can end the run with
@@ -16,8 +16,9 @@
 
 (handler-case
     (progn
-      (ql:quickload "hyperlattices/test")
+      (ql:quickload (list "hyperlattices/test" "hyperlattices/probability/test"))
       (asdf:test-system "hyperlattices")
+      (asdf:test-system "hyperlattices/probability")
       (format t "~&HYPERLATTICES-TESTS-PASSED~%")
       (finish-output)
       (uiop:quit 0))

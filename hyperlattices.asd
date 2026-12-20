@@ -64,3 +64,21 @@ the refutation lattice and Stone lattices."
                (:file "lattice-properties")
                (:file "probabilistic-lattice"))
   :in-order-to ((test-op (test-op "hyperlattices/probability/test"))))
+
+(defsystem "hyperlattices/probability/test"
+  :description "The cl-falsify test suite for HYPERLATTICES/PROBABILITY."
+  :author "Claude (Anthropic)"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton"
+  :mailto "thephoeron@protonmail.com"
+  :license "MIT"
+  :version (:read-file-form "VERSION")
+  :depends-on ("hyperlattices/probability" "cl-falsify")
+  :serial t
+  :pathname "t/probability/"
+  :components ((:file "package")
+               (:file "models")
+               (:file "known-answers")
+               (:file "checks")
+               (:file "hardening"))
+  :perform (test-op (op c)
+             (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES/PROBABILITY-TEST:ALL")))
