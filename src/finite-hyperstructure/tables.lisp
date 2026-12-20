@@ -47,7 +47,7 @@ are elements, or lists of elements for a hyperoperation."
   (let* ((n (length rows))
          (result (make-array n :initial-element 0)))
     (dotimes (i n result)
-      (do-bits (j (svref rows i))
+      (dolist (j (bitset-indices (svref rows i)))
         (setf (svref result j) (logior (svref result j) (bit-singleton i)))))))
 
 (defun %check-partial-order (vector up)
@@ -55,7 +55,7 @@ are elements, or lists of elements for a hyperoperation."
     (dotimes (i n)
       (unless (logbitp i (svref up i))
         (hl-error "The order is not reflexive at ~S." (svref vector i)))
-      (do-bits (j (svref up i))
+      (dolist (j (bitset-indices (svref up i)))
         (when (and (/= i j) (logbitp i (svref up j)))
           (hl-error "The order is not antisymmetric: ~S <= ~S <= ~S."
                     (svref vector i) (svref vector j) (svref vector i)))

@@ -29,7 +29,7 @@ an error if LEQ is not a partial order or some pair lacks a join or meet."
                ;; The member of the bounds that lies below (or above) them all.
                (let ((bounds (logand (svref rows (gethash a index))
                                      (svref rows (gethash b index)))))
-                 (do-bits (k bounds (hl-error "~S and ~S have no ~A." a b what))
+                 (dolist (k (bitset-indices bounds) (hl-error "~S and ~S have no ~A." a b what))
                    (when (bitset-subset-p bounds (svref rows k))
                      (return (svref vector k)))))))
         (make-lattice (coerce vector 'list)

@@ -38,38 +38,50 @@ come from that class."))
 
 ;;; Axioms. Each reads the probability vector of the structure it checks.
 
-(define-axiom :probability-normalized (s n jt mt)
-    "P(0) = 0 and P(1) = 1"
+(defun %probability-normalized-witness (s)
+  "The zero, if its probability is not 0, or else the unit, if its
+probability is not 1, as a one-element list, or NIL."
   (let ((p (probability-vector s))
         (zero (%zero s))
         (unit (%unit s)))
-    (unless (zerop (svref p zero)) (fail zero))
-    (unless (= 1 (svref p unit)) (fail unit))))
+    (cond ((not (zerop (svref p zero))) (list zero))
+          ((/= 1 (svref p unit)) (list unit))
+          (t nil))))
 
-(define-axiom :probability-monotone (s n jt mt)
-    "x <= y implies P(x) <= P(y)"
-  (let ((p (probability-vector s)))
-    (dotimes (i n)
+(defun %probability-pair-witness (s predicate)
+  "The first pair (i j) of indices of S for which PREDICATE, called with S's
+probability vector, i and j, is false, or NIL."
+  (let ((p (probability-vector s))
+        (n (%cardinality s)))
+    (dotimes (i n nil)
       (dotimes (j n)
-        (when (and (%leq s i j) (> (svref p i) (svref p j)))
-          (fail i j))))))
+        (unless (funcall predicate p i j)
+          (return-from %probability-pair-witness (list i j)))))))
 
-(define-axiom :probability-strictly-monotone (s n jt mt)
-    "x < y implies P(x) < P(y)"
-  (let ((p (probability-vector s)))
-    (dotimes (i n)
-      (dotimes (j n)
-        (when (and (%lt s i j) (>= (svref p i) (svref p j)))
-          (fail i j))))))
+(defun %probability-monotone-witness (s)
+  "A pair x <= y with P(x) > P(y), or NIL."
+  (%probability-pair-witness s (lambda (p i j)
+                                 (not (and (%leq s i j) (> (svref p i) (svref p j)))))))
 
-(define-axiom :probability-valuation (s n jt mt)
-    "P(x join y) + P(x meet y) = P(x) + P(y)"
-  (let ((p (probability-vector s)))
-    (dotimes (i n)
-      (dotimes (j n)
-        (unless (= (+ (svref p (%join s i j)) (svref p (%meet s i j)))
-                   (+ (svref p i) (svref p j)))
-          (fail i j))))))
+(defun %probability-strictly-monotone-witness (s)
+  "A pair x < y with P(x) >= P(y), or NIL."
+  (%probability-pair-witness s (lambda (p i j)
+                                 (not (and (%lt s i j) (>= (svref p i) (svref p j)))))))
+
+(defun %probability-valuation-witness (s)
+  "A pair on which P(x join y) + P(x meet y) /= P(x) + P(y), or NIL."
+  (%probability-pair-witness s (lambda (p i j)
+                                 (= (+ (svref p (%join s i j)) (svref p (%meet s i j)))
+                                    (+ (svref p i) (svref p j))))))
+
+(setf (gethash :probability-normalized *axioms*)
+      (cons "P(0) = 0 and P(1) = 1" #'%probability-normalized-witness)
+      (gethash :probability-monotone *axioms*)
+      (cons "x <= y implies P(x) <= P(y)" #'%probability-monotone-witness)
+      (gethash :probability-strictly-monotone *axioms*)
+      (cons "x < y implies P(x) < P(y)" #'%probability-strictly-monotone-witness)
+      (gethash :probability-valuation *axioms*)
+      (cons "P(x join y) + P(x meet y) = P(x) + P(y)" #'%probability-valuation-witness))
 
 ;;; Construction
 

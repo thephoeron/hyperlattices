@@ -35,6 +35,19 @@ added to it.
 
 ### Changed
 
+- The library and its tests define no macros of their own. The six they
+  had are replaced with plain definitions and functions:
+  `define-generic` with 60 `defgeneric` forms, each with its method on
+  `t`, and a helper function; `define-umbrella-package` with a
+  `defpackage` that lists the symbols `hyperlattices` exports;
+  `define-axiom` with a function for each axiom, registered in the axiom
+  table; `do-bits` with the function `bitset-indices` and `dolist`;
+  `defproperty` with `deftest` forms; and `failures` with a function. The
+  API and the behaviour are unchanged. The internal package no longer
+  exports `define-axiom`, `fail`, `do-bits` or `*generic-signatures*`;
+  the tests keep their own table of the generic functions' signatures,
+  and the test of `define-generic`'s expansion is now a test of the
+  helper.
 - `probabilistic-lattice` now has two superclasses, `lattice` and
   `probabilistic-hyperlattice`, so every probabilistic lattice is a
   probabilistic hyperlattice. It requires the axiom `:hyper-valuation` as

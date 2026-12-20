@@ -46,18 +46,27 @@ system, which puts back each method and function a break redefined."
 
 (defparameter *breaks*
   '(("absorption checks only x in x meet (x join y)"
-     (define-axiom :absorption (s n jt mt) "broken"
-       (dotimes (i n)
-         (dotimes (j n)
-           (unless (logbitp i (%extend mt n (bit-singleton i) (%ref jt n i j)))
-             (fail i j)))))
+     (setf (gethash :absorption *axioms*)
+           (cons "broken"
+                 (lambda (s)
+                   (let ((n (cardinality s)) (jt (join-table s)) (mt (meet-table s)))
+                     (block check
+                       (dotimes (i n nil)
+                         (dotimes (j n)
+                           (unless (logbitp i (%extend mt n (bit-singleton i) (%ref jt n i j)))
+                             (return-from check (list i j))))))))))
      (axioms-match-definitions constructors-check-their-axioms))
     ("strong reads x in x join y, as KM does"
-     (define-axiom :strong (s n jt mt) "broken"
-       (dotimes (i n)
-         (dotimes (j n)
-           (when (and (logbitp i (%ref jt n i j)) (/= (%ref mt n i j) (bit-singleton i)))
-             (fail i j)))))
+     (setf (gethash :strong *axioms*)
+           (cons "broken"
+                 (lambda (s)
+                   (let ((n (cardinality s)) (jt (join-table s)) (mt (meet-table s)))
+                     (block check
+                       (dotimes (i n nil)
+                         (dotimes (j n)
+                           (when (and (logbitp i (%ref jt n i j))
+                                      (/= (%ref mt n i j) (bit-singleton i)))
+                             (return-from check (list i j))))))))))
      (strong-is-konstantinidou-mittas strong-and-km-by-symmetry axioms-match-definitions))
     ("associativity never looks at z"
      (defun hyperlattices/finite-hyperstructure::%associativity-witness (table n)
@@ -68,7 +77,7 @@ system, which puts back each method and function a break redefined."
              (return-from hyperlattices/finite-hyperstructure::%associativity-witness (list i j j))))))
      (axioms-match-definitions))
     ("commutativity compares a row with itself"
-     (define-axiom :join-commutative (s n jt mt) "broken" nil)
+     (setf (gethash :join-commutative *axioms*) (cons "broken" (constantly nil)))
      (axioms-match-definitions constructors-check-their-axioms))
     ("LEQ reads the order backwards"
      (defmethod leq ((structure finite-hyperstructure) a b) (%leq structure (element-index structure b) (element-index structure a)))
@@ -76,8 +85,8 @@ system, which puts back each method and function a break redefined."
     ("set extension intersects where it should unite"
      (defun %extend (table n a b)
        (let ((result -1))
-         (do-bits (i a (if (= result -1) 0 result))
-           (do-bits (j b) (setf result (logand result (%ref table n i j)))))))
+         (dolist (i (bitset-indices a) (if (= result -1) 0 result))
+           (dolist (j (bitset-indices b)) (setf result (logand result (%ref table n i j)))))))
      (set-operations-match-model distributivity-matches-model))
     ("distributivity compares a side with itself"
      (defmethod distributive-p ((structure finite-hyperstructure)) (declare (ignore structure)) (values t nil))
@@ -107,7 +116,7 @@ system, which puts back each method and function a break redefined."
        (let* ((n (cardinality structure)) (ids (make-array n)))
          (loop for class in classes for c from 0
                do (dolist (x class) (setf (svref ids (element-index structure x)) c)))
-         (flet ((cls (set) (let ((r 0)) (do-bits (k set r) (setf r (logior r (ash 1 (svref ids k))))))))
+         (flet ((cls (set) (let ((r 0)) (dolist (k (bitset-indices set) r) (setf r (logior r (ash 1 (svref ids k))))))))
            (dotimes (i n (values t nil))
              (dotimes (j n)
                (when (= (svref ids i) (svref ids j))
@@ -204,23 +213,28 @@ system, which puts back each method and function a break redefined."
      (most-specific-methods))
     ;; Probabilistic lattices and the lattice properties.
     ("strict monotonicity allows equal probabilities"
-     (define-axiom :probability-strictly-monotone (s n jt mt) "broken"
-       (let ((p (hyperlattices/probabilistic-lattice::probability-vector s)))
-         (dotimes (i n)
-           (dotimes (j n)
-             (when (and (%lt s i j) (> (svref p i) (svref p j)))
-               (fail i j))))))
+     (setf (gethash :probability-strictly-monotone *axioms*)
+           (cons "broken"
+                 (lambda (s)
+                   (let ((p (probability-vector s)) (n (cardinality s)))
+                     (block check
+                       (dotimes (i n nil)
+                         (dotimes (j n)
+                           (when (and (%lt s i j) (> (svref p i) (svref p j)))
+                             (return-from check (list i j))))))))))
      (constructing-probabilities check-1-boolean-weights))
     ("the valuation law is never checked"
-     (define-axiom :probability-valuation (s n jt mt) "broken" nil)
+     (setf (gethash :probability-valuation *axioms*) (cons "broken" (constantly nil)))
      (constructing-probabilities))
     ("P(1) = 1 is never checked"
-     (define-axiom :probability-normalized (s n jt mt) "broken"
-       (unless (zerop (svref (hyperlattices/probabilistic-lattice::probability-vector s) (%zero s)))
-         (fail (%zero s))))
+     (setf (gethash :probability-normalized *axioms*)
+           (cons "broken"
+                 (lambda (s)
+                   (unless (zerop (svref (probability-vector s) (%zero s)))
+                     (list (%zero s))))))
      (constructing-probabilities refusals))
     ("monotonicity is never checked"
-     (define-axiom :probability-monotone (s n jt mt) "broken" nil)
+     (setf (gethash :probability-monotone *axioms*) (cons "broken" (constantly nil)))
      (constructing-probabilities))
     ("modularity looks only at comparable y"
      (defmethod modular-p ((lattice lattice))
@@ -288,13 +302,13 @@ system, which puts back each method and function a break redefined."
                             (lambda (s)
                               (if (eq (probability-reading s) :least)
                                   (let ((p (probability-vector s)) (n (cardinality s)) (jt (join-table s)))
-                                    (dotimes (i n nil)
+                                    (block check (dotimes (i n nil)
                                       (dotimes (j n)
                                         (unless (= (+ (svref p i) (svref p j))
                                                    (+ (svref p (%meet s i j))
                                                       (loop for z below n when (logbitp z (%ref jt n i j))
                                                             maximize (svref p z))))
-                                          (return-from nil (list i j))))))
+                                          (return-from check (list i j)))))))
                                   (funcall real s))))))
      (readings-on-an-upset-chain check-2-upset-hyperlattices))
     ("reading (B) looks only at the least value"
@@ -313,13 +327,13 @@ system, which puts back each method and function a break redefined."
                             (lambda (s)
                               (if (eq (probability-reading s) :bound)
                                   (let ((p (probability-vector s)) (n (cardinality s)) (jt (join-table s)))
-                                    (dotimes (i n nil)
+                                    (block check (dotimes (i n nil)
                                       (dotimes (j n)
                                         (unless (loop for z below n
                                                       never (and (logbitp z (%ref jt n i j))
                                                                  (< (+ (svref p i) (svref p j))
                                                                     (+ (svref p (%meet s i j)) (svref p z)))))
-                                          (return-from nil (list i j))))))
+                                          (return-from check (list i j)))))))
                                   (funcall real s))))))
      (bound-reading-on-a-lattice check-1-lattices-under-each-reading check-3-readings-compared))
     ("the hyper-valuation law is never checked"
@@ -353,7 +367,8 @@ system, which puts back each method and function a break redefined."
      (readings-on-an-upset-chain))))
 
 (defun bitset-elements-of (vector set)
-  (let ((r '())) (do-bits (i set (nreverse r)) (push (svref vector i) r))))
+  "The elements of VECTOR at the member indices of the bitset SET."
+  (mapcar (lambda (i) (svref vector i)) (bitset-indices set)))
 
 (defun test-symbol (name)
   "The test NAME names, in the suite of the library, of probabilistic lattices or of

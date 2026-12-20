@@ -27,10 +27,7 @@
   "True when every member of A is a member of B."
   (zerop (logandc2 a b)))
 
-(defmacro do-bits ((var set &optional result) &body body)
-  "Evaluate BODY with VAR bound to each member index of SET, in increasing order."
-  (let ((rest (gensym "REST")))
-    `(do ((,rest ,set (logand ,rest (1- ,rest))))
-         ((zerop ,rest) ,result)
-       (let ((,var (1- (integer-length (logand ,rest (- ,rest))))))
-         ,@body))))
+(defun bitset-indices (set)
+  "A fresh list of the member indices of the bitset SET, in increasing order."
+  (loop for i below (integer-length set)
+        when (logbitp i set) collect i))

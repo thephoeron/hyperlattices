@@ -30,79 +30,68 @@
   "Maps each axiom keyword to (DESCRIPTION . CHECKER). A checker takes a
 structure and returns NIL, or a list of witness indices for which the axiom fails.")
 
-(defmacro define-axiom (name (structure n join meet) description &body body)
-  "Define the axiom NAME. BODY runs with N bound to the cardinality and JOIN and
-MEET to the operation tables; it calls (FAIL index...) to report witnesses."
-  `(setf (gethash ,name *axioms*)
-         (cons ,description
-               (lambda (,structure)
-                 (let ((,n (%cardinality ,structure))
-                       (,join (join-table ,structure))
-                       (,meet (meet-table ,structure)))
-                   (declare (ignorable ,n ,join ,meet))
-                   (block axiom
-                     (flet ((fail (&rest indices)
-                              (return-from axiom indices)))
-                       (declare (ignorable (function fail)))
-                       ,@body)
-                     nil))))))
-
 (defun axiom-description (axiom)
   "A one-line description of the named AXIOM."
   (car (or (gethash axiom *axioms*)
            (hl-error "Unknown axiom ~S." axiom))))
 
+(defun %every-pair-witness (structure table predicate)
+  "The first pair (i j) of indices of STRUCTURE for which PREDICATE, called
+with the entry of TABLE at i, j and with i and j, is false, or NIL."
+  (let ((n (%cardinality structure)))
+    (dotimes (i n nil)
+      (dotimes (j n)
+        (unless (funcall predicate (%ref table n i j) i j)
+          (return-from %every-pair-witness (list i j)))))))
+
 ;;; Totality
 
-(define-axiom :join-nonempty (s n jt mt)
-    "every join is a non-empty set"
-  (dotimes (i n)
-    (dotimes (j n)
-      (when (zerop (%ref jt n i j)) (fail i j)))))
+(defun %join-nonempty-witness (s)
+  "A pair whose join is empty, or NIL."
+  (%every-pair-witness s (join-table s) (lambda (set i j) (declare (ignore i j)) (plusp set))))
 
-(define-axiom :meet-nonempty (s n jt mt)
-    "every meet is a non-empty set"
-  (dotimes (i n)
-    (dotimes (j n)
-      (when (zerop (%ref mt n i j)) (fail i j)))))
+(defun %meet-nonempty-witness (s)
+  "A pair whose meet is empty, or NIL."
+  (%every-pair-witness s (meet-table s) (lambda (set i j) (declare (ignore i j)) (plusp set))))
 
-(define-axiom :join-single-valued (s n jt mt)
-    "every join is a single element"
-  (dotimes (i n)
-    (dotimes (j n)
-      (unless (singleton-bitset-p (%ref jt n i j)) (fail i j)))))
+(defun %join-single-valued-witness (s)
+  "A pair whose join is not a single element, or NIL."
+  (%every-pair-witness s (join-table s)
+                       (lambda (set i j) (declare (ignore i j)) (singleton-bitset-p set))))
 
-(define-axiom :meet-single-valued (s n jt mt)
-    "every meet is a single element"
-  (dotimes (i n)
-    (dotimes (j n)
-      (unless (singleton-bitset-p (%ref mt n i j)) (fail i j)))))
+(defun %meet-single-valued-witness (s)
+  "A pair whose meet is not a single element, or NIL."
+  (%every-pair-witness s (meet-table s)
+                       (lambda (set i j) (declare (ignore i j)) (singleton-bitset-p set))))
+
+(setf (gethash :join-nonempty *axioms*)
+      (cons "every join is a non-empty set" #'%join-nonempty-witness)
+      (gethash :meet-nonempty *axioms*)
+      (cons "every meet is a non-empty set" #'%meet-nonempty-witness)
+      (gethash :join-single-valued *axioms*)
+      (cons "every join is a single element" #'%join-single-valued-witness)
+      (gethash :meet-single-valued *axioms*)
+      (cons "every meet is a single element" #'%meet-single-valued-witness))
 
 ;;; Idempotence, commutativity, associativity
 
-(define-axiom :join-idempotent (s n jt mt)
-    "x is in x join x"
-  (dotimes (i n)
-    (unless (logbitp i (%ref jt n i i)) (fail i))))
+(defun %idempotence-witness (structure table)
+  "An index i not in i * i under TABLE, as a one-element list, or NIL."
+  (let ((n (%cardinality structure)))
+    (dotimes (i n nil)
+      (unless (logbitp i (%ref table n i i))
+        (return-from %idempotence-witness (list i))))))
 
-(define-axiom :meet-idempotent (s n jt mt)
-    "x is in x meet x"
-  (dotimes (i n)
-    (unless (logbitp i (%ref mt n i i)) (fail i))))
-
-(define-axiom :join-commutative (s n jt mt)
-    "x join y = y join x"
-  (dotimes (i n)
-    (loop for j from (1+ i) below n
-          unless (= (%ref jt n i j) (%ref jt n j i)) do (fail i j))))
-
-(define-axiom :meet-commutative (s n jt mt)
-    "x meet y = y meet x"
-  (dotimes (i n)
-    (loop for j from (1+ i) below n
-          unless (= (%ref mt n i j) (%ref mt n j i)) do (fail i j))))
+(defun %commutativity-witness (structure table)
+  "A pair (i j) with i * j /= j * i under TABLE, or NIL."
+  (let ((n (%cardinality structure)))
+    (dotimes (i n nil)
+      (loop for j from (1+ i) below n
+            unless (= (%ref table n i j) (%ref table n j i))
+              do (return-from %commutativity-witness (list i j))))))
 
 (defun %associativity-witness (table n)
+  "A triple (i j k) with (i * j) * k /= i * (j * k) under TABLE, or NIL."
   (dotimes (i n nil)
     (let ((x (bit-singleton i)))
       (dotimes (j n)
@@ -112,42 +101,77 @@ MEET to the operation tables; it calls (FAIL index...) to report witnesses."
                        (%extend table n x (%ref table n j k)))
               (return-from %associativity-witness (list i j k)))))))))
 
-(define-axiom :join-associative (s n jt mt)
-    "(x join y) join z = x join (y join z)"
-  (let ((witness (%associativity-witness jt n)))
-    (when witness (apply #'fail witness))))
+(defun %join-idempotent-witness (s)
+  "An element not in its own join, or NIL."
+  (%idempotence-witness s (join-table s)))
 
-(define-axiom :meet-associative (s n jt mt)
-    "(x meet y) meet z = x meet (y meet z)"
-  (let ((witness (%associativity-witness mt n)))
-    (when witness (apply #'fail witness))))
+(defun %meet-idempotent-witness (s)
+  "An element not in its own meet, or NIL."
+  (%idempotence-witness s (meet-table s)))
+
+(defun %join-commutative-witness (s)
+  "A pair whose join depends on the order, or NIL."
+  (%commutativity-witness s (join-table s)))
+
+(defun %meet-commutative-witness (s)
+  "A pair whose meet depends on the order, or NIL."
+  (%commutativity-witness s (meet-table s)))
+
+(defun %join-associative-witness (s)
+  "A triple on which the join is not associative, or NIL."
+  (%associativity-witness (join-table s) (%cardinality s)))
+
+(defun %meet-associative-witness (s)
+  "A triple on which the meet is not associative, or NIL."
+  (%associativity-witness (meet-table s) (%cardinality s)))
+
+(setf (gethash :join-idempotent *axioms*)
+      (cons "x is in x join x" #'%join-idempotent-witness)
+      (gethash :meet-idempotent *axioms*)
+      (cons "x is in x meet x" #'%meet-idempotent-witness)
+      (gethash :join-commutative *axioms*)
+      (cons "x join y = y join x" #'%join-commutative-witness)
+      (gethash :meet-commutative *axioms*)
+      (cons "x meet y = y meet x" #'%meet-commutative-witness)
+      (gethash :join-associative *axioms*)
+      (cons "(x join y) join z = x join (y join z)" #'%join-associative-witness)
+      (gethash :meet-associative *axioms*)
+      (cons "(x meet y) meet z = x meet (y meet z)" #'%meet-associative-witness))
 
 ;;; Absorption and the order conditions
 
-(define-axiom :absorption (s n jt mt)
-    "x is in x meet (x join y) and in x join (x meet y)"
-  (dotimes (i n)
-    (let ((x (bit-singleton i)))
-      (dotimes (j n)
-        (unless (and (logbitp i (%extend mt n x (%ref jt n i j)))
-                     (logbitp i (%extend jt n x (%ref mt n i j))))
-          (fail i j))))))
+(defun %absorption-witness (s)
+  "A pair (x y) with x not in x meet (x join y) or not in x join (x meet y),
+or NIL."
+  (let ((n (%cardinality s)) (jt (join-table s)) (mt (meet-table s)))
+    (%every-pair-witness s jt
+                         (lambda (join i j)
+                           (let ((x (bit-singleton i)))
+                             (and (logbitp i (%extend mt n x join))
+                                  (logbitp i (%extend jt n x (%ref mt n i j)))))))))
 
-(define-axiom :konstantinidou-mittas (s n jt mt)
-    "if x is in x join y, then x meet y = y"
-  (dotimes (i n)
-    (dotimes (j n)
-      (when (and (logbitp i (%ref jt n i j))
-                 (/= (%ref mt n i j) (bit-singleton j)))
-        (fail i j)))))
+(defun %konstantinidou-mittas-witness (s)
+  "A pair (x y) with x in x join y and x meet y /= y, or NIL."
+  (let ((n (%cardinality s)) (mt (meet-table s)))
+    (%every-pair-witness s (join-table s)
+                         (lambda (join i j)
+                           (not (and (logbitp i join)
+                                     (/= (%ref mt n i j) (bit-singleton j))))))))
 
-(define-axiom :strong (s n jt mt)
-    "if y is in x join y, then x meet y = x"
-  (dotimes (i n)
-    (dotimes (j n)
-      (when (and (logbitp j (%ref jt n i j))
-                 (/= (%ref mt n i j) (bit-singleton i)))
-        (fail i j)))))
+(defun %strong-witness (s)
+  "A pair (x y) with y in x join y and x meet y /= x, or NIL."
+  (let ((n (%cardinality s)) (mt (meet-table s)))
+    (%every-pair-witness s (join-table s)
+                         (lambda (join i j)
+                           (not (and (logbitp j join)
+                                     (/= (%ref mt n i j) (bit-singleton i))))))))
+
+(setf (gethash :absorption *axioms*)
+      (cons "x is in x meet (x join y) and in x join (x meet y)" #'%absorption-witness)
+      (gethash :konstantinidou-mittas *axioms*)
+      (cons "if x is in x join y, then x meet y = y" #'%konstantinidou-mittas-witness)
+      (gethash :strong *axioms*)
+      (cons "if y is in x join y, then x meet y = x" #'%strong-witness))
 
 ;;; Axiom sets by class
 
