@@ -197,7 +197,9 @@ jobs:
           if (-not (Select-String -Path quicklisp.log -Pattern '^QUICKLISP-INSTALLED$' -Quiet)) { throw 'the Quicklisp install did not print QUICKLISP-INSTALLED' }
           $projects = Join-Path $env:HOME 'quicklisp\local-projects'
           New-Item -ItemType Directory -Force -Path $projects | Out-Null
-          Move-Item cl-falsify $projects
+          # Copied, not moved: Move-Item failed here with an access error, moving
+          # the checkout from the work drive to the user's folder on C:.
+          Copy-Item -Recurse cl-falsify $projects
 
       - name: Run the tests
         timeout-minutes: 20
@@ -228,9 +230,14 @@ jobs:
         if: always()
         run: |
           $lines = @()
-          $impl = Select-String -Path test.log -Pattern '^IMPLEMENTATION:' -ErrorAction SilentlyContinue | Select-Object -First 1
-          $lines += if ($impl) { $impl.Line } else { 'IMPLEMENTATION: not reached' }
-          $lines += @(Select-String -Path test.log -Pattern '^cl-falsify: ' -ErrorAction SilentlyContinue | ForEach-Object { $_.Line })
-          $passed = (Test-Path test.log) -and (Select-String -Path test.log -Pattern '^HYPERLATTICES-TESTS-PASSED$' -Quiet)
+          if (Test-Path test.log) {
+            $impl = Select-String -Path test.log -Pattern '^IMPLEMENTATION:' | Select-Object -First 1
+            $lines += if ($impl) { $impl.Line } else { 'IMPLEMENTATION: not reached' }
+            $lines += @(Select-String -Path test.log -Pattern '^cl-falsify: ' | ForEach-Object { $_.Line })
+            $passed = Select-String -Path test.log -Pattern '^HYPERLATTICES-TESTS-PASSED$' -Quiet
+          } else {
+            $lines += 'IMPLEMENTATION: not reached'
+            $passed = $false
+          }
           $lines += if ($passed) { 'Result: passed' } else { 'Result: failed' }
           $lines | Add-Content $env:GITHUB_STEP_SUMMARY
