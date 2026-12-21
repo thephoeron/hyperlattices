@@ -59,11 +59,39 @@ doesn't run them.
 ## Continuous integration
 
 GitHub Actions runs the tests for every push and pull request that
-changes Lisp code, a system definition or the CI itself, on seven Lisps:
-SBCL, Clozure CL, ECL, ABCL, Clasp, CLISP and CMUCL, each installed from
-its most recent binary release. Only SBCL's result decides whether a run
-passes; each of the others shows its own pass or fail. The README lists
-the versions and the latest results.
+changes Lisp code, a system definition, a PowerShell script or the CI
+itself. On Ubuntu 24.04 it runs them on seven Lisps: SBCL, Clozure CL,
+ECL, ABCL, Clasp, CLISP and CMUCL, each installed from its most recent
+binary release. It also runs them with SBCL on macOS, from Homebrew, and
+with SBCL 2.6.11 on Windows, from sbcl.org's installer. The three SBCL
+jobs decide whether a run passes; each of the other six shows its own
+pass or fail. The README lists the versions and the latest results.
+
+The Windows job checks out every text file with CR LF line ends, shows
+how many of the `.lisp` and `.asd` files have them, and fails unless
+all do, so the tests run on source with Windows line ends. It also runs
+`tests/tools/run-tests-lispworks.ps1` with SBCL, in both Windows
+PowerShell and PowerShell 7, and once with a Lisp that is not there, to
+check that the runner passes and fails as it should.
 
 The tests don't depend on line endings: none reads a file, and the
-examples and reports they compare are made in memory.
+examples and reports they compare are made in memory. The source reads
+the same with CR LF: no `FORMAT` string in the library or its tools
+ends a line with `~`, since a CR before the line end would follow the
+tilde.
+
+## LispWorks on Windows
+
+CI has no LispWorks. To run the tests with LispWorks 8.1 on Windows, put
+Quicklisp in `quicklisp\` in the folder that LispWorks's
+`user-homedir-pathname` names, and cl-falsify in
+`quicklisp\local-projects\`. Then, from the top of the checkout:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/tools/run-tests-lispworks.ps1
+```
+
+It starts `lw81.exe` from the PATH on `.github/ci/run-tests.lisp`, shows
+what LispWorks printed, and ends with `LISPWORKS-TESTS-PASSED` and status
+0, or `LISPWORKS-TESTS-FAILED` and status 1. `-Program` names another
+LispWorks executable, and `-Lisp sbcl` runs the same check with SBCL.

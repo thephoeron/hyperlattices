@@ -402,8 +402,14 @@ changes Lisp code, a system definition or the CI itself, on Ubuntu 24.04
 | CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 79 tests, 3953 trials |
 | CMUCL | 21f (common-lisp.net binary release) | passes: 79 tests, 3953 trials |
 
-Only SBCL's result decides whether a CI run passes; each of the others shows
-its own pass or fail. GCL is not tested, because Quicklisp does not support it.
+It also runs the suite with SBCL on macOS and on Windows; on Windows every
+text file is checked out with CR LF line ends. The three SBCL jobs decide
+whether a CI run passes; each of the others shows its own pass or fail. GCL
+is not tested, because Quicklisp does not support it.
+
+LispWorks 8.1 on Windows is run by hand, with
+`tests/tools/run-tests-lispworks.ps1`, as [docs/testing.md](docs/testing.md)
+says; CI has no LispWorks.
 
 Results are from the CI run on 2026-12-20, on PR 5.
 

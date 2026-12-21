@@ -9,7 +9,9 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 Roadmap milestone 1.3.0: quantum measures, after R. D. Sorkin's quantum
 measure theory, a postulate of this library. Every symbol 1.2.0 exported is
 still exported, with the same lambda list, and the class hierarchy of 1.2.0
-is kept, with four classes added to it.
+is kept, with four classes added to it. CI now also runs the tests with
+SBCL on macOS and on Windows, and the source reads the same with CR LF
+line ends.
 
 ### Added
 
@@ -40,6 +42,14 @@ is kept, with four classes added to it.
   rule fails to entail his third, on every lattice up to 8 elements.
 - Documentation: a page for the new package, two Hasse diagrams, and two
   experiments.
+- CI jobs that run the tests with SBCL on macOS, from Homebrew, and with
+  SBCL 2.6.11 on Windows, from sbcl.org's installer pinned by its SHA-256.
+  The Windows job checks out every text file with CR LF line ends and
+  fails unless every Lisp and system file has them.
+- `tests/tools/run-tests-lispworks.ps1`, which runs the tests with
+  LispWorks 8.1 on Windows (`lw81.exe`) and prints
+  `LISPWORKS-TESTS-PASSED` or `LISPWORKS-TESTS-FAILED`; the Windows CI
+  job checks it with SBCL in Windows PowerShell and PowerShell 7.
 
 ### Changed
 
@@ -50,6 +60,20 @@ is kept, with four classes added to it.
 - The generic-interface tests cover the new generic functions and package,
   and the test package of probabilistic lattices exports three more of its
   helpers for the tests of quantum measures.
+- CI: the three SBCL jobs (Linux, macOS, Windows) decide whether a run
+  passes, where only SBCL on Linux did; the other six Lisps still show
+  their own results. PowerShell files now start a run too.
+- docs/testing.md describes the CI jobs and how to run the tests with
+  LispWorks on Windows.
+
+### Fixed
+
+- With CR LF line ends, SBCL could not compile `src/conditions.lisp`: a
+  `FORMAT` string that ended a line with a tilde had a Return after the
+  tilde, where the tilde newline directive needs a Newline. The four such
+  strings in `src/` and the five in `tests/tools/hasse-diagrams.lisp` now
+  keep their text on one line and print exactly what they printed before;
+  the Hasse diagrams are the same, byte for byte.
 
 ## [1.2.0] - UNRELEASED
 
