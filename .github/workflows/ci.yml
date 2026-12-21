@@ -5,35 +5,63 @@
 # result; the three SBCL jobs decide whether the run passes (the other
 # Lisps have continue-on-error, so a failure there still shows on that
 # job but does not fail the run).
+#
+# Every push to main, every tag, every pull request and every run started
+# by hand starts the workflow, so every job always reports a result.  The
+# first job, changes (.github/ci/changes.sh), decides whether the tests
+# run: they run when Lisp source (*.lisp, *.asd) or the CI itself
+# (.github/workflows/**, .github/ci/**, *.ps1) changed since the last
+# commit on the branch whose run passed with every SBCL job's tests run,
+# and when there is no such commit or it can't tell.  Otherwise the
+# tests are skipped, and GitHub counts the skipped jobs as passed.
 
 name: CI
 
-# Runs only when Lisp code, a system definition or the CI itself changes;
-# Run workflow (workflow_dispatch) starts a run by hand.  Tag pushes
-# always run.
 on:
   push:
-    paths:
-      - '**/*.lisp'
-      - '**/*.asd'
-      - '.github/workflows/**'
-      - '.github/ci/**'
-      - '**/*.ps1'
+    branches: [main]
+    tags: ['**']
   pull_request:
-    paths:
-      - '**/*.lisp'
-      - '**/*.asd'
-      - '.github/workflows/**'
-      - '.github/ci/**'
-      - '**/*.ps1'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
+
+# A newer commit on a pull request cancels the run still going for an
+# older one, so it stops holding a place in the queue for a runner.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      test: ${{ steps.decide.outputs.test }}
+    steps:
+      - name: Check out hyperlattices
+        uses: actions/checkout@v4
+        with:
+          # The whole history, to compare with the last commit tested.
+          fetch-depth: 0
+
+      - name: Decide whether to test
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: bash .github/ci/changes.sh
+
   test:
     name: ${{ matrix.lisp }}
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     continue-on-error: ${{ matrix.lisp != 'sbcl' }}
     timeout-minutes: 45
@@ -43,17 +71,20 @@ jobs:
         lisp: [sbcl, ccl, ecl, abcl, clasp, clisp, cmucl]
     steps:
       - name: Check out hyperlattices
+        if: needs.changes.outputs.test != 'false'
         uses: actions/checkout@v4
 
       # cl-falsify is not in Quicklisp, so it is checked out from GitHub
       # into Quicklisp's local-projects, where QUICKLOAD finds it.
       - name: Check out cl-falsify
+        if: needs.changes.outputs.test != 'false'
         uses: actions/checkout@v4
         with:
           repository: thephoeron/cl-falsify
           path: cl-falsify
 
       - name: Install ${{ matrix.lisp }}
+        if: needs.changes.outputs.test != 'false'
         # A stalled download or package mirror fails the job here rather
         # than at the job time limit.
         timeout-minutes: 20
@@ -61,6 +92,7 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/.github/ci/install-${{ matrix.lisp }}.sh"
 
       - name: Install Quicklisp
+        if: needs.changes.outputs.test != 'false'
         timeout-minutes: 15
         run: |
           curl -sSfLO https://beta.quicklisp.org/quicklisp.lisp
@@ -71,13 +103,14 @@ jobs:
           mv cl-falsify ~/quicklisp/local-projects/
 
       - name: Run the tests
+        if: needs.changes.outputs.test != 'false'
         timeout-minutes: 20
         run: |
           run-lisp .github/ci/run-tests.lisp 2>&1 | tee test.log
           grep -qx 'HYPERLATTICES-TESTS-PASSED' test.log
 
       - name: Summarize
-        if: always()
+        if: always() && needs.changes.outputs.test != 'false'
         run: |
           {
             grep -m1 '^IMPLEMENTATION:' test.log 2>/dev/null || echo "IMPLEMENTATION: not reached"
@@ -89,6 +122,8 @@ jobs:
   # installs it.
   macos:
     name: sbcl on macOS
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -136,6 +171,8 @@ jobs:
   # with CR LF line ends, so the tests run on files with Windows line ends.
   windows:
     name: sbcl on Windows
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
