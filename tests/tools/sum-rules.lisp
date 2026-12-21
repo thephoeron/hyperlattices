@@ -3,12 +3,15 @@
 ;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 
-;;;; Brute-force check 2 of ROADMAP.md, milestone 1.3.0: on which lattices
-;;;; does Sorkin's second sum rule (I2 = 0) fail to entail his third
+;;;; Prints what check 2 of ROADMAP.md, milestone 1.3.0, finds: on which
+;;;; lattices does Sorkin's second sum rule (I2 = 0) fail to entail his third
 ;;;; (I3 = 0)?  From the repository root:
 ;;;;   sbcl --non-interactive --no-userinit --load tests/tools/sum-rules.lisp
 ;;;; prints a table by size, then every lattice on which the entailment
-;;;; fails, with its covering pairs, one failing triple and a witness.
+;;;; fails, with its covering pairs, one failing triple and a witness, then
+;;;; every lattice on which Sorkin's lemma does not apply but the entailment
+;;;; holds.  The search itself is SUM-RULE-SEARCH in
+;;;; tests/quantum-measure/models.lisp, which the test suite checks.
 ;;;;
 ;;;; Source: R. D. Sorkin, "Quantum Mechanics as Quantum Measure Theory",
 ;;;; Mod. Phys. Lett. A 9 (1994) 3119-3128, arXiv gr-qc/9401003v2, eq. (1)
@@ -48,232 +51,87 @@
 (ql:quickload "hyperlattices/test" :silent t)
 
 (defpackage #:hyperlattices/sum-rules
-  (:use #:common-lisp)
+  (:use #:common-lisp #:hyperlattices/quantum-measure-test)
   (:import-from #:hyperlattices/probabilistic-lattice-test
-                #:lattices-up-to-8 #:model-n #:model-leq #:model-lt #:model-join
-                #:model-meet #:model-zero #:model-unit #:model-modular-p
-                #:model-distributive-p #:null-space))
+                #:model-n #:model-unit))
 
 (in-package #:hyperlattices/sum-rules)
 
-;;; Disjoint pairs and triples
+(defun i3-breaks (m triple)
+  "A test of a measure vector: true when I3 of TRIPLE is not 0 on the model M."
+  (lambda (mu) (/= 0 (apply #'model-i3 m mu triple))))
 
-(defun disjoint-pairs (m)
-  "Every pair (x y), x < y as integers, of non-zero elements of the model M
-whose meet is the zero."
-  (let ((zero (model-zero m)) (n (model-n m)))
-    (loop for x below n
-          nconc (loop for y from (1+ x) below n
-                      when (and (/= x zero) (/= y zero) (= (model-meet m x y) zero))
-                        collect (list x y)))))
-
-(defun disjoint-triples (m)
-  "Every triple (a b c), a < b < c as integers, of non-zero elements of the
-model M whose pairwise meets are the zero."
-  (let ((pairs (disjoint-pairs m)))
-    (loop for (a b) in pairs
-          nconc (loop for c from (1+ b) below (model-n m)
-                      when (and (member (list a c) pairs :test #'equal)
-                                (member (list b c) pairs :test #'equal))
-                        collect (list a b c)))))
-
-(defun hypothesis-fails-p (m)
-  "True when some disjoint triple (a b c) of the model M, in some order, has
-(a v b) ^ c /= 0, so that Sorkin's lemma does not apply to it."
-  (let ((zero (model-zero m)))
-    (loop for (a b c) in (disjoint-triples m)
-          thereis (or (/= zero (model-meet m (model-join m a b) c))
-                      (/= zero (model-meet m (model-join m a c) b))
-                      (/= zero (model-meet m (model-join m b c) a))))))
-
-;;; Sorkin's interference terms on a lattice
-
-(defun i2 (m mu x y)
-  "Sorkin's I2(x, y) = mu(x v y) - mu(x) - mu(y), for the vector MU."
-  (- (svref mu (model-join m x y)) (svref mu x) (svref mu y)))
-
-(defun i3 (m mu a b c)
-  "Sorkin's I3(a, b, c) = mu(a v b v c) - mu(a v b) - mu(b v c) - mu(a v c)
-+ mu(a) + mu(b) + mu(c), for the vector MU."
-  (+ (svref mu (model-join m a (model-join m b c)))
-     (- (svref mu (model-join m a b)))
-     (- (svref mu (model-join m b c)))
-     (- (svref mu (model-join m a c)))
-     (svref mu a) (svref mu b) (svref mu c)))
-
-;;; (M): measures with I2 = 0 on every disjoint pair
-
-(defun unit-row (n k)
-  "A list of N zeros with a 1 at K."
-  (let ((row (make-list n :initial-element 0)))
-    (setf (nth k row) 1)
-    row))
-
-(defun additive-measures (m)
-  "A basis of the maps mu with mu(0) = 0 and I2 = 0 on every disjoint pair
-of the model M, as simple vectors indexed by element."
-  (let ((n (model-n m)))
-    (null-space (cons (unit-row n (model-zero m))
-                      (loop for (x y) in (disjoint-pairs m)
-                            collect (let ((row (make-list n :initial-element 0)))
-                                      (incf (nth (model-join m x y) row))
-                                      (decf (nth x row))
-                                      (decf (nth y row))
-                                      row)))
-                n)))
-
-;;; (D): real parts of decoherence functionals, as symmetric matrices
-
-(defun pair-index (n i j)
-  "The position of the unknown B(i, j) = B(j, i) among the N(N+1)/2
-unknowns of a symmetric N x N matrix."
-  (let ((lo (min i j)) (hi (max i j)))
-    (+ (- (* lo n) (/ (* lo (1- lo)) 2)) (- hi lo))))
-
-(defun additivity-row (m size x y z)
-  "The row of B(x v y, z) - B(x, z) - B(y, z) = 0 over the SIZE unknowns of
-a symmetric matrix on the model M."
-  (let ((n (model-n m))
-        (row (make-list size :initial-element 0)))
-    (incf (nth (pair-index n (model-join m x y) z) row))
-    (decf (nth (pair-index n x z) row))
-    (decf (nth (pair-index n y z) row))
-    row))
-
-(defun additive-forms (m)
-  "A basis of the symmetric B with B(x v y, z) = B(x, z) + B(y, z) whenever
-x ^ y = 0 in the model M, each as the vector of its diagonal B(x, x)."
-  (let* ((n (model-n m))
-         (size (/ (* n (1+ n)) 2))
-         (zero (model-zero m))
-         (rows (loop for x below n
-                     nconc (loop for y from x below n
-                                 when (= (model-meet m x y) zero)
-                                   nconc (loop for z below n
-                                               collect (additivity-row m size x y z))))))
-    (mapcar (lambda (form)
-              (let ((diagonal (make-array n)))
-                (dotimes (x n diagonal)
-                  (setf (svref diagonal x) (svref form (pair-index n x x))))))
-            (null-space rows size))))
-
-;;; The entailment and its witnesses
-
-(defun failing-triple (m basis)
-  "A disjoint triple of the model M on which I3 does not vanish for some
-vector in BASIS, as (TRIPLE VECTOR), or NIL when I3 vanishes on the whole
-span."
-  (dolist (triple (disjoint-triples m) nil)
-    (dolist (mu basis)
-      (unless (zerop (apply #'i3 m mu triple))
-        (return-from failing-triple (list triple mu))))))
-
-(defun subsets-up-to (items k)
-  "Every non-empty subset of ITEMS with at most K elements, as lists."
-  (if (or (null items) (zerop k))
-      '()
-      (let ((rest (subsets-up-to (rest items) k)))
-        (append (list (list (first items)))
-                (mapcar (lambda (s) (cons (first items) s))
-                        (remove-if (lambda (s) (>= (length s) k)) rest))
-                rest))))
-
-(defun combinations (k)
-  "Every list of K integers from -3 to 3."
-  (if (zerop k)
-      (list '())
-      (loop for rest in (combinations (1- k))
-            nconc (loop for c from -3 to 3 collect (cons c rest)))))
-
-(defun normalized-witness (m basis triple)
-  "A vector mu in the span of BASIS with mu >= 0, mu(1) = 1 and I3 of TRIPLE
-non-zero, or NIL.  The search tries every combination of at most three
-basis vectors with integer coefficients from -3 to 3."
-  (let ((n (model-n m)) (unit (model-unit m)))
-    (dolist (vectors (subsets-up-to basis 3) nil)
-      (dolist (coefficients (combinations (length vectors)))
-        (let ((mu (make-array n :initial-element 0)))
-          (loop for c in coefficients
-                for v in vectors
-                do (dotimes (x n) (incf (svref mu x) (* c (svref v x)))))
-          (when (and (plusp (svref mu unit)) (every (lambda (v) (>= v 0)) mu))
-            (let ((scale (svref mu unit)))
-              (dotimes (x n) (setf (svref mu x) (/ (svref mu x) scale)))
-              (unless (zerop (apply #'i3 m mu triple))
-                (return-from normalized-witness mu)))))))))
-
-;;; Report
-
-(defun covering-pairs (m)
-  "The covering pairs (x y), x covered by y, of the model M."
-  (let ((n (model-n m)))
-    (loop for x below n
-          nconc (loop for y below n
-                      when (and (model-lt m x y)
-                                (loop for z below n
-                                      never (and (model-lt m x z) (model-lt m z y))))
-                        collect (list x y)))))
-
-(defun describe-failure (m label basis found)
-  "Print the failing triple and witnesses that FOUND holds for the model M,
-searching the span of BASIS for a normalized witness."
-  (destructuring-bind ((a b c) mu) found
-    (let ((witness (normalized-witness m basis (list a b c))))
+(defun describe-failure (m label failure basis &optional (diagonal #'identity))
+  "Print the failing triple and basis vector of FAILURE, a list (TRIPLE MU),
+for the model M, and a normalized witness from the span of BASIS, whose
+measure is (DIAGONAL v)."
+  (destructuring-bind ((a b c) mu) failure
+    (let* ((witness (normalized-witness m basis (i3-breaks m (list a b c)) :diagonal diagonal))
+           (measure (and witness (funcall diagonal witness))))
       (format t "    (~A) triple ~A: basis vector mu = ~A, I3 = ~A~%"
-              label (list a b c) (coerce mu 'list) (i3 m mu a b c))
-      (if witness
+              label (list a b c) (coerce mu 'list) (model-i3 m mu a b c))
+      (if measure
           (format t "        witness with mu >= 0, mu(1) = 1: mu = ~A~%~8@Tits I2 on disjoint pairs: ~A; I3~A = ~A~%"
-                  (coerce witness 'list)
+                  (coerce measure 'list)
                   (remove-duplicates (loop for (x y) in (disjoint-pairs m)
-                                           collect (i2 m witness x y)))
-                  (list a b c) (i3 m witness a b c))
+                                           collect (model-i2 m measure x y)))
+                  (list a b c) (model-i3 m measure a b c))
           (format t "        no witness with mu >= 0, mu(1) = 1 among the searched combinations~%")))))
 
+(defun print-table (results)
+  "Print the counts of RESULTS by size as a Markdown table."
+  (format t "| Size | Lattices | Distributive | Modular | With a disjoint triple | Lemma's hypothesis fails | (M) I2 = 0 does not give I3 = 0 | (D) bi-additive D does not give I3 = 0 | Failures on distributive |~%")
+  (format t "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |~%")
+  (loop for n from 1 to 8
+        for row = (remove n results :key (lambda (r) (model-n (result-model r))) :test #'/=)
+        do (format t "|~{ ~A |~}~%"
+                   (list n (length row)
+                         (count-if #'result-distributive row)
+                         (count-if #'result-modular row)
+                         (count-if #'result-triples row)
+                         (count-if #'result-hypothesis-fails row)
+                         (count-if #'result-measure-failure row)
+                         (count-if #'result-form-failure row)
+                         (count-if (lambda (r) (and (result-distributive r)
+                                                    (or (result-measure-failure r)
+                                                        (result-form-failure r))))
+                                   row)))))
+
+(defun print-failures (results)
+  "Print every result of RESULTS on which an entailment fails."
+  (format t "~%Every lattice on which an entailment fails (elements 0..n-1, 0 the zero):~%")
+  (dolist (r results)
+    (let ((m (result-model r)))
+      (when (or (result-measure-failure r) (result-form-failure r))
+        (format t "~%  ~A elements, ~:[not distributive~;distributive~], ~:[not modular~;modular~]; covering pairs ~A~%"
+                (model-n m) (result-distributive r) (result-modular r) (covering-pairs m))
+        (when (result-measure-failure r)
+          (describe-failure m "M" (result-measure-failure r) (result-measures r)))
+        (when (result-form-failure r)
+          (describe-failure m "D" (result-form-failure r) (result-forms r)
+                            (lambda (f) (form-diagonal m f))))))))
+
+(defun print-holds (results)
+  "Print every result of RESULTS on which the lemma's hypothesis fails but
+both entailments hold."
+  (format t "~%Every lattice on which the lemma's hypothesis fails but both entailments hold:~%")
+  (dolist (r results)
+    (let ((m (result-model r)))
+      (when (and (result-hypothesis-fails r)
+                 (not (or (result-measure-failure r) (result-form-failure r))))
+        (format t "~%  ~A elements, ~:[not distributive~;distributive~], ~:[not modular~;modular~]; covering pairs ~A~%    additive measures (M), a basis: ~A; ~:[none~;some~] with mu(1) = 1~%"
+                (model-n m) (result-distributive r) (result-modular r) (covering-pairs m)
+                (mapcar (lambda (v) (coerce v 'list)) (result-measures r))
+                (some (lambda (v) (/= 0 (svref v (model-unit m)))) (result-measures r)))))))
+
 (defun run ()
-  "Check the entailment on every lattice up to 8 elements and print the
-results."
-  (let ((rows (make-hash-table)) (failures '()) (holds '()))
-    (dolist (entry (lattices-up-to-8))
-      (let* ((m (car entry))
-             (n (model-n m))
-             (distributive (model-distributive-p m))
-             (modular (model-modular-p m))
-             (triples (disjoint-triples m))
-             (hypothesis-fails (hypothesis-fails-p m))
-             (fail-m (failing-triple m (additive-measures m)))
-             (fail-d (failing-triple m (additive-forms m)))
-             (row (or (gethash n rows) (setf (gethash n rows) (make-list 8 :initial-element 0)))))
-        (incf (first row))
-        (when distributive (incf (second row)))
-        (when modular (incf (third row)))
-        (when triples (incf (fourth row)))
-        (when hypothesis-fails (incf (fifth row)))
-        (when fail-m (incf (sixth row)))
-        (when fail-d (incf (seventh row)))
-        (when (and (or fail-m fail-d) distributive) (incf (eighth row)))
-        (cond ((or fail-m fail-d)
-               (push (list m distributive modular fail-m fail-d) failures))
-              (hypothesis-fails
-               (push m holds)))))
+  "Run the search over every lattice up to 8 elements and print the results."
+  (let ((results (sum-rule-search)))
     (format t "~&Sorkin's sum rules on every lattice up to 8 elements (~A ~A)~%~%"
             (lisp-implementation-type) (lisp-implementation-version))
-    (format t "| Size | Lattices | Distributive | Modular | With a disjoint triple | Lemma's hypothesis fails | (M) I2 = 0 does not give I3 = 0 | (D) bi-additive D does not give I3 = 0 | Failures on distributive |~%")
-    (format t "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |~%")
-    (loop for n from 1 to 8
-          do (format t "|~{ ~A |~}~%" (cons n (gethash n rows))))
-    (format t "~%Every lattice on which an entailment fails (elements 0..n-1, 0 the zero):~%")
-    (dolist (failure (nreverse failures))
-      (destructuring-bind (m distributive modular fail-m fail-d) failure
-        (format t "~%  ~A elements, ~:[not distributive~;distributive~], ~:[not modular~;modular~]; covering pairs ~A~%"
-                (model-n m) distributive modular (covering-pairs m))
-        (when fail-m (describe-failure m "M" (additive-measures m) fail-m))
-        (when fail-d (describe-failure m "D" (additive-forms m) fail-d))))
-    (format t "~%Every lattice on which the lemma's hypothesis fails but both entailments hold:~%")
-    (dolist (m (nreverse holds))
-      (format t "~%  ~A elements, ~:[not distributive~;distributive~], ~:[not modular~;modular~]; covering pairs ~A~%    additive measures (M), a basis: ~A; ~:[none~;some~] with mu(1) = 1~%"
-              (model-n m) (model-distributive-p m) (model-modular-p m) (covering-pairs m)
-              (mapcar (lambda (v) (coerce v 'list)) (additive-measures m))
-              (some (lambda (v) (/= 0 (svref v (model-unit m)))) (additive-measures m))))))
+    (print-table results)
+    (print-failures results)
+    (print-holds results)))
 
 (run)
 (uiop:quit 0)

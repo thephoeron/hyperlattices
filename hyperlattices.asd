@@ -71,6 +71,13 @@ the published literature."
                              (:file "models")
                              (:file "known-answers")
                              (:file "checks")
+                             (:file "hardening")))
+               (:module "quantum-measure"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")
                              (:file "hardening"))))
   :perform (test-op (op c)
              (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))
