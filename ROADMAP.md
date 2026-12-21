@@ -288,11 +288,8 @@ this section: checks 1, 3 and 4 hold and check 2 informed the
 postulate, so the milestone does not fall back.
 
 Complex-valued probability is contested, and the accounts below are not
-equivalent. The maintainer's choice is to try Sorkin's quantum measure theory
-first, and to keep the other two as fallbacks known to work in practice: the
-original Blackfire used Youssef's complex probabilities for their frequency
-readings, and later moved to what the maintainer recalls as Kirkwood–Dirac
-quasiprobabilities, which suit sampling better.
+equivalent. This milestone tries Sorkin's quantum measure theory first, and
+keeps the other two as fallbacks.
 
 **Adopted: quantum measure theory.** R. D. Sorkin, "Quantum Mechanics as
 Quantum Measure Theory", *Mod. Phys. Lett. A* 9 (1994), DOI
@@ -755,57 +752,22 @@ Which of these, if either, is right is what this milestone settles.
 - **A major release.** A change to the hierarchy changes which structures
   are of which type, so under SemVer it is a major release.
 
-## Background: quantum metamachines in the original Blackfire
+## Background: ε-machines and unifilarity
 
-These types are meant for [open-blackfire](https://github.com/thephoeron/open-blackfire),
-the maintainer's vendor-agnostic quantum computing framework. In the original
-Blackfire architecture, the first virtual quantum machine was a *quantum
-metamachine*, the maintainer's term for a composable, higher-order system
-object. It was needed to generalize Blackfire over several quantum
-architectures and modalities.
-
-The maintainer generalized quantum metamachines from ε-machines along a chain
-similar to this roadmap's, taking the same steps (probabilistic, then hyper,
-then quantum), though not necessarily by a process isomorphic to the one
-here. ε-machines are
-the minimal predictive models of stochastic processes in computational
-mechanics (J. P. Crutchfield and K. Young, "Inferring Statistical Complexity",
-*Phys. Rev. Lett.* 63, 105 (1989)). No published use of the term "quantum
-metamachine" was found. The nearest published work is the quantum ε-machine of
-M. Gu, K. Wiesner, E. Rieper and V. Vedral, "Quantum mechanics can reduce the
-complexity of classical models", *Nat. Commun.* 3, 762 (2012), DOI
+ε-machines are the minimal predictive models of stochastic processes in
+computational mechanics (J. P. Crutchfield and K. Young, "Inferring
+Statistical Complexity", *Phys. Rev. Lett.* 63, 105 (1989)). Quantum versions
+are published: the quantum ε-machine of M. Gu, K. Wiesner, E. Rieper and V.
+Vedral, "Quantum mechanics can reduce the complexity of classical models",
+*Nat. Commun.* 3, 762 (2012), DOI
 [10.1038/ncomms1761](https://doi.org/10.1038/ncomms1761),
-[arXiv 1102.1994](https://arxiv.org/abs/1102.1994). It uses quantum memory to
-model *classical* processes more compactly, which is not the same goal as a
-machine for quantum systems.
+[arXiv 1102.1994](https://arxiv.org/abs/1102.1994), uses quantum memory to
+model *classical* processes more compactly.
 
-**Candidate resolution of the unifilarity question.** The hyper step gives an
-ε-machine set-valued transitions, which breaks unifilarity. The maintainer
-recalls resolving this with hidden Markov models, in a solution tied to the
-research of Peter Wittek, and recalls that the link is Wittek's book
-*Quantum Machine Learning: What Quantum Computing Means to Data Mining*
-(Academic Press, 2014), which identified such results as independent. This
-is not yet confirmed: the book's published table of contents names no Markov
-models, so the passage still has to be found. His published papers closest
-to the topic use Markov chain Monte Carlo sampling: P. Wittek and C.
-Gogolin, "Quantum Enhanced Inference in Markov Logic Networks", *Sci. Rep.*
-7, 45672 (2017), [arXiv 1611.08104](https://arxiv.org/abs/1611.08104); and A.
-Kehoe, P. Wittek, Y. Xue and A. Pozas-Kerstjens, "Defence against
-adversarial attacks using classical and quantum-enhanced Boltzmann
-machines", *Mach. Learn.: Sci. Technol.* 2, 045006 (2021), DOI
-[10.1088/2632-2153/abf834](https://doi.org/10.1088/2632-2153/abf834),
-[arXiv 2012.11619](https://arxiv.org/abs/2012.11619), which sets Gibbs
-chains beside samples from a D-Wave 2000Q annealer. Neither is known to
-treat unifilarity. The nearest link to hidden Markov models is a co-author:
-A. Monràs, G. Sentís and P. Wittek, "Inductive supervised quantum learning",
-*Phys. Rev. Lett.* 118, 190503 (2017),
-[arXiv 1605.07541](https://arxiv.org/abs/1605.07541). By the arXiv record,
-A. Monràs appears to be the A. Monras of the hidden quantum Markov models
-cited below, though this is not confirmed. The maintainer believes that
-Wittek was probably referring to work he knew through this collaboration with
-Monràs, the first author of that paper. This is the maintainer's
-recollection and an inference; no published source confirms it. The solution
-itself was not published. The published pieces it may rest on:
+An ε-machine is *unifilar*: its state and the next symbol determine its next
+state. A transition with a set of next states, as a hyperoperation gives,
+breaks that. Two published constructions update deterministically where the
+hidden Markov model (HMM) under them need not:
 
 - An HMM need not be unifilar, but its *mixed-state presentation* is: its
   states are the distributions over the HMM's states induced by observed
@@ -815,10 +777,9 @@ itself was not published. The published pieces it may rest on:
   *Chaos* (2018), DOI
   [10.1063/1.4985199](https://doi.org/10.1063/1.4985199),
   [arXiv 1705.08042](https://arxiv.org/abs/1705.08042), Section IV. The price
-  is size: the mixed-state presentation of a finite HMM can be infinite. In
-  practice the maintainer found this a non-issue in Lisp, because the REPL
-  can always break out of an infinite cycle. The library's finite tables
-  still need an explicit size bound, which check 2 below measures.
+  is size: the mixed-state presentation of a finite HMM can be infinite. The
+  library's finite tables need an explicit size bound, which check 2 below
+  measures.
 - *Hidden quantum Markov models* generalize HMMs with quantum operations.
   A. Monras, A. Beige and K. Wiesner, "Hidden Quantum Markov Models and
   non-adaptive read-out of many-body states", *Applied Mathematical and
@@ -861,7 +822,3 @@ Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
   give it up, and 1.5.0 for the reading of a join that is a set).
 - How group-theoretic constraints on a quantum hyperlattice trade expressive
   power against structure.
-- How these types would serve quantum metamachines in open-blackfire, and whether
-  the mixed-state presentation of a hidden Markov model is the right way to
-  restore unifilarity after the hyper step (see the candidate resolution
-  above), given that it can be infinite.

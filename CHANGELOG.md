@@ -281,10 +281,8 @@ internal helpers, which now name them through a package of their own.
 
 - [ROADMAP.md](ROADMAP.md): planned probabilistic lattices, probabilistic
   hyperlattices, complex-valued probabilities, quantum lattices and quantum
-  hyperlattices, each with its postulates and brute-force checks, and
-  background on the quantum metamachines of the original Blackfire
-  architecture. The README's "Not included" section links to it. No code
-  changes.
+  hyperlattices, each with its postulates and brute-force checks. The
+  README's "Not included" section links to it. No code changes.
 
 ## [1.0.0] - 2026-12-16
 
