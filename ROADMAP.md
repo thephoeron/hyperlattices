@@ -278,6 +278,9 @@ of x ∨ y it speaks of. Three readings, of which the first is suggested:
 
 ## 1.3.0: Complex-valued probabilities (postulate: Sorkin's quantum measures)
 
+**Status.** In progress for 1.3.0, in a draft pull request. No code for
+it exists yet.
+
 Complex-valued probability is contested, and the accounts below are not
 equivalent. The maintainer's choice is to try Sorkin's quantum measure theory
 first, and to keep the other two as fallbacks known to work in practice: the
