@@ -62,7 +62,13 @@ line ends.
   helpers for the tests of quantum measures.
 - CI: the three SBCL jobs (Linux, macOS, Windows) decide whether a run
   passes, where only SBCL on Linux did; the other six Lisps still show
-  their own results. PowerShell files now start a run too.
+  their own results. The workflow starts on pushes to main and on
+  tags, and once for each commit on a pull request. The tests run only
+  when Lisp source or the CI itself has changed since the last commit on
+  the branch whose run passed with all three SBCL jobs' tests run;
+  otherwise the tests are skipped and every check finishes as passed. A
+  newer commit on a pull request cancels the run still going for an older
+  one.
 - docs/testing.md describes the CI jobs and how to run the tests with
   LispWorks on Windows.
 

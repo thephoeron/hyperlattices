@@ -388,10 +388,15 @@ third, on every lattice up to 8 elements).
 
 ## Platform Support
 
-CI runs the test suite on GitHub Actions for every push and pull request that
-changes Lisp code, a system definition, a PowerShell script or the CI itself,
-on seven Lisps on Ubuntu 24.04 (x86-64), each installed from its most recent
-binary release, and with SBCL on macOS and on Windows:
+CI runs the test suite on GitHub Actions on seven Lisps on Ubuntu 24.04
+(x86-64), each installed from its most recent binary release, and with SBCL
+on macOS and on Windows. Every push to main, every tag and every pull request
+starts the workflow, but the tests run only when Lisp source (`*.lisp`,
+`*.asd`) or the CI itself (`.github/workflows/`, `.github/ci/`, `*.ps1`) has
+changed since the last commit on the branch whose run passed with all three
+SBCL jobs' tests run; otherwise the tests are skipped and every check
+finishes as passed. A newer commit on a pull request cancels the run still
+going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|

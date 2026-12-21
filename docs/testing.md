@@ -58,11 +58,20 @@ doesn't run them.
 
 ## Continuous integration
 
-GitHub Actions runs the tests for every push and pull request that
-changes Lisp code, a system definition, a PowerShell script or the CI
-itself. On Ubuntu 24.04 it runs them on seven Lisps: SBCL, Clozure CL,
-ECL, ABCL, Clasp, CLISP and CMUCL, each installed from its most recent
-binary release. It also runs them with SBCL on macOS, from Homebrew, and
+GitHub Actions starts the workflow for every push to main, every tag,
+every commit on a pull request and every run started by hand. Its first
+job, `changes` (`.github/ci/changes.sh`), decides whether the tests run:
+they run when Lisp source (`*.lisp`, `*.asd`) or the CI itself
+(`.github/workflows/`, `.github/ci/`, `*.ps1`) has changed since the
+last commit on the branch whose run passed with all three SBCL jobs'
+tests run, and when there is no such commit or it can't tell. Otherwise
+the macOS and Windows jobs are skipped and each Linux job skips its
+steps, and every check finishes as passed. A newer commit on a pull
+request cancels the run still going for an older one.
+
+When the tests run, they run on Ubuntu 24.04 on seven Lisps: SBCL,
+Clozure CL, ECL, ABCL, Clasp, CLISP and CMUCL, each installed from its
+most recent binary release. It also runs them with SBCL on macOS, from Homebrew, and
 with SBCL 2.6.11 on Windows, from sbcl.org's installer. The three SBCL
 jobs decide whether a run passes; each of the other six shows its own
 pass or fail. The README lists the versions and the latest results.
