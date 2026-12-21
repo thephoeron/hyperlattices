@@ -464,6 +464,11 @@ falls back to Kirkwood–Dirac, then to Youssef.
 
 ## 1.4.0: Quantum lattices (postulate built on published results)
 
+**Status.** In planning. An exact check on MO₂, made before any code, found
+that the axioms of 1.3.0, stated over elements that meet in 0, admit no state
+there, so the postulate below will change once the maintainer has approved a
+plan.
+
 **Definitions.** An *orthocomplemented lattice* adds an order-reversing
 involution x ↦ x⊥ with x ∧ x⊥ = 0 and x ∨ x⊥ = 1. It is *orthomodular* when
 x ≤ y implies y = x ∨ (x⊥ ∧ y) (Husimi; Kalmbach, *Orthomodular Lattices*,
