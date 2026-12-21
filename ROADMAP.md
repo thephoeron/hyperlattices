@@ -667,6 +667,9 @@ stays. All arithmetic is exact, on SBCL 2.6.11.
 
 ## 1.5.0: Quantum hyperlattices (postulate)
 
+**Status.** In planning. No library code is written for this milestone until
+the maintainer has approved a plan.
+
 **Postulate.** An *orthocomplemented hyperlattice* is a bounded hyperlattice
 with an order-reversing involution ⊥ (in the meet order) such that
 x ∧ x⊥ = 0 and 1 ∈ x ∨ x⊥. It is *orthomodular* when x ≤ y implies
