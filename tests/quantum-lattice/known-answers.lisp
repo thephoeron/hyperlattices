@@ -124,6 +124,16 @@
         (representing-density-matrix (born-lattice mo2 *z-and-x* density) *z-and-x*)
       (expect-equal :unique status)
       (expect (matrix= matrix density)))
+    ;; D for axes at right angles, asked with the projectors of closer axes:
+    ;; the values between the blocks fit no Hermitian matrix.
+    (expect-values '(nil :none)
+                   (representing-density-matrix (born-lattice mo2 *z-and-x* density)
+                                                (axis-projectors '(0 0 1) '(4/5 0 3/5))))
+    ;; The projectors may be given by a function.
+    (expect-equal :unique
+                  (nth-value 1 (representing-density-matrix
+                                (born-lattice mo2 *z-and-x* density)
+                                (lambda (atom) (cdr (assoc atom *z-and-x*))))))
     ;; Sure of e1 and of f1: no density matrix does that either, but this
     ;; method can't show it.
     (let ((sure (estimate-state three '(((e1 . 1) (e2 . 0) (e3 . 0)) ((f1 . 1) (f2 . 0) (f3 . 0))))))

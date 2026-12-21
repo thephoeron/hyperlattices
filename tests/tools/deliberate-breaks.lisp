@@ -7,6 +7,7 @@
 ;;;; the tests aimed at it, then reload the real source.  From the repository
 ;;;; root:
 ;;;;   sbcl --non-interactive --no-userinit --load tests/tools/deliberate-breaks.lisp
+;;;; To run it in parts at the same time, set BREAKS_PART to 1/4, 2/4 and so on.
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (push (uiop:getcwd) asdf:*central-registry*)
@@ -424,7 +425,141 @@ system, which puts back each method and function a break redefined."
      (defmethod decoherence ((structure hyperlattices/quantum-measure:decoherence-hyperlattice) x y)
        (%ref (hyperlattices/quantum-measure::decoherence-matrix structure) (cardinality structure)
              (element-index structure y) (element-index structure x)))
-     (weakly-but-not-strongly-positive check-4-phases-that-probabilities-miss))))
+     (weakly-but-not-strongly-positive check-4-phases-that-probabilities-miss))
+    ;; Ortholattices and quantum lattices (roadmap 1.4.0)
+    ("the orthocomplement need not be an involution"
+     (setf (gethash :orthocomplement-involution *axioms*) (cons "broken" (constantly nil)))
+     (axioms-of-an-orthocomplement check-5-de-morgan-maps-that-are-no-involutions))
+    ("the orthocomplement need not reverse the order"
+     (setf (gethash :orthocomplement-order-reversing *axioms*) (cons "broken" (constantly nil)))
+     (axioms-of-an-orthocomplement))
+    ("the orthocomplement need not be a complement"
+     (setf (gethash :orthocomplement-complement *axioms*) (cons "broken" (constantly nil)))
+     (axioms-of-an-orthocomplement))
+    ("the orthomodular law is checked with meet and join exchanged"
+     (defun hyperlattices/ortholattice::%orthomodular-witness (s)
+       (%pair-witness s (lambda (i j)
+                          (or (not (%leq s i j))
+                              (= j (%join s i (%join s (%perp s i) j)))))))
+     (mo2 the-hexagon check-4-narens-conditions-agree))
+    ("orthogonal means a meet of 0"
+     (defmethod orthogonal-p ((structure hyperlattices/ortholattice:ortholattice) x y)
+       (equal (bottom structure) (meet structure x y)))
+     (mo2 check-4-narens-conditions-agree))
+    ("commutation is made symmetric"
+     (defun hyperlattices/ortholattice::%commutes (s i j)
+       (flet ((one-way (i j) (= i (%join s (%meet s i j) (%meet s i (%perp s j))))))
+         (or (one-way i j) (one-way j i))))
+     (the-hexagon check-4-narens-conditions-agree))
+    ("blocks that are not maximal are listed too"
+     (defun %maximal-orthogonal-sets (structure)
+       (let ((atoms (%atoms structure)))
+         (append (pairs-of-atoms structure atoms)
+                 (mapcar #'list atoms))))
+     (two-blocks-that-share-an-atom blocks-are-the-maximal-boolean-subalgebras))
+    ("the search for orthocomplements ignores the order"
+     (defmethod orthocomplementations ((lattice lattice))
+       (list (loop for x in (elements lattice)
+                   collect (cons x (first (complements lattice x))))))
+     (mo2 the-hexagon check-5-de-morgan-maps-that-are-no-involutions))
+    ("pasted blocks are not checked for shared atoms"
+     (defun hyperlattices/ortholattice::%check-blocks (blocks) (declare (ignore blocks)) nil)
+     (refusals-of-pastings))
+    ("a product of ortholattices keeps the first factor's orthocomplement only"
+     (defmethod direct-product :around ((first hyperlattices/ortholattice:ortholattice)
+                                        (second hyperlattices/ortholattice:ortholattice) &key (check t))
+       (declare (ignore check))
+       (hyperlattices/finite-hyperstructure::%direct-product 'lattice first second nil))
+     (products-of-ortholattices))
+    ("a state need not add over orthogonal elements"
+     (setf (gethash :state-additive *axioms*) (cons "broken" (constantly nil)))
+     (axioms-of-a-state check-1-states-of-boolean-lattices))
+    ("a state may be negative"
+     (setf (gethash :state-non-negative *axioms*) (cons "broken" (constantly nil)))
+     (axioms-of-a-state))
+    ("a state need not be normalized"
+     (setf (gethash :state-normalized *axioms*) (cons "broken" (constantly nil)))
+     (axioms-of-a-state))
+    ("the linear program stops before it is optimal"
+     (defun hyperlattices/quantum-lattice::%minimize (tableau costs basis columns)
+       (declare (ignore tableau costs basis columns))
+       nil)
+     (check-3-existence-of-states a-pooled-estimate the-nearest-state-to-two-contexts))
+    ("the certificate loses its signs"
+     (defun hyperlattices/quantum-lattice::%integral (vector)
+       (let ((scale (reduce #'lcm vector :key #'denominator)))
+         (map 'list (lambda (v) (abs (* scale v))) vector)))
+     (check-3-existence-of-states))
+    ("counts are pooled instead of compared within a context"
+     (defmethod estimate-state :around ((lattice hyperlattices/ortholattice:orthomodular-lattice) contexts)
+       (declare (ignore contexts))
+       (values (nth-value 0 (call-next-method)) 0))
+     (a-pooled-estimate the-nearest-state-to-two-contexts))
+    ("D may differ from 0 on orthogonal elements"
+     (setf (gethash :decoherence-orthogonal-zero *axioms*) (cons "broken" (constantly nil))
+           (gethash :state-additive *axioms*) (cons "broken" (constantly nil)))
+     (the-postulate-of-1-3-0-on-mo2 axioms-of-a-state))
+    ("D need not add over orthogonal elements"
+     (setf (gethash :decoherence-orthogonal-additive *axioms*) (cons "broken" (constantly nil)))
+     (axioms-of-a-decoherence-functional))
+    ("strong positivity of D is never checked"
+     (setf (gethash :decoherence-strongly-positive *axioms*) (cons "broken" (constantly nil)))
+     (axioms-of-a-decoherence-functional))
+    ("the conditional form takes D(given, x)"
+     (defmethod conditional-quasiprobability
+         ((structure hyperlattices/quantum-lattice:decoherence-quantum-lattice) x given)
+       (/ (decoherence structure given x) (probability structure given)))
+     (born-values-of-a-qubit check-8-the-conditional-form))
+    ("the conditional form uses the meet for \"and\""
+     (defmethod conditional-quasiprobability
+         ((structure hyperlattices/quantum-lattice:decoherence-quantum-lattice) x given)
+       (/ (probability structure (meet structure x given)) (probability structure given)))
+     (conditional-values-outside-0-and-1 check-8-the-conditional-form))
+    ("the Born functional forgets the phase"
+     (defmethod decoherence ((structure hyperlattices/quantum-lattice:decoherence-quantum-lattice) x y)
+       (realpart (%ref (decoherence-matrix structure) (cardinality structure)
+                       (element-index structure x) (element-index structure y))))
+     (born-values-of-a-qubit check-6-decoherence-functionals-from-matrices
+      check-7-two-states-that-only-d-tells-apart))
+    ("projectors are not checked against the order"
+     (defun hyperlattices/quantum-lattice::%check-projector (atom matrix size)
+       (declare (ignore atom matrix size))
+       nil)
+     (refusals-of-projectors))
+    ("any Hermitian matrix of trace 1 represents a state"
+     (defun hyperlattices/quantum-lattice::%positive-semidefinite-p (a) (declare (ignore a)) t)
+     (answers-of-representing-density-matrix check-2-states-of-mo2-and-density-matrices
+      refusals-of-projectors))
+    ("the shortest matrix always settles the question"
+     (defun hyperlattices/quantum-lattice::%density-matrix (operators values size)
+       (multiple-value-bind (matrix only)
+           (hyperlattices/quantum-lattice::%shortest-solution operators values size)
+         (cond ((null matrix) (values nil :none))
+               ((hyperlattices/quantum-lattice::%positive-semidefinite-p matrix)
+                (values matrix (if only :unique :found)))
+               (t (values nil :none)))))
+     (answers-of-representing-density-matrix))
+    ("a mixture takes the weights the other way round"
+     (defun hyperlattices/quantum-lattice::%mixture (first second weight)
+       (map 'simple-vector (lambda (a b) (+ (* (- 1 weight) a) (* weight b))) first second))
+     (mixtures states-are-convex))))
+
+(defparameter *part*
+  (let ((part (uiop:getenv "BREAKS_PART")))
+    (if part
+        (mapcar #'parse-integer (uiop:split-string part :separator "/"))
+        '(1 1)))
+  "A list (K N): try only every Nth break, starting at the Kth.")
+
+(setf *breaks* (loop for b in *breaks*
+                     for i from 0
+                     when (= (mod i (second *part*)) (1- (first *part*))) collect b))
+
+(defun pairs-of-atoms (structure atoms)
+  "The orthogonal pairs of ATOMS, indices into STRUCTURE."
+  (loop for (a . others) on atoms
+        nconc (loop for b in others
+                    when (%orthogonal structure a b) collect (list a b))))
 
 (defun bitset-elements-of (vector set)
   "The elements of VECTOR at the member indices of the bitset SET."
@@ -432,10 +567,13 @@ system, which puts back each method and function a break redefined."
 
 (defun test-symbol (name)
   "The test NAME names, in the suite of the library, of probabilistic lattices, of
-probabilistic hyperlattices or of quantum measures."
+probabilistic hyperlattices, of quantum measures, of ortholattices or of
+quantum lattices."
   (loop for package in '(:hyperlattices-test :hyperlattices/probabilistic-lattice-test
                          :hyperlattices/probabilistic-hyperlattice-test
-                         :hyperlattices/quantum-measure-test)
+                         :hyperlattices/quantum-measure-test
+                         :hyperlattices/ortholattice-test
+                         :hyperlattices/quantum-lattice-test)
         for symbol = (find-symbol (symbol-name name) package)
         when (and symbol (eq (symbol-package symbol) (find-package package))) return symbol
         finally (error "No test is named ~A." name)))

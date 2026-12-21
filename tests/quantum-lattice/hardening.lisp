@@ -27,7 +27,11 @@
                   (horizontal-lattice 2)
                   '((:bottom . :top) (1 . 2) (2 . 1) (-1 . -2) (-2 . -1) (:top . :bottom)))))
       (expect (refused-with-p "not states of one lattice"
-                              (lambda () (mix-states s (find-state other) 1/2)))))))
+                              (lambda () (mix-states s (find-state other) 1/2))))
+      ;; As many elements, with other names.
+      (expect (refused-with-p "not states of one lattice"
+                              (lambda ()
+                                (mix-states s (find-state (pasted-lattice '((a b) (c d)))) 1/2)))))))
 
 (deftest refusals-of-contexts (:suite hardening :claim "ESTIMATE-STATE names what is wrong with a context, and refuses a lattice with no state")
   (let ((mo2 (horizontal-lattice 2)))
@@ -37,6 +41,7 @@
       (refused "non-empty list")
       (refused "must be an alist" 1)
       (refused "must be an alist" '())
+      (refused "must be an alist" '((1 . 1) . 2))
       (refused "must be an alist" '((1 . 1/2) (-1 . 1/2)))
       (refused "must be an alist" '((1 . -1) (-1 . 1)))
       (refused "can't be an outcome" '((:bottom . 1) (:top . 1)))
@@ -73,6 +78,10 @@
                              (matrix '((1/2 1/2) (0 1/2))) (matrix '((3/2 0) (0 -1/2)))))
         (refused "not a density matrix" *z-and-x* density))
       (expect-signals type-error (born-lattice mo2 42 mixed))
+      (expect (refused-with-p "has no atoms"
+                              (lambda ()
+                                (born-lattice (make-orthomodular-lattice (boolean-lattice 0) '((0 . 0)))
+                                              '() mixed))))
       (expect-signals type-error (representing-density-matrix mo2 *z-and-x*))
       (expect (refused-with-p "No projector is given"
                               (lambda () (representing-density-matrix (find-state mo2) '())))))))
@@ -93,3 +102,30 @@
                       mo2 (lambda (x y) (if (eql x y) -1 0)) :check nil)))
       (expect (not (strongly-positive-p unchecked))
               "an unchecked functional answers for itself"))))
+
+;;; The linear programs behind FIND-STATE and ESTIMATE-STATE, asked directly
+;;; for cases that no lattice gives them.
+
+(deftest linear-programs (:suite hardening :claim "The exact linear program solves rows with a negative right-hand side and repeated rows, certifies rows that have no solution x >= 0, and signals an error when nothing bounds the objective")
+  (flet ((solve (rows objective)
+           (multiple-value-list
+            (hyperlattices/quantum-lattice::%linear-program
+             (mapcar (lambda (row) (coerce row 'simple-vector)) rows)
+             (length objective) (coerce objective 'simple-vector)))))
+    ;; Least x + 2y with -x - y = -3: x = 3.
+    (expect (equalp '(#(3 0) 3) (subseq (solve '((-1 -1 -3)) '(1 2)) 0 2)))
+    ;; The same row twice, and one that is their sum.
+    (expect (equalp '(#(0 3) 3) (subseq (solve '((1 1 3) (1 1 3) (2 2 6)) '(2 1)) 0 2)))
+    ;; 0 = 0 tells nothing.
+    (expect (equalp '(#(1) 1) (subseq (solve '((0 0) (1 1)) '(1)) 0 2)))
+    ;; x + y = 1 and x + y + z = 0 with x, y, z >= 0.
+    (let* ((rows '((1 1 0 1) (1 1 1 0)))
+           (answer (solve rows '(0 0 0)))
+           (combined (loop for k below 4
+                           collect (loop for row in rows
+                                         for y across (third answer)
+                                         sum (* y (nth k row))))))
+      (expect-equal '(nil nil) (subseq answer 0 2))
+      (expect (and (every #'minusp (last combined)) (notany #'minusp (butlast combined)))
+              "the certificate combines the rows into one with no solution"))
+    (expect-signals error (solve '((1 -1 0)) '(-1 0)))))
