@@ -351,6 +351,15 @@ Sorkin, "The Random Walk in Generalized Quantum Theory", *Phys. Rev. D* 71,
 Whether the arXiv versions of these papers match their published versions
 has not been determined.
 
+*Limit, found while planning 1.4.0.* "Pairwise meets 0" is this roadmap's
+reading of Sorkin's disjoint sets of histories. On a Boolean lattice it is
+the published condition. On a lattice that is not distributive it is not:
+there the literature on decoherence functionals calls x and y disjoint when
+x ≤ y⊥ (see 1.4.0), which needs an orthocomplement. The types of 1.3.0 stay
+as they are, and are meant for Boolean lattices, sets of histories among
+them; on other lattices their axioms are consistent but do not describe
+quantum systems.
+
 Check 2 below found that additivity in each argument does not give I₃ = 0
 on a non-distributive lattice, so I₃ = 0 for μ(x) = D(x, x) is an axiom of
 the decoherence functional too, not a consequence. On a hyperlattice the join
@@ -464,10 +473,9 @@ falls back to Kirkwood–Dirac, then to Youssef.
 
 ## 1.4.0: Quantum lattices (postulate built on published results)
 
-**Status.** In planning. An exact check on MO₂, made before any code, found
-that the axioms of 1.3.0, stated over elements that meet in 0, admit no state
-there, so the postulate below will change once the maintainer has approved a
-plan.
+**Status.** In progress. The maintainer approved the postulate below on
+2026-12-21, after exact checks on MO₂ showed that the decoherence functional
+of 1.3.0 cannot be used here.
 
 **Definitions.** An *orthocomplemented lattice* adds an order-reversing
 involution x ↦ x⊥ with x ∧ x⊥ = 0 and x ∨ x⊥ = 1. It is *orthomodular* when
@@ -520,7 +528,57 @@ M₃. So the equivalence needs the involution, and this library requires it as
 an explicit axiom, as Kalmbach does.
 
 **Postulate.** A *quantum lattice* is a finite orthomodular lattice with a
-state, and optionally with a decoherence functional from 1.3.0.
+state s: s ≥ 0, s(1) = 1, and s(x ∨ y) = s(x) + s(y) whenever x ⊥ y, that is,
+x ≤ y⊥. Optionally it carries a *decoherence functional* D: L × L → ℚ[i] that
+is
+
+- Hermitian: D(y, x) is the conjugate of D(x, y);
+- additive in each argument on orthogonal pairs, with D(1, 1) = 1;
+- 0 on orthogonal pairs, so that s(x) = D(x, x) is a state;
+- strongly positive (1.3.0).
+
+*Why not the functional of 1.3.0.* Its axioms are stated over elements that
+meet in 0. On MO₂ any two of the four atoms meet in 0 and join to 1, so
+I₃ = 0 forces μ to 2/3 on every atom, and μ(a) + μ(a⊥) = 4/3: no state on MO₂
+is a quantum measure of 1.3.0. The only D additive on those pairs has
+D(a, 1) = 1/2, D(a, a) = 1/4 and I₃ = −5/4. The published definition asks
+additivity only of orthogonal pairs: C. J. Isham, "Quantum Logic and the
+Histories Approach to Quantum Theory", *J. Math. Phys.* 35 (1994) 2157–2185,
+DOI [10.1063/1.530544](https://doi.org/10.1063/1.530544),
+[arXiv gr-qc/9308006v1](https://arxiv.org/abs/gr-qc/9308006v1), axiom H4
+(pp. 26–27) and footnote 17 (p. 10); C. J. Isham, N. Linden and S.
+Schreckenberg, "The Classification of Decoherence Functionals: An Analogue of
+Gleason's Theorem", *J. Math. Phys.* 35 (1994) 6360–6370, DOI
+[10.1063/1.530679](https://doi.org/10.1063/1.530679),
+[arXiv gr-qc/9406015v1](https://arxiv.org/abs/gr-qc/9406015v1), p. 4. Whether
+these arXiv versions match the published papers has not been determined.
+
+*What the sum rules still say.* On orthogonal elements I₃ = 0 follows from
+additivity, and with D = 0 on orthogonal pairs I₂ = 0 too: inside one context
+probabilities add, and nothing interferes. D says something new only between
+elements of different contexts, where it carries the phase. Interference
+over time belongs to sets of histories, a Boolean lattice, and stays with the
+`decoherence-lattice` of 1.3.0.
+
+*D is the Kirkwood–Dirac distribution.* For a density matrix ρ and projectors
+p, q, D(p, q) = tr(p ρ q) satisfies the postulate. For p = |a⟩⟨a| and
+q = |b⟩⟨b| it is ⟨b|a⟩⟨a|ρ|b⟩, the Kirkwood–Dirac quasiprobability of 1.3.0's
+fallback (arXiv 2403.18899v2, eq. (8), p. 5), so that fallback is not a rival
+to this postulate but an instance of it. The other fallback, Youssef's complex
+probabilities, has no model on MO₂ when "and" is the lattice meet: its
+product rule makes (a → b) and (a → b⊥) both 0, and its sum rule makes them
+add to 1.
+
+*The conditional form.* Q(a | b) = D(a, b) / D(b, b), undefined where
+D(b, b) = 0, is the conditional Kirkwood–Dirac quasiprobability (arXiv
+2403.18899v2, eq. (25), p. 7), and for a pure state the weak value of |a⟩⟨a|
+(p. 14, below eq. (50)). It avoids Youssef's contradiction by taking D(a, b)
+for "a and b" where the meet would give 0, and pays for it with order: D(b, a)
+is the conjugate of D(a, b), so Bayes' rule reads
+Q(a | b) s(b) = conj(Q(b | a)) s(a). The maintainer recalls that the original
+Blackfire moved from density matrices to an expression that followed from a
+Kirkwood–Dirac distribution, and thinks this is the one; he recognised it
+when shown the formula, and no record of it is known.
 
 **Constraints from probability theory and statistical mechanics.**
 
@@ -531,7 +589,9 @@ state, and optionally with a decoherence functional from 1.3.0.
   space of dimension at least 3, which is infinite. On a finite orthomodular
   lattice the Born rule has to be imposed as a *representability* condition: a
   state is quantum when a density matrix on some representing Hilbert space
-  gives it.
+  gives it. It is relative to the projectors chosen: the state of MO₂ with
+  s(a) = s(b) = 9/10 comes from no density matrix when the two bases are at
+  45°, but does for bases closer together.
 - **Not every orthomodular lattice has a state** (Greechie, 1971). The library
   reports the states it finds and does not assume one exists.
 - **Samples.** A state can be estimated from outcome counts per context (one
@@ -555,6 +615,20 @@ state, and optionally with a decoherence functional from 1.3.0.
    not involutions, starting from the M₃ 3-cycle and the N₅ example, to show
    what the explicit involution axiom excludes and to test the forward
    direction of Narens' Thm. 2.14.
+6. For rational density matrices on lattices of projectors of ℂ² and ℂ³,
+   D(p, q) = tr(p ρ q) satisfies the postulate.
+7. D tells apart density matrices that the state confuses: on MO₂, the
+   states (1 ± σ_y)/2.
+8. The conditional form agrees with weak values, is 1 above its condition and
+   0 orthogonal to it, satisfies the conjugate Bayes rule, and is
+   s(a ∧ b) / s(b) where a and b commute.
+
+**When to give up Sorkin's approach.** The decoherence functional is dropped
+as the carrier of phase if check 6 fails, if check 7 fails, or if on every
+orthomodular hyperlattice small enough to search, other than an upset
+hyperlattice, no reading of the join gives a D that tells apart two elements
+of one join of orthogonal elements (see 1.5.0). A failure of 6 or 7 leaves
+1.4.0 with states only; a failure of the third leaves 1.5.0 with states only.
 
 ## 1.5.0: Quantum hyperlattices (postulate)
 
@@ -563,8 +637,17 @@ with an order-reversing involution ⊥ (in the meet order) such that
 x ∧ x⊥ = 0 and 1 ∈ x ∨ x⊥. It is *orthomodular* when x ≤ y implies
 y ∈ x ∨ (x⊥ ∧ y). A *quantum hyperlattice* is an orthomodular hyperlattice
 with a state that satisfies the hyper-valuation reading chosen in 1.2.0 for
-orthogonal pairs (x ≤ y⊥), and the decoherence functional of 1.3.0 where
-present.
+orthogonal pairs (x ≤ y⊥), and the decoherence functional of 1.4.0 where one
+can be defined.
+
+**Open: how D reads a join that is a set.** The one reading 1.3.0 has for D,
+additivity for every element of the join, gives all the elements of a join
+the same D. On `(upset-hyperlattice L)` that leaves no D at all as soon as L
+has three mutually orthogonal elements. The conditional form is additive in
+the same way and has the same problem. A candidate is to read D at the least
+element of the join, where the join has one; on an upset hyperlattice that is
+the join of L. The search that ends 1.4.0 tests it on other orthomodular
+hyperlattices, before any code for this milestone is planned.
 
 **Brute-force checks.**
 
@@ -693,9 +776,14 @@ Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
   choice, informed by the counts in 1.2.0. Up to 4 elements (B) admits only
   a lattice's own joins, so the choice is between (A) and (C). The library
   offers all three for now.
-- Whether a decoherence functional should be strongly positive (1.3.0
-  offers it as a predicate, not an axiom), and whether Sorkin's account
-  passes the checks of 1.3.0 or the milestone falls back.
+- Whether every decoherence functional should be strongly positive: 1.3.0
+  offers it as a predicate, 1.4.0 asks it as an axiom. P. Boës and M.
+  Navascués, "Composing decoherence functionals", *Phys. Rev. A* 95, 022114
+  (2017), [arXiv 1609.09723v3](https://arxiv.org/abs/1609.09723v3), report in
+  their abstract that the strongly positive ones cannot be enlarged and still
+  compose; the proof has not been checked here.
+- Whether Sorkin's account survives the hyper step (see 1.4.0 for when to
+  give it up, and 1.5.0 for the reading of a join that is a set).
 - How group-theoretic constraints on a quantum hyperlattice trade expressive
   power against structure.
 - How these types would serve quantum metamachines in open-blackfire, and whether
