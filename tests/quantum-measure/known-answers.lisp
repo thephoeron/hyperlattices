@@ -76,11 +76,17 @@ D(2, 2) = D22."
                                    (list 1 0 (conjugate d12)) (list 1 1 d22))
           when (and (logbitp i x) (logbitp j y)) sum value)))
 
-(deftest weakly-but-not-strongly-positive (:suite known-answers :claim "D(1, 1) = D(2, 2) = 1/2 and D(1, 2) = i is a decoherence functional (the measure 1/2, 1/2, 1 is non-negative) but not strongly positive: the matrix on 1 and 2 has determinant 1/4 - 1 < 0")
+(deftest weakly-but-not-strongly-positive (:suite known-answers :claim "D(1, 1) = D(2, 2) = 1/2 and D(1, 2) = i, and D(1, 1) = 0, D(2, 2) = 1 and D(1, 2) = i/2, are decoherence functionals (their measures are non-negative) but not strongly positive: the matrices on 1 and 2 have determinants 1/4 - 1 and -1/4")
   (let ((d (make-decoherence-hyperlattice (boolean-lattice 2) (atom-functional 1/2 #C(0 1) 1/2))))
     (expect-equal '((0 . 0) (1 . 1/2) (2 . 1/2) (3 . 1)) (quantum-measures d))
     (expect-equal #C(0 1) (decoherence d 1 2))
     (expect-equal #C(0 -1) (decoherence d 2 1))
+    (expect-values '(nil (1 2)) (strongly-positive-p d)))
+  ;; With D(1, 1) = 0, D(2, 2) = 1 and D(1, 2) = i/2, the measure is 0, 1, 1
+  ;; and the matrix on 1 and 2 has a zero diagonal entry beside a non-zero
+  ;; one: determinant -1/4.
+  (let ((d (make-decoherence-hyperlattice (boolean-lattice 2) (atom-functional 0 #C(0 1/2) 1))))
+    (expect-equal '((0 . 0) (1 . 0) (2 . 1) (3 . 1)) (quantum-measures d))
     (expect-values '(nil (1 2)) (strongly-positive-p d))))
 
 (deftest refusals-of-decoherence-functionals (:suite known-answers :claim "DECOHERENCE-FUNCTIONAL-P names Hermitian symmetry, additivity and the measure axioms when they fail, with witnesses")
@@ -93,7 +99,21 @@ D(2, 2) = D22."
                    (decoherence-functional-p b2 (atom-functional -1 1 0)))
     (expect-values '(nil (:measure-normalized 3))
                    (decoherence-functional-p b2 (atom-functional 1 0 1)))
-    (expect-values '(t nil) (decoherence-functional-p b2 (atom-functional 1/4 1/4 1/4)))))
+    (expect-values '(t nil) (decoherence-functional-p b2 (atom-functional 1/4 1/4 1/4)))
+    (expect-values '(nil (:measure-normalized 0))
+                   (quantum-measure-p b2 '((0 . 1/2) (1 . 1/2) (2 . 1/2) (3 . 1))))
+    (let ((unchecked (make-decoherence-hyperlattice b2 (atom-functional 1 0 1) :check nil)))
+      (expect (not (valid-p unchecked)) "an unchecked structure keeps the functional it was given")
+      (expect-equal 2 (quantum-measure unchecked 3)))))
+
+(deftest decoherence-on-a-hyperlattice (:suite known-answers :claim "On the upset hyperlattice of the Boolean lattice of two atoms, whose only non-zero disjoint pair 1, 2 joins to the unit alone, the functional of the amplitudes 1 and -1/2 is a decoherence functional, of a structure that is not a lattice")
+  (let ((d (make-decoherence-hyperlattice (upset-hyperlattice (boolean-lattice 2))
+                                          (amplitude-functional (two-amplitudes 1 -1/2) 4))))
+    (expect (typep d 'decoherence-hyperlattice))
+    (expect (not (typep d 'lattice)))
+    (expect (not (typep d 'quantum-measure-lattice)))
+    (expect-equal '((0 . 0) (1 . 4) (2 . 1) (3 . 1)) (quantum-measures d))
+    (expect-values '(-4 (-4)) (interference d 1 2))))
 
 ;;; On the upset hyperlattice of the Boolean lattice of three atoms, x join y
 ;;; is every element at or above the lattice join.  The classical measure

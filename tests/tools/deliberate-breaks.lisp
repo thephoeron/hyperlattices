@@ -364,17 +364,78 @@ system, which puts back each method and function a break redefined."
      (defmethod make-probabilistic-hyperlattice :around ((hyperlattice hyperlattice) probability
                                                          &key (reading :bound) (check t))
        (call-next-method hyperlattice probability :reading reading :check check))
-     (readings-on-an-upset-chain))))
+     (readings-on-an-upset-chain))
+    ;; Quantum measures (roadmap 1.3.0)
+    ("the third sum rule never fails"
+     (setf (gethash :third-sum-rule *axioms*) (cons "broken" (constantly nil)))
+     (m3-breaks-the-third-sum-rule check-2-where-the-second-sum-rule-misses-the-third))
+    ("interference gives the singletons the wrong sign"
+     (defun hyperlattices/quantum-measure::%interference (structure indices)
+       (let ((n (length indices)) (total 0))
+         (loop for mask from 1 below (ash 1 n)
+               for subset = (loop for i in indices for k from 0 when (logbitp k mask) collect i)
+               for sign = (if (= 1 (length subset)) 1 (if (evenp (- n (length subset))) 1 -1))
+               do (incf total (* sign (reduce #'min (hyperlattices/quantum-measure::%measures-on
+                                                     structure
+                                                     (hyperlattices/quantum-measure::%join-bitset
+                                                      structure subset))))))
+         (values total (list total))))
+     (m3-breaks-the-third-sum-rule a-part-can-measure-more-than-the-whole))
+    ("reading (B) reads only the least value"
+     (defmethod measure-reading ((structure hyperlattices/quantum-measure:quantum-measure-hyperlattice))
+       :least)
+     (readings-on-an-upset-hyperlattice))
+    ("Hermitian symmetry is never checked"
+     (setf (gethash :decoherence-hermitian *axioms*) (cons "broken" (constantly nil)))
+     (refusals-of-decoherence-functionals))
+    ("additivity forgets D(0, z) = 0"
+     (setf (gethash :decoherence-additive *axioms*)
+           (cons "broken"
+                 (lambda (s)
+                   (let ((w (hyperlattices/quantum-measure::%decoherence-additive-witness s)))
+                     (and w (/= 2 (length w)) w)))))
+     (refusals-of-decoherence-functionals))
+    ("a measure may be negative"
+     (setf (gethash :measure-non-negative *axioms*) (cons "broken" (constantly nil)))
+     (refusals-of-decoherence-functionals))
+    ("strong positivity looks only at negative pivots"
+     (defun hyperlattices/quantum-measure::%positive-semidefinite-witness (a)
+       (let ((n (array-dimension a 0)) (pivots '()))
+         (dotimes (k n nil)
+           (let ((pivot (realpart (aref a k k))))
+             (cond ((minusp pivot) (return (sort (cons k pivots) #'<)))
+                   ((zerop pivot))
+                   (t (loop for i from (1+ k) below n
+                            for factor = (/ (aref a i k) pivot)
+                            do (loop for j from k below n
+                                     do (decf (aref a i j) (* factor (aref a k j)))))
+                      (push k pivots)))))))
+     (weakly-but-not-strongly-positive))
+    ("strong positivity never fails"
+     (defmethod strongly-positive-p ((structure hyperlattices/quantum-measure:decoherence-hyperlattice))
+       (values t nil))
+     (weakly-but-not-strongly-positive check-3-two-time-histories-of-a-qubit))
+    ("a quantum measure on a lattice is not a lattice"
+     (defun hyperlattices/quantum-measure::%measure-class (hyperlattice)
+       (declare (ignore hyperlattice))
+       'hyperlattices/quantum-measure:quantum-measure-hyperlattice)
+     (a-part-can-measure-more-than-the-whole check-1-probabilistic-lattices-on-distributive-lattices))
+    ("decoherence takes its arguments in the wrong order"
+     (defmethod decoherence ((structure hyperlattices/quantum-measure:decoherence-hyperlattice) x y)
+       (%ref (hyperlattices/quantum-measure::decoherence-matrix structure) (cardinality structure)
+             (element-index structure y) (element-index structure x)))
+     (weakly-but-not-strongly-positive check-4-phases-that-probabilities-miss))))
 
 (defun bitset-elements-of (vector set)
   "The elements of VECTOR at the member indices of the bitset SET."
   (mapcar (lambda (i) (svref vector i)) (bitset-indices set)))
 
 (defun test-symbol (name)
-  "The test NAME names, in the suite of the library, of probabilistic lattices or of
-probabilistic hyperlattices."
+  "The test NAME names, in the suite of the library, of probabilistic lattices, of
+probabilistic hyperlattices or of quantum measures."
   (loop for package in '(:hyperlattices-test :hyperlattices/probabilistic-lattice-test
-                         :hyperlattices/probabilistic-hyperlattice-test)
+                         :hyperlattices/probabilistic-hyperlattice-test
+                         :hyperlattices/quantum-measure-test)
         for symbol = (find-symbol (symbol-name name) package)
         when (and symbol (eq (symbol-package symbol) (find-package package))) return symbol
         finally (error "No test is named ~A." name)))
