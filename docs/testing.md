@@ -64,7 +64,9 @@ job, `changes` (`.github/ci/changes.sh`), decides whether the tests run:
 they run when Lisp source (`*.lisp`, `*.asd`) or the CI itself
 (`.github/workflows/`, `.github/ci/`, `*.ps1`) has changed since the
 last commit on the branch whose run passed with all three SBCL jobs'
-tests run, and when there is no such commit or it can't tell. Otherwise
+tests run, and when there is no such commit or it can't tell. A new
+branch has no such commit of its own, so it is compared with the last
+one on main. Otherwise
 the macOS and Windows jobs are skipped and each Linux job skips its
 steps, and every check finishes as passed. A newer commit on a pull
 request cancels the run still going for an older one.

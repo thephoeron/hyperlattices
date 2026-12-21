@@ -11,8 +11,9 @@
 # first job, changes (.github/ci/changes.sh), decides whether the tests
 # run: they run when Lisp source (*.lisp, *.asd) or the CI itself
 # (.github/workflows/**, .github/ci/**, *.ps1) changed since the last
-# commit on the branch whose run passed with every SBCL job's tests run,
-# and when there is no such commit or it can't tell.  Otherwise the
+# commit on the branch, or for a new branch on main, whose run passed with
+# every SBCL job's tests run, and when there is no such commit or it can't
+# tell.  Otherwise the
 # tests are skipped, and GitHub counts the skipped jobs as passed.
 
 name: CI
