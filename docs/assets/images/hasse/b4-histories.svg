@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="380" viewBox="0 0 460 380" role="img">
+<title>Hasse diagram of the sets of four two-time histories of a qubit, a = |0&gt;|+&gt;, b = |1&gt;|+&gt;, c = |0&gt;|-&gt;, d = |1&gt;|-&gt;, with the quantum measure of 3/5 |0&gt; + 4/5 |1&gt;</title>
+<rect width="100%" height="100%" fill="white"/>
+<line x1="210.0" y1="350.0" x2="52.5" y2="270.0" stroke="#333" stroke-width="1.5"/>
+<line x1="210.0" y1="350.0" x2="157.5" y2="270.0" stroke="#333" stroke-width="1.5"/>
+<line x1="210.0" y1="350.0" x2="262.5" y2="270.0" stroke="#333" stroke-width="1.5"/>
+<line x1="210.0" y1="350.0" x2="367.5" y2="270.0" stroke="#333" stroke-width="1.5"/>
+<line x1="52.5" y1="270.0" x2="35.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="52.5" y1="270.0" x2="105.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="52.5" y1="270.0" x2="245.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="157.5" y1="270.0" x2="35.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="157.5" y1="270.0" x2="175.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="157.5" y1="270.0" x2="315.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="35.0" y1="190.0" x2="52.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="35.0" y1="190.0" x2="157.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="262.5" y1="270.0" x2="105.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="262.5" y1="270.0" x2="175.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="262.5" y1="270.0" x2="385.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="190.0" x2="52.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="190.0" x2="262.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="175.0" y1="190.0" x2="52.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="175.0" y1="190.0" x2="367.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="52.5" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<line x1="367.5" y1="270.0" x2="245.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="367.5" y1="270.0" x2="315.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="367.5" y1="270.0" x2="385.0" y2="190.0" stroke="#333" stroke-width="1.5"/>
+<line x1="245.0" y1="190.0" x2="157.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="245.0" y1="190.0" x2="262.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="315.0" y1="190.0" x2="157.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="315.0" y1="190.0" x2="367.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="157.5" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<line x1="385.0" y1="190.0" x2="262.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="385.0" y1="190.0" x2="367.5" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="262.5" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<line x1="367.5" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<circle cx="210.0" cy="350.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="210.0" y="354.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">0</text>
+<text x="229.0" y="354.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">0</text>
+<circle cx="52.5" cy="270.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="52.5" y="274.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">a</text>
+<text x="71.5" y="274.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">9/50</text>
+<circle cx="157.5" cy="270.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="157.5" y="274.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">b</text>
+<text x="176.5" y="274.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">8/25</text>
+<circle cx="35.0" cy="190.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="35.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">ab</text>
+<text x="54.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">49/50</text>
+<circle cx="262.5" cy="270.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="262.5" y="274.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">c</text>
+<text x="281.5" y="274.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">9/50</text>
+<circle cx="105.0" cy="190.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">ac</text>
+<text x="124.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">9/25</text>
+<circle cx="175.0" cy="190.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="175.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">bc</text>
+<text x="194.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">1/2</text>
+<circle cx="52.5" cy="110.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="52.5" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">abc</text>
+<text x="71.5" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">29/25</text>
+<circle cx="367.5" cy="270.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="367.5" y="274.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">d</text>
+<text x="386.5" y="274.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">8/25</text>
+<circle cx="245.0" cy="190.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="245.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">ad</text>
+<text x="264.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">1/2</text>
+<circle cx="315.0" cy="190.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="315.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">bd</text>
+<text x="334.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">16/25</text>
+<circle cx="157.5" cy="110.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="157.5" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">abd</text>
+<text x="176.5" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">13/10</text>
+<circle cx="385.0" cy="190.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="385.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">cd</text>
+<text x="404.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">1/50</text>
+<circle cx="262.5" cy="110.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="262.5" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">acd</text>
+<text x="281.5" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">1/5</text>
+<circle cx="367.5" cy="110.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="367.5" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">bcd</text>
+<text x="386.5" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">17/50</text>
+<circle cx="210.0" cy="30.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="210.0" y="34.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">abcd</text>
+<text x="229.0" y="34.5" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555">1</text>
+</svg>

@@ -18,6 +18,7 @@
 ;;;;   hyperlattices/m-hyperlattice         Morgado hyperlattices
 ;;;;   hyperlattices/probabilistic-hyperlattice  bounded hyperlattices with a probability
 ;;;;   hyperlattices/probabilistic-lattice  lattices with an L-probability
+;;;;   hyperlattices/quantum-measure        bounded hyperlattices with a quantum measure
 ;;;;   hyperlattices                        all of the above
 ;;;;
 ;;;; HYPERLATTICES/INTERNALS names the helpers the type packages share. It is
@@ -59,7 +60,12 @@ signals TYPE-ERROR.")
    ;; Probabilities
    #:make-probabilistic-lattice #:probability #:probabilities
    #:probability-valuation-p #:height-probability #:l-probabilistic-p
-   #:make-probabilistic-hyperlattice #:hyper-valuation-p #:probability-reading))
+   #:make-probabilistic-hyperlattice #:hyper-valuation-p #:probability-reading
+   ;; Quantum measures
+   #:make-quantum-measure-hyperlattice #:quantum-measure-p #:quantum-measure
+   #:quantum-measures #:measure-reading #:interference
+   #:make-decoherence-hyperlattice #:decoherence-functional-p #:decoherence
+   #:strongly-positive-p))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -157,6 +163,22 @@ into the rationals with P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and
 P(x join y) + P(x meet y) = P(x) + P(y) for all x and y.")
   (:export #:probabilistic-lattice))
 
+(defpackage #:hyperlattices/quantum-measure
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/hyperlattice #:hyperlattices/lattice)
+  (:documentation "QUANTUM-MEASURE-HYPERLATTICE: a finite bounded join hyperlattice with a
+quantum measure mu in the sense of Sorkin (Mod. Phys. Lett. A 9 (1994)):
+mu(0) = 0, mu(1) = 1, mu >= 0 and the third sum rule I3 = 0 on every triple
+of non-zero elements with pairwise meets 0, the join of a join set read as
+its least value of mu (reading :LEAST) or as every value (:EVERY).
+DECOHERENCE-HYPERLATTICE adds a Hermitian decoherence functional D, additive
+in each argument on disjoint pairs, with mu(x) = D(x, x). QUANTUM-MEASURE-LATTICE
+and DECOHERENCE-LATTICE are their versions on a lattice. The postulate of the
+1.3.0 roadmap.")
+  (:export #:quantum-measure-hyperlattice #:quantum-measure-lattice
+           #:decoherence-hyperlattice #:decoherence-lattice))
+
 (defpackage #:hyperlattices
   (:use)
   (:documentation "Finite lattices and their multi-valued generalizations, organized by
@@ -170,7 +192,10 @@ from a preorder. Every LATTICE is a HYPERLATTICE, and every HYPERLATTICE is a
 SUPERLATTICE; the class hierarchy follows that inclusion. A
 PROBABILISTIC-LATTICE is a LATTICE with an L-probability function, and a
 PROBABILISTIC-HYPERLATTICE a bounded HYPERLATTICE with a probability; every
-PROBABILISTIC-LATTICE is a PROBABILISTIC-HYPERLATTICE.
+PROBABILISTIC-LATTICE is a PROBABILISTIC-HYPERLATTICE. A
+QUANTUM-MEASURE-HYPERLATTICE is a bounded HYPERLATTICE with a quantum measure,
+which need not be monotone, so it is not a probabilistic type; a
+DECOHERENCE-HYPERLATTICE adds a decoherence functional to one.
 
 This package exports every public symbol of HYPERLATTICES/GENERIC-INTERFACE,
 HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
@@ -192,7 +217,11 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:refutation-join #:refutation-lattice #:regular-elements #:regular-p
                 #:s-distributive-p #:stone-p #:strong-p #:structure-axioms
                 #:subhyperlattice-p #:top #:uniquely-complemented-p #:upset-hyperlattice
-                #:valid-p #:width)
+                #:valid-p #:width
+                #:decoherence #:decoherence-functional-p #:interference
+                #:make-decoherence-hyperlattice #:make-quantum-measure-hyperlattice
+                #:measure-reading #:quantum-measure #:quantum-measure-p #:quantum-measures
+                #:strongly-positive-p)
   (:import-from #:hyperlattices/conditions
                 #:axiom-violation #:axiom-violation-axiom #:axiom-violation-structure
                 #:axiom-violation-witnesses #:hyperlattice-error #:not-an-element
@@ -212,6 +241,9 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:probabilistic-hyperlattice)
   (:import-from #:hyperlattices/probabilistic-lattice
                 #:probabilistic-lattice)
+  (:import-from #:hyperlattices/quantum-measure
+                #:decoherence-hyperlattice #:decoherence-lattice
+                #:quantum-measure-hyperlattice #:quantum-measure-lattice)
   (:export #:axiom-description #:axiom-violation #:axiom-violation-axiom
            #:axiom-violation-structure #:axiom-violation-witnesses #:axiom-violations
            #:boolean-lattice #:boolean-p #:bottom #:bounded-p #:cardinality
@@ -234,4 +266,9 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:refutation-join #:refutation-lattice #:regular-elements #:regular-p
            #:s-distributive-p #:stone-p #:strong-p #:structure-axioms #:subhyperlattice-p
            #:superlattice #:top #:uniquely-complemented-p #:upset-hyperlattice #:valid-p
-           #:width))
+           #:width
+           #:decoherence #:decoherence-functional-p #:decoherence-hyperlattice
+           #:decoherence-lattice #:interference #:make-decoherence-hyperlattice
+           #:make-quantum-measure-hyperlattice #:measure-reading #:quantum-measure
+           #:quantum-measure-hyperlattice #:quantum-measure-lattice #:quantum-measure-p
+           #:quantum-measures #:strongly-positive-p))

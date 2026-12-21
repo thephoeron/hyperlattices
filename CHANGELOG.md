@@ -4,6 +4,83 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - UNRELEASED
+
+Roadmap milestone 1.3.0: quantum measures, after R. D. Sorkin's quantum
+measure theory, a postulate of this library. Every symbol 1.2.0 exported is
+still exported, with the same lambda list, and the class hierarchy of 1.2.0
+is kept, with four classes added to it. CI now also runs the tests with
+SBCL on macOS and on Windows, and the source reads the same with CR LF
+line ends.
+
+### Added
+
+- `quantum-measure-hyperlattice`, a bounded join hyperlattice with a
+  quantum measure μ: μ(0) = 0, μ(1) = 1, μ ≥ 0 and Sorkin's third sum
+  rule, I₃ = 0 on every triple of non-zero elements with pairwise meets
+  0, under reading `:least` (the default) or `:every`. It has no upper
+  bound and need not be monotone, so it is a subclass of `hyperlattice`
+  and not of the probabilistic types. `quantum-measure-lattice` is its
+  version on a lattice, a subclass of `lattice` and of
+  `quantum-measure-hyperlattice`.
+- `decoherence-hyperlattice`, a quantum measure structure whose measure is
+  the diagonal of a decoherence functional: Hermitian, additive in each
+  argument on disjoint pairs, with values in the complex rationals.
+  `decoherence-lattice` is its version on a lattice. All four classes are
+  in the package `hyperlattices/quantum-measure`.
+- Ten generic functions: `make-quantum-measure-hyperlattice`,
+  `quantum-measure-p`, `quantum-measure`, `quantum-measures`,
+  `measure-reading`, `interference`, `make-decoherence-hyperlattice`,
+  `decoherence-functional-p`, `decoherence` and `strongly-positive-p`,
+  each with a method on `t` that signals `type-error`.
+- The axioms `:measure-normalized`, `:measure-non-negative`,
+  `:third-sum-rule`, `:decoherence-hermitian` and `:decoherence-additive`.
+- Tests of the new types, and the four brute-force checks of
+  [ROADMAP.md](ROADMAP.md): over every lattice up to 8 elements, and on
+  the two-time histories of a qubit, with what they found recorded there.
+- `tests/tools/sum-rules.lisp`, which prints where Sorkin's second sum
+  rule fails to entail his third, on every lattice up to 8 elements.
+- Documentation: a page for the new package, two Hasse diagrams, and two
+  experiments.
+- CI jobs that run the tests with SBCL on macOS, from Homebrew, and with
+  SBCL 2.6.11 on Windows, from sbcl.org's installer pinned by its SHA-256.
+  The Windows job checks out every text file with CR LF line ends and
+  fails unless every Lisp and system file has them.
+- `tests/tools/run-tests-lispworks.ps1`, which runs the tests with
+  LispWorks 8.1 on Windows (`lw81.exe`) and prints
+  `LISPWORKS-TESTS-PASSED` or `LISPWORKS-TESTS-FAILED`; the Windows CI
+  job checks it with SBCL in Windows PowerShell and PowerShell 7.
+
+### Changed
+
+- ROADMAP.md: the 1.3.0 postulate gives a quantum measure non-negative
+  rational values with no upper bound, in place of values in [0, 1], and
+  asks the third sum rule of a decoherence functional, since check 2
+  found that additivity alone does not give it.
+- The generic-interface tests cover the new generic functions and package,
+  and the test package of probabilistic lattices exports three more of its
+  helpers for the tests of quantum measures.
+- CI: the three SBCL jobs (Linux, macOS, Windows) decide whether a run
+  passes, where only SBCL on Linux did; the other six Lisps still show
+  their own results. The workflow starts on pushes to main and on
+  tags, and once for each commit on a pull request. The tests run only
+  when Lisp source or the CI itself has changed since the last commit on
+  the branch whose run passed with all three SBCL jobs' tests run;
+  otherwise the tests are skipped and every check finishes as passed. A
+  newer commit on a pull request cancels the run still going for an older
+  one.
+- docs/testing.md describes the CI jobs and how to run the tests with
+  LispWorks on Windows.
+
+### Fixed
+
+- With CR LF line ends, SBCL could not compile `src/conditions.lisp`: a
+  `FORMAT` string that ended a line with a tilde had a Return after the
+  tilde, where the tilde newline directive needs a Newline. The four such
+  strings in `src/` and the five in `tests/tools/hasse-diagrams.lisp` now
+  keep their text on one line and print exactly what they printed before;
+  the Hasse diagrams are the same, byte for byte.
+
 ## [1.2.0] - UNRELEASED
 
 Roadmap milestone 1.2.0: probabilistic hyperlattices, a postulate of this

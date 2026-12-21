@@ -4,9 +4,10 @@
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 
 (defsystem "hyperlattices"
-  :description "Finite lattices, hyperlattices, superlattices, Morgado hyperlattices and
-probabilistic lattices, organized by algebraic data type behind one generic
-interface, following the axioms of the published literature."
+  :description "Finite lattices, hyperlattices, superlattices, Morgado hyperlattices,
+probabilistic lattices and hyperlattices, and quantum measures, organized by
+algebraic data type behind one generic interface, following the axioms of
+the published literature."
   :author "\"the Phoeron\" Colin J.E. Lupton"
   :mailto "thephoeron@protonmail.com"
   :license "MIT"
@@ -38,7 +39,8 @@ interface, following the axioms of the published literature."
                              (:file "examples")))
                (:file "m-hyperlattice")
                (:file "probabilistic-hyperlattice")
-               (:file "probabilistic-lattice"))
+               (:file "probabilistic-lattice")
+               (:file "quantum-measure"))
   :in-order-to ((test-op (test-op "hyperlattices/test"))))
 
 (defsystem "hyperlattices/test"
@@ -64,6 +66,13 @@ interface, following the axioms of the published literature."
                              (:file "checks")
                              (:file "hardening")))
                (:module "probabilistic-hyperlattice"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")
+                             (:file "hardening")))
+               (:module "quantum-measure"
                 :serial t
                 :components ((:file "package")
                              (:file "models")

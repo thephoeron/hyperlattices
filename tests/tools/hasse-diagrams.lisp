@@ -72,26 +72,21 @@ probability."
                                      (/ (reduce #'+ below) (length below))))))))
     (with-open-file (out path :direction :output :if-exists :supersede
                               :external-format :utf-8)
-      (format out "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~D\" height=\"~D\" ~
-                   viewBox=\"0 0 ~D ~D\" role=\"img\">~%"
+      (format out "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~D\" height=\"~D\" viewBox=\"0 0 ~D ~D\" role=\"img\">~%"
               width depth width depth)
       (format out "<title>~A</title>~%" (escape title))
       (format out "<rect width=\"100%\" height=\"100%\" fill=\"white\"/>~%")
       (loop for (a . b) in covers
             do (destructuring-bind ((x1 . y1) (x2 . y2)) (list (gethash a position) (gethash b position))
-                 (format out "<line x1=\"~,1F\" y1=\"~,1F\" x2=\"~,1F\" y2=\"~,1F\" ~
-                              stroke=\"#333\" stroke-width=\"1.5\"/>~%"
+                 (format out "<line x1=\"~,1F\" y1=\"~,1F\" x2=\"~,1F\" y2=\"~,1F\" stroke=\"#333\" stroke-width=\"1.5\"/>~%"
                          x1 y1 x2 y2)))
       (dolist (x (elements lattice))
         (destructuring-bind (cx . cy) (gethash x position)
-          (format out "<circle cx=\"~,1F\" cy=\"~,1F\" r=\"15\" fill=\"white\" stroke=\"#333\" ~
-                       stroke-width=\"1.5\"/>~%" cx cy)
-          (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" ~
-                       font-size=\"13\" text-anchor=\"middle\">~A</text>~%"
+          (format out "<circle cx=\"~,1F\" cy=\"~,1F\" r=\"15\" fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>~%" cx cy)
+          (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" text-anchor=\"middle\">~A</text>~%"
                   cx (+ cy 4.5) (escape (funcall label x)))
           (when note
-            (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" ~
-                         font-size=\"12\" fill=\"#555\">~A</text>~%"
+            (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" fill=\"#555\">~A</text>~%"
                     (+ cx 19) (+ cy 4.5) (escape (funcall note x))))))
       (format out "</svg>~%"))
     path))
@@ -110,6 +105,21 @@ probability."
       (coerce (loop for i below (integer-length x)
                     when (logbitp i x) collect (code-char (+ (char-code #\a) i)))
               'string)))
+
+(defparameter *history-amplitudes*
+  '((3/10 3/10) (2/5 2/5) (3/10 -3/10) (-2/5 2/5))
+  "The vectors B A psi of the four histories of a qubit, for
+psi = 3/5 |0> + 4/5 |1>: |0> or |1> at the first time, then |+> or |->.")
+
+(defun history-measure (set)
+  "The quantum measure of SET, a bit mask over the four histories: the
+squared norm of the sum of their vectors B A psi."
+  (let ((sum (list 0 0)))
+    (loop for vector in *history-amplitudes*
+          for k from 0
+          when (logbitp k set)
+            do (setf sum (mapcar #'+ sum vector)))
+    (+ (expt (first sum) 2) (expt (second sum) 2))))
 
 (let ((directory (merge-pathnames "docs/assets/images/hasse/" (uiop:getcwd))))
   (ensure-directories-exist directory)
@@ -133,7 +143,17 @@ probability."
                          :note (let ((p (make-probabilistic-hyperlattice
                                          (upset-hyperlattice (boolean-lattice 2))
                                          '((0 . 0) (1 . 1/3) (2 . 2/3) (3 . 1)))))
-                                 (lambda (x) (princ-to-string (probability p x))))))
+                                 (lambda (x) (princ-to-string (probability p x)))))
+                   (list "b2-quantum-measure" (boolean-lattice 2) #'subset-label
+                         "Hasse diagram of the subsets of {a, b} with a quantum measure that is not monotone: a measures 4, b and the whole 1"
+                         :note (let ((q (make-quantum-measure-hyperlattice
+                                         (boolean-lattice 2) '((0 . 0) (1 . 4) (2 . 1) (3 . 1)))))
+                                 (lambda (x) (princ-to-string (quantum-measure q x)))))
+                   (list "b4-histories" (boolean-lattice 4) #'subset-label
+                         "Hasse diagram of the sets of four two-time histories of a qubit, a = |0>|+>, b = |1>|+>, c = |0>|->, d = |1>|->, with the quantum measure of 3/5 |0> + 4/5 |1>"
+                         :note (let ((q (make-quantum-measure-hyperlattice
+                                         (boolean-lattice 4) #'history-measure)))
+                                 (lambda (x) (princ-to-string (quantum-measure q x))))))
         do (format t "~&wrote ~A~%"
                    (apply #'write-hasse-svg lattice label title
                           (merge-pathnames (format nil "~A.svg" name) directory)

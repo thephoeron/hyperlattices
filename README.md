@@ -16,7 +16,9 @@ each type is a class in a package of its own, and every operation is a
 generic function in `hyperlattices/generic-interface`, specialized on the
 most specific class it applies to. Version 1.2.0 adds probabilistic
 hyperlattices, a postulate of this library, under three readings of the
-valuation law.
+valuation law. Version 1.3.0 adds quantum measures in the sense of Sorkin,
+which need not be monotone, and decoherence functionals, their complex
+form.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -201,6 +203,38 @@ probabilistic lattice is a probabilistic hyperlattice.
 ;; => NIL, (:HYPER-VALUATION 0 0)
 ```
 
+## Quantum measures
+
+A *quantum measure* on a bounded join hyperlattice is a map μ into the
+rationals with μ(0) = 0, μ(1) = 1, μ ≥ 0 and Sorkin's third sum rule:
+I₃(a, b, c) = μ(a ∨ b ∨ c) − μ(a ∨ b) − μ(b ∨ c) − μ(a ∨ c) + μ(a) + μ(b) +
+μ(c) = 0 for every triple of non-zero elements with pairwise meets 0. The
+second sum rule, I₂(a, b) = μ(a ∨ b) − μ(a) − μ(b) = 0, is not asked, so two
+disjoint elements may interfere, and a part can measure more than the whole.
+A *decoherence functional* is its complex form: a Hermitian map D from pairs
+to the complex rationals, additive in each argument on disjoint pairs, whose
+diagonal is a quantum measure. On a hyperlattice the measure of a join that
+is a set is read as its least value (`:least`, the default) or every value
+(`:every`). This is a postulate of this library after R. D. Sorkin, "Quantum
+Mechanics as Quantum Measure Theory" (1994), and [ROADMAP.md](./ROADMAP.md)
+records what its brute-force checks found: on a lattice that is not
+distributive, I₂ = 0 need not give I₃ = 0, so a probabilistic lattice need
+not be a quantum measure.
+
+```lisp
+;; Amplitudes 1 and -1/2 on two disjoint histories: scaled so that the whole
+;; measures 1, the first measures 4.
+(hl:interference (hl:make-quantum-measure-hyperlattice
+                  (hl:boolean-lattice 2) '((0 . 0) (1 . 4) (2 . 1) (3 . 1)))
+                 1 2)
+;; => -4, (-4)
+
+;; M3's probability valuation breaks the third sum rule: a join b = 1 meets c.
+(hl:quantum-measure-p (hl:diamond-lattice)
+                      '((:bottom . 0) (:a . 1/2) (:b . 1/2) (:c . 1/2) (:top . 1)))
+;; => NIL, (:THIRD-SUM-RULE :A :B :C)
+```
+
 ## API
 
 The library has a package for each type, a package for its generic
@@ -210,7 +244,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 
 | Package | Exports |
 |---|---|
-| `hyperlattices/generic-interface` | One generic function for each operation, 64 in all |
+| `hyperlattices/generic-interface` | One generic function for each operation, 74 in all |
 | `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` and their readers |
 | `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the class every type specializes; `axiom-description` `operation-from-table` |
 | `hyperlattices/superlattice` | `superlattice` `make-superlattice` |
@@ -219,6 +253,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 | `hyperlattices/m-hyperlattice` | `m-hyperlattice` `make-m-hyperlattice` |
 | `hyperlattices/probabilistic-lattice` | `probabilistic-lattice` |
 | `hyperlattices/probabilistic-hyperlattice` | `probabilistic-hyperlattice` |
+| `hyperlattices/quantum-measure` | `quantum-measure-hyperlattice` `quantum-measure-lattice` `decoherence-hyperlattice` `decoherence-lattice` |
 
 The generic functions, by area:
 
@@ -232,6 +267,7 @@ The generic functions, by area:
 | Morphisms and products | `homomorphism-p` (`:mode :strong` or `:weak`) `isomorphism` `isomorphic-p` `direct-product` `upset-hyperlattice` |
 | Lattice properties | `modular-p` `boolean-p` `uniquely-complemented-p` `pseudocomplement` `pseudocomplemented-p` `heyting-implication` `heyting-p` `regular-p` `regular-elements` `refutation-join` `refutation-lattice` `stone-p` |
 | Probabilities | `make-probabilistic-lattice` `make-probabilistic-hyperlattice` `probability` `probabilities` `probability-reading` `probability-valuation-p` `hyper-valuation-p` `height-probability` `l-probabilistic-p` |
+| Quantum measures | `make-quantum-measure-hyperlattice` `quantum-measure-p` `quantum-measure` `quantum-measures` `measure-reading` `interference` `make-decoherence-hyperlattice` `decoherence-functional-p` `decoherence` `strongly-positive-p` |
 | Display | `print-tables` |
 
 Every operation that applies to every type has its method on
@@ -239,7 +275,10 @@ Every operation that applies to every type has its method on
 theirs on `lattice`, `make-probabilistic-hyperlattice` and
 `hyper-valuation-p` on `hyperlattice` as well, and `probability`,
 `probabilities` and `probability-reading` on `probabilistic-hyperlattice`.
-An argument of no type a generic function applies to signals `type-error`.
+The four constructors and predicates of quantum measures and decoherence
+functionals have theirs on `hyperlattice`, the readers of a quantum measure
+and `interference` on `quantum-measure-hyperlattice`, and `decoherence` and
+`strongly-positive-p` on `decoherence-hyperlattice`. An argument of no type a generic function applies to signals `type-error`.
 Predicates that can fail return a second value with witnesses.
 
 The order is x ≤ y iff x ∈ x ∧ y. For hyperlattices that means x ∧ y = x,
@@ -306,9 +345,11 @@ in the hyperlattice literature. Since 1.2.0 the library offers it as a
 postulate of its own, with the reading of its law left to the user, in
 `hyperlattices/probabilistic-hyperlattice`. Probabilistic lattices, which
 rest on Narens' published definition, are in
-`hyperlattices/probabilistic-lattice` since 1.1.0.
-[ROADMAP.md](./ROADMAP.md) plans complex-valued probabilities, quantum
-lattices and quantum hyperlattices next.
+`hyperlattices/probabilistic-lattice` since 1.1.0. Quantum measures and
+decoherence functionals, a postulate after Sorkin's quantum measure theory,
+are in `hyperlattices/quantum-measure` since 1.3.0.
+[ROADMAP.md](./ROADMAP.md) plans quantum lattices and quantum hyperlattices
+next.
 
 ## Running the Tests
 
@@ -327,40 +368,55 @@ probabilistic lattices also run the brute-force checks of
 [ROADMAP.md](./ROADMAP.md) over every lattice up to 8 elements and every
 distributive lattice with up to 6 join-irreducibles, and those of
 probabilistic hyperlattices over the upset hyperlattice of every lattice up
-to 6 elements and every join hyperlattice on the meet of a lattice up to 4.
+to 6 elements and every join hyperlattice on the meet of a lattice up to 4,
+and those of quantum measures over every lattice up to 8 elements and the
+two-time histories of a qubit.
 Passing results mean the predictions survived the trials run: they are
 corroborated, not proven.
 
-Five tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
+Six tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
 sb-cover, report in `./coverage/`), `deliberate-breaks.lisp` (breaks the
 library on purpose to show that the tests notice), `hasse-diagrams.lisp`
 (writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG),
-`examples.lisp` (checks every example in `docs/` against the library) and
-`exports.lisp` (checks that every exported symbol is documented).
+`examples.lisp` (checks every example in `docs/` against the library),
+`exports.lisp` (checks that every exported symbol is documented) and
+`sum-rules.lisp` (prints where Sorkin's second sum rule fails to entail his
+third, on every lattice up to 8 elements).
 [docs/testing.md](./docs/testing.md) says more.
 
 [cl-falsify]: https://github.com/thephoeron/cl-falsify
 
 ## Platform Support
 
-CI runs the test suite on GitHub Actions for every push and pull request that
-changes Lisp code, a system definition or the CI itself, on Ubuntu 24.04
-(x86-64), with each Lisp installed from its most recent binary release:
+CI runs the test suite on GitHub Actions on seven Lisps on Ubuntu 24.04
+(x86-64), each installed from its most recent binary release, and with SBCL
+on macOS and on Windows. Every push to main, every tag and every pull request
+starts the workflow, but the tests run only when Lisp source (`*.lisp`,
+`*.asd`) or the CI itself (`.github/workflows/`, `.github/ci/`, `*.ps1`) has
+changed since the last commit on the branch whose run passed with all three
+SBCL jobs' tests run; otherwise the tests are skipped and every check
+finishes as passed. A newer commit on a pull request cancels the run still
+going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 79 tests, 3953 trials |
-| Clozure CL | 1.14 (binary release) | passes: 79 tests, 3953 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 79 tests, 3953 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 79 tests, 3953 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 79 tests, 3953 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 79 tests, 3953 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 79 tests, 3953 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 93 tests, 3967 trials |
+| Clozure CL | 1.14 (binary release) | passes: 93 tests, 3967 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 93 tests, 3967 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 93 tests, 3967 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 93 tests, 3967 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 93 tests, 3967 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 93 tests, 3967 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 93 tests, 3967 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 93 tests, 3967 trials |
+| LispWorks on Windows | 8.1 | not in CI; run by hand with `tests/tools/run-tests-lispworks.ps1` |
 
-Only SBCL's result decides whether a CI run passes; each of the others shows
-its own pass or fail. GCL is not tested, because Quicklisp does not support it.
+The three SBCL jobs decide whether a CI run passes; each of the others shows
+its own pass or fail. On Windows every text file is checked out with CR LF
+line ends, and the tests need cl-falsify 0.1.2 or later, the first version
+that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from the CI run on 2026-12-20, on PR 5.
+Results are from the CI run on 2026-12-21, on PR 8.
 
 ## References
 
@@ -383,6 +439,12 @@ Results are from the CI run on 2026-12-20, on PR 5.
   Advanced Series on Mathematical Psychology, World Scientific (2015).
 - L. Narens, "Topological and Orthomodular Modeling of Context in Behavioral
   Science", *Frontiers in Physics* 5:4 (2017).
+- R. D. Sorkin, "Quantum Mechanics as Quantum Measure Theory", *Mod. Phys.
+  Lett. A* 9 (1994) 3119–3128, arXiv:gr-qc/9401003: quantum measures and the
+  sum rules.
+- J. Martin, D. O'Connor, R. D. Sorkin, "The Random Walk in Generalized
+  Quantum Theory", *Phys. Rev. D* 71 (2005) 024029, arXiv:gr-qc/0403085:
+  strong positivity of a decoherence functional.
 - OEIS A006966 (lattices) and A006981 (modular lattices), and J. Kohonen,
   "Generating modular lattices of up to 30 elements", arXiv:1708.03750: the
   counts of unlabeled lattices that the enumeration in the tests is checked
@@ -396,8 +458,9 @@ fixed and given its cl-falsify suite, CI and documentation. It was
 orchestrated by "the Phoeron" Colin J.E. Lupton, who maintains the library.
 Release 1.1.0, the probabilistic lattices, the generic interface and the
 organization by type, with their tests and documentation, was likewise
-written by Claude and orchestrated by Colin, and so was release 1.2.0, the
-probabilistic hyperlattices.
+written by Claude and orchestrated by Colin, and so were release 1.2.0, the
+probabilistic hyperlattices, and release 1.3.0, the quantum measures and
+decoherence functionals.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

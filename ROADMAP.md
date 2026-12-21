@@ -278,6 +278,15 @@ of x ∨ y it speaks of. Three readings, of which the first is suggested:
 
 ## 1.3.0: Complex-valued probabilities (postulate: Sorkin's quantum measures)
 
+**Status.** Implemented in 1.3.0 as the classes
+`quantum-measure-hyperlattice` and `decoherence-hyperlattice`, with their
+versions on a lattice, `quantum-measure-lattice` and `decoherence-lattice`,
+in the package `hyperlattices/quantum-measure`. The postulate below is the
+one the maintainer approved on 2026-12-21, with check 2 run first to inform
+it. The tests in `tests/quantum-measure/` run the four checks at the end of
+this section: checks 1, 3 and 4 hold and check 2 informed the
+postulate, so the milestone does not fall back.
+
 Complex-valued probability is contested, and the accounts below are not
 equivalent. The maintainer's choice is to try Sorkin's quantum measure theory
 first, and to keep the other two as fallbacks known to work in practice: the
@@ -295,28 +304,67 @@ of the measures of their unions, for instance
   I₂(A, B) = |A ⊔ B| − |A| − |B|,
   I₃(A, B, C) = |A ⊔ B ⊔ C| − |A ⊔ B| − |B ⊔ C| − |A ⊔ C| + |A| + |B| + |C|.
 
-Iₙ = 0 is the n-th sum rule, and each rule entails the next. I₂ = 0 is
-classical (Kolmogorov) additivity; I₃ = 0 without I₂ = 0 is the level of
-quantum mechanics. The paper's measure and its interference function I are
-real-valued. Complex values enter through the decoherence functional of
-Hartle ("The Quantum Mechanics of Cosmology", 1991), of which Sorkin's I is
-twice the real part.
+These are eq. (1) of the paper (arXiv v2). Iₙ = 0 is the n-th sum rule, and
+by the lemma that follows eq. (1), Iₙ₊₁(A₀, A₁, …) = Iₙ(A₀ ⊔ A₁, …) −
+Iₙ(A₀, …) − Iₙ(A₁, …), each rule entails the next for mutually disjoint
+sets; the paper defers the lemma's proof to later work. I₂ = 0 is classical
+(Kolmogorov) additivity; I₃ = 0 without I₂ = 0 is the level of quantum
+mechanics. The paper's measure and its interference function I are
+real-valued, and it asks only that a quantum measure be non-negative, through
+the non-negative diagonal of I (p. 8 of v2). A quantum measure need not be
+monotone, and a part can measure more than the whole. For example (worked
+here, not taken from the paper), two histories with amplitudes 1 and −1/2,
+scaled so that the whole measures 1, measure 4 and 1.
+Complex values enter through the decoherence functional of Hartle ("The
+Quantum Mechanics of Cosmology", 1991; not yet read for this roadmap), of
+which Sorkin's I is twice the real part (p. 8 of v2).
 
 **Postulate.** A *quantum measure* on a bounded lattice or hyperlattice L is a
-map μ: L → [0, 1] ∩ ℚ with μ(0) = 0, μ(1) = 1 and I₃ = 0 on every triple with
-pairwise meets 0, the join of a disjoint pair standing for Sorkin's disjoint
-union (on a hyperlattice, with the hyper-valuation reading chosen in 1.2.0).
+map μ: L → ℚ with μ(0) = 0, μ(1) = 1, μ ≥ 0 and I₃ = 0 on every triple of
+non-zero elements with pairwise meets 0. It has no upper bound and need not be
+monotone, so it is not a probability in the sense of 1.1.0 or 1.2.0. The join
+of a disjoint pair stands for Sorkin's disjoint union, and the join of a
+disjoint triple for the union of all three. A bounded hyperlattice's meet is
+single-valued, so "disjoint" means the same as on a lattice; its join is a
+set, so μ of a join is read as in 1.2.0:
+
+- **(A) least value:** μ of a join is the least value of μ on it.
+- **(B) every value:** the law holds for every choice of an element from
+  each join, the join of a triple being (a ∨ b) ∨ c, the union of w ∨ c over
+  w in a ∨ b.
+
+Reading (C) of 1.2.0 is an inequality, so it cannot state I₃ = 0 and is not
+offered for quantum measures.
+
 Its complex form is a *decoherence functional* D: L × L → ℚ[i] that is
 Hermitian (D(y, x) is the conjugate of D(x, y)), additive in each argument on
-disjoint pairs, normalized by D(1, 1) = 1, and gives μ(x) = D(x, x) ≥ 0.
-Sorkin (1994) asks only that diagonal values be non-negative; whether to ask
-for more (every matrix [D(xᵢ, xⱼ)] positive semidefinite) is left open until
-its source is checked.
+disjoint pairs, normalized by D(1, 1) = 1, and gives a quantum measure
+μ(x) = D(x, x). Sorkin (1994) asks only that diagonal values be
+non-negative, which Martin, O'Connor and Sorkin (below) call weak
+positivity, and that is the axiom. *Strong positivity*,
+every matrix [D(xᵢ, xⱼ)] over finitely many elements positive semidefinite,
+is offered as a predicate of its own: J. Martin, D. O'Connor and R. D.
+Sorkin, "The Random Walk in Generalized Quantum Theory", *Phys. Rev. D* 71,
+024029 (2005), DOI
+[10.1103/PhysRevD.71.024029](https://doi.org/10.1103/PhysRevD.71.024029),
+[arXiv gr-qc/0403085v2](https://arxiv.org/abs/gr-qc/0403085v2), Definition 1.
+Whether the arXiv versions of these papers match their published versions
+has not been determined.
+
+Check 2 below found that additivity in each argument does not give I₃ = 0
+on a non-distributive lattice, so I₃ = 0 for μ(x) = D(x, x) is an axiom of
+the decoherence functional too, not a consequence. On a hyperlattice the join
+is a set and D is complex, so no least value applies: D is additive in each
+argument for every element of the join, reading (B) only.
 
 **Relation to 1.1.0.** On pairs with x ∧ y = 0, the valuation law of 1.1.0 is
 Sorkin's second sum rule. On a distributive lattice, a probabilistic lattice is
 therefore a quantum measure with no interference; check 2 shows why
-distributivity is needed.
+distributivity is needed. The converse fails: a quantum measure need not be
+monotone, so the quantum types are not subclasses of the probabilistic
+types. The class for a quantum measure is a subclass of `hyperlattice`, and
+its version on a lattice a subclass of that class and of `lattice`, as
+`probabilistic-lattice` is in 1.2.0; the existing classes do not change.
 
 **Fallbacks.**
 
@@ -351,12 +399,68 @@ falls back to Kirkwood–Dirac, then to Youssef.
    whether quantum measures live on distributive lattices, on Boolean blocks,
    or on all lattices with the hierarchy given up. Search every lattice up to
    8 elements for where the lemma breaks, to inform that choice.
+   *Done first, with `tests/tools/sum-rules.lisp`; see below. The choice
+   made: all bounded lattices and hyperlattices, with the hierarchy claimed
+   on distributive lattices only.*
 3. Double-slit check: on the Boolean algebra of two-time histories of ℂ², with
    projectors that have rational entries (such as onto |0⟩ and |+⟩) and a
    rational density matrix, the decoherence functional is Hermitian and
    bi-additive, μ satisfies I₃ = 0, and some pair of histories has I₂ ≠ 0.
 4. Two states with equal probabilities in one context but different phases
    give different decoherence functionals.
+
+**What the checks found.**
+
+1. Holds: on each of the 36 distributive lattices of 1 to 8 elements,
+   every valuation with P(0) = 0, and so every probabilistic lattice, has
+   I₂ = 0 on every disjoint pair and I₃ = 0 on every disjoint triple. The
+   conditions are linear, so the tests check a basis of the valuations of
+   each lattice. The library accepts the height probability of each as a
+   quantum measure with no interference. On the 31 modular lattices up to
+   8 elements that are not distributive, the height probability is a
+   quantum measure exactly on the 16 that have no disjoint triple, where
+   the third sum rule asks nothing, and fails it on the other 15.
+2. `tests/tools/sum-rules.lisp` settles both questions by exact linear
+   algebra over the rationals on every lattice of 1 to 8 elements: (M)
+   whether every μ with μ(0) = 0 and I₂ = 0 on every disjoint pair has
+   I₃ = 0 on every disjoint triple, and (D) whether every symmetric B that
+   is additive in each argument on disjoint pairs has I₃ = 0 for
+   μ(x) = B(x, x). B stands for the real part of a decoherence functional,
+   which alone decides μ. Its output on SBCL 2.6.11:
+
+   | Size | Lattices | Distributive | With a disjoint triple | Lemma's hypothesis fails | (M) fails | (D) fails | Fails on distributive |
+   | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+   | 5 | 5 | 3 | 1 | 1 | 1 | 1 | 0 |
+   | 6 | 15 | 5 | 4 | 4 | 3 | 3 | 0 |
+   | 7 | 53 | 8 | 17 | 17 | 9 | 9 | 0 |
+   | 8 | 222 | 15 | 83 | 82 | 32 | 32 | 0 |
+
+   Lattices of 1 to 4 elements have no disjoint triple. (M) and (D) fail on
+   the same 45 lattices, none distributive, and each has a witness with
+   μ ≥ 0 and μ(1) = 1; on M₃ they are μ = (0, ½, ½, ½, 1) with I₂ = 0 and
+   I₃ = −½, and μ = (0, ¼, ¼, ¼, 1) with I₂ = ½ and I₃ = −5/4. The lemma's
+   hypothesis fails on 59 more lattices where both entailments still hold,
+   because I₂ = 0 leaves too few measures: on 19 of them no such μ has
+   μ(1) = 1. The tests run the same search and check the library against
+   it: it refuses every witness, as a quantum measure and as a decoherence
+   functional, for the third sum rule, and accepts a normalized additive
+   measure on each of the 235 lattices where the entailment holds and the
+   search finds one.
+3. Holds: the four histories of a qubit, |0⟩ or |1⟩ at the first time and
+   |+⟩ or |−⟩ at the second, have class operators B A with rational
+   entries, and their 16 sets form a Boolean lattice. For the pure states
+   3/5 |0⟩ + 4/5 |1⟩ and 3/5 |0⟩ + 4i/5 |1⟩, and for the mixed state of
+   3/5 |0⟩ + 4/5 |1⟩ and 4/5 |0⟩ − 3/5 |1⟩ with weights 1/2,
+   D(S, T) = Tr(C_S ρ C_T†) is Hermitian, additive, normalized and strongly
+   positive, μ satisfies I₃ = 0, and I₂ = 2 Re D on every disjoint pair.
+   For 3/5 |0⟩ + 4/5 |1⟩, the histories |0⟩|+⟩ and |1⟩|+⟩ measure 9/50
+   and 16/50, together 49/50, so I₂ = 12/25 ≠ 0.
+4. Holds: 3/5 |0⟩ + 4/5 |1⟩ and 3/5 |0⟩ + 4i/5 |1⟩ give |0⟩ and |1⟩ at
+   the first time the same measures, 9/25 and 16/25, which add up, so a
+   probabilistic lattice on those four sets cannot tell them apart. Their
+   decoherence functionals differ: D(|0⟩|+⟩, |1⟩|+⟩) is 6/25 for the first
+   and −6i/25 for the second. So do their measures of |+⟩ at the second
+   time, 49/50 and 1/2.
 
 ## 1.4.0: Quantum lattices (postulate built on published results)
 
@@ -584,8 +688,9 @@ Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
   choice, informed by the counts in 1.2.0. Up to 4 elements (B) admits only
   a lattice's own joins, so the choice is between (A) and (C). The library
   offers all three for now.
-- Whether a decoherence functional should be strongly positive, and whether
-  Sorkin's account passes the checks of 1.3.0 or the milestone falls back.
+- Whether a decoherence functional should be strongly positive (1.3.0
+  offers it as a predicate, not an axiom), and whether Sorkin's account
+  passes the checks of 1.3.0 or the milestone falls back.
 - How group-theoretic constraints on a quantum hyperlattice trade expressive
   power against structure.
 - How these types would serve quantum metamachines in open-blackfire, and whether

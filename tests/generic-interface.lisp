@@ -17,7 +17,7 @@
   '(:hyperlattices/generic-interface :hyperlattices/conditions :hyperlattices/finite-hyperstructure
     :hyperlattices/superlattice :hyperlattices/hyperlattice :hyperlattices/lattice
     :hyperlattices/m-hyperlattice :hyperlattices/probabilistic-hyperlattice
-    :hyperlattices/probabilistic-lattice)
+    :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure)
   "The packages whose external symbols HYPERLATTICES re-exports.")
 
 (defparameter *signatures*
@@ -146,7 +146,27 @@
     (hyperlattices:hyper-valuation-p (hyperlattice probability &key reading)
      (hyperlattices:hyperlattice))
     (hyperlattices:probability-reading (structure)
-     (hyperlattices:probabilistic-hyperlattice)))
+     (hyperlattices:probabilistic-hyperlattice))
+    (hyperlattices:make-quantum-measure-hyperlattice (hyperlattice measure &key reading check)
+     (hyperlattices:hyperlattice))
+    (hyperlattices:quantum-measure-p (hyperlattice measure &key reading)
+     (hyperlattices:hyperlattice))
+    (hyperlattices:quantum-measure (structure x)
+     (hyperlattices:quantum-measure-hyperlattice))
+    (hyperlattices:quantum-measures (structure)
+     (hyperlattices:quantum-measure-hyperlattice))
+    (hyperlattices:measure-reading (structure)
+     (hyperlattices:quantum-measure-hyperlattice))
+    (hyperlattices:interference (structure &rest elements)
+     (hyperlattices:quantum-measure-hyperlattice))
+    (hyperlattices:make-decoherence-hyperlattice (hyperlattice functional &key check)
+     (hyperlattices:hyperlattice))
+    (hyperlattices:decoherence-functional-p (hyperlattice functional)
+     (hyperlattices:hyperlattice))
+    (hyperlattices:decoherence (structure x y)
+     (hyperlattices:decoherence-hyperlattice))
+    (hyperlattices:strongly-positive-p (structure)
+     (hyperlattices:decoherence-hyperlattice)))
   "Every generic function with a method on T, with its lambda list and the
 types its leading required arguments must have: the interface the tests
 hold the library to.")
@@ -164,7 +184,13 @@ hold the library to.")
     (hyperlattices:probabilistic-hyperlattice
      (hyperlattices:make-probabilistic-hyperlattice
       (hyperlattices:upset-hyperlattice (hyperlattices:chain-lattice 2)) '((0 . 0) (1 . 1))))
-    (hyperlattices:probabilistic-lattice (hyperlattices:height-probability (hyperlattices:chain-lattice 2)))))
+    (hyperlattices:probabilistic-lattice (hyperlattices:height-probability (hyperlattices:chain-lattice 2)))
+    (hyperlattices:quantum-measure-hyperlattice
+     (hyperlattices:make-quantum-measure-hyperlattice
+      (hyperlattices:upset-hyperlattice (hyperlattices:chain-lattice 2)) '((0 . 0) (1 . 1))))
+    (hyperlattices:decoherence-hyperlattice
+     (hyperlattices:make-decoherence-hyperlattice
+      (hyperlattices:chain-lattice 2) (lambda (x y) (* x y))))))
 
 (defun near-miss (type)
   "An object of the class just above TYPE, or 42 for FINITE-HYPERSTRUCTURE."
@@ -174,7 +200,10 @@ hold the library to.")
      (hyperlattices:make-superlattice '(0 1) (lambda (a b) (list (max a b))) (lambda (a b) (list (min a b)))))
     (hyperlattices:probabilistic-hyperlattice (hyperlattices:lashkenari-davvaz-hyperlattice))
     (hyperlattices:lattice (hyperlattices:lashkenari-davvaz-hyperlattice))
-    (hyperlattices:probabilistic-lattice (hyperlattices:chain-lattice 2))))
+    (hyperlattices:probabilistic-lattice (hyperlattices:chain-lattice 2))
+    (hyperlattices:quantum-measure-hyperlattice (hyperlattices:chain-lattice 2))
+    (hyperlattices:decoherence-hyperlattice
+     (hyperlattices:make-quantum-measure-hyperlattice (hyperlattices:chain-lattice 2) '((0 . 0) (1 . 1))))))
 
 (defun required-count (lambda-list)
   (or (position-if (lambda (item) (member item lambda-list-keywords)) lambda-list)

@@ -29,8 +29,9 @@ the trials run: they are corroborated, not proven.
 | `generic-interface` | `tests/generic-interface.lisp` | Every exported generic function has a method on `t`; a wrong type signals `type-error` naming the argument and the type; the most specific method runs; `hyperlattices` exports exactly its component packages' symbols. |
 | `hyperlattices/probabilistic-lattice-test:all` | `tests/probabilistic-lattice/` | Probabilistic lattices and the lattice properties: known answers, refusals, and the brute-force checks of [ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md) over every lattice of up to 8 elements and every distributive lattice of the down-sets of an order of up to 6 points. |
 | `hyperlattices/probabilistic-hyperlattice-test:all` | `tests/probabilistic-hyperlattice/` | Probabilistic hyperlattices and the three readings: known answers, refusals, and the brute-force checks of ROADMAP.md over every lattice of up to 8 elements, the upset hyperlattice of every lattice of up to 6, and every join hyperlattice on the meet of a lattice of up to 4. |
+| `hyperlattices/quantum-measure-test:all` | `tests/quantum-measure/` | Quantum measures and decoherence functionals: known answers, refusals, and the four brute-force checks of ROADMAP.md, over every lattice of up to 8 elements and the histories of a qubit. |
 
-The run on SBCL 2.6.11 is 79 tests and 3953 trials, in about 9 seconds.
+The run on SBCL 2.6.11 is 93 tests and 3967 trials, in about 11 seconds.
 The enumeration of lattices is checked against OEIS A006966 (1, 1, 1, 2,
 5, 15, 53, 222 lattices of 1 to 8 elements) and the count of modular ones
 against OEIS A006981 and Kohonen's table (1, 1, 1, 2, 4, 8, 16, 34).
@@ -45,10 +46,11 @@ Each tool is a script, run from the repository root with
 
 | Tool | What it does |
 | --- | --- |
-| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. Every branch of the library is covered. |
-| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 49 breaks, all caught, and no test fails after the restore. |
+| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 every branch of the library is covered except four that sb-cover counts in `src/quantum-measure.lisp` (86 of its 90) but marks on no line of the source. |
+| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 59 breaks, all caught, and no test fails after the restore. |
 | `hasse-diagrams.lisp` | Writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG, from the library's own covering relation. |
 | `examples.lisp` | Runs every example in `docs/`, each page in a fresh SBCL, and compares each result with the one on the page. |
+| `sum-rules.lisp` | Prints check 2 of milestone 1.3.0: on every lattice of up to 8 elements, whether Sorkin's second sum rule entails his third, by exact linear algebra, with a witness for every lattice where it does not. The suite `hyperlattices/quantum-measure-test:all` checks the same search. |
 | `exports.lisp` | Checks that every exported symbol is named on its package's page, that every generic function has a heading on the page of the type it is documented with, and that `hyperlattices` exports exactly the symbols of its component packages. |
 
 `examples.lisp` and `exports.lisp` run on SBCL; continuous integration
@@ -56,12 +58,49 @@ doesn't run them.
 
 ## Continuous integration
 
-GitHub Actions runs the tests for every push and pull request that
-changes Lisp code, a system definition or the CI itself, on seven Lisps:
-SBCL, Clozure CL, ECL, ABCL, Clasp, CLISP and CMUCL, each installed from
-its most recent binary release. Only SBCL's result decides whether a run
-passes; each of the others shows its own pass or fail. The README lists
-the versions and the latest results.
+GitHub Actions starts the workflow for every push to main, every tag,
+every commit on a pull request and every run started by hand. Its first
+job, `changes` (`.github/ci/changes.sh`), decides whether the tests run:
+they run when Lisp source (`*.lisp`, `*.asd`) or the CI itself
+(`.github/workflows/`, `.github/ci/`, `*.ps1`) has changed since the
+last commit on the branch whose run passed with all three SBCL jobs'
+tests run, and when there is no such commit or it can't tell. Otherwise
+the macOS and Windows jobs are skipped and each Linux job skips its
+steps, and every check finishes as passed. A newer commit on a pull
+request cancels the run still going for an older one.
+
+When the tests run, they run on Ubuntu 24.04 on seven Lisps: SBCL,
+Clozure CL, ECL, ABCL, Clasp, CLISP and CMUCL, each installed from its
+most recent binary release. It also runs them with SBCL on macOS, from Homebrew, and
+with SBCL 2.6.11 on Windows, from sbcl.org's installer. The three SBCL
+jobs decide whether a run passes; each of the other six shows its own
+pass or fail. The README lists the versions and the latest results.
+
+The Windows job checks out every text file with CR LF line ends, shows
+how many of the `.lisp` and `.asd` files have them, and fails unless
+all do, so the tests run on source with Windows line ends. It also runs
+`tests/tools/run-tests-lispworks.ps1` with SBCL, in both Windows
+PowerShell and PowerShell 7, and once with a Lisp that is not there, to
+check that the runner passes and fails as it should.
 
 The tests don't depend on line endings: none reads a file, and the
-examples and reports they compare are made in memory.
+examples and reports they compare are made in memory. The source reads
+the same with CR LF: no `FORMAT` string in the library or its tools
+ends a line with `~`, since a CR before the line end would follow the
+tilde.
+
+## LispWorks on Windows
+
+CI has no LispWorks. To run the tests with LispWorks 8.1 on Windows, put
+Quicklisp in `quicklisp\` in the folder that LispWorks's
+`user-homedir-pathname` names, and cl-falsify in
+`quicklisp\local-projects\`. Then, from the top of the checkout:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/tools/run-tests-lispworks.ps1
+```
+
+It starts `lw81.exe` from the PATH on `.github/ci/run-tests.lisp`, shows
+what LispWorks printed, and ends with `LISPWORKS-TESTS-PASSED` and status
+0, or `LISPWORKS-TESTS-FAILED` and status 1. `-Program` names another
+LispWorks executable, and `-Lisp sbcl` runs the same check with SBCL.

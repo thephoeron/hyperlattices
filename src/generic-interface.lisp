@@ -6,7 +6,8 @@
 ;;;; One generic function for every operation on a structure. The type
 ;;;; packages specialize them on their classes: methods for every type are
 ;;;; on FINITE-HYPERSTRUCTURE, the lattice properties are on LATTICE, and the
-;;;; probabilities are on HYPERLATTICE, LATTICE and PROBABILISTIC-HYPERLATTICE.
+;;;; probabilities are on HYPERLATTICE, LATTICE and PROBABILISTIC-HYPERLATTICE,
+;;;; and the quantum measures on HYPERLATTICE and QUANTUM-MEASURE-HYPERLATTICE.
 ;;;; Each generic function also has a method on T for the structure
 ;;;; arguments it names, which signals TYPE-ERROR for an argument of no type
 ;;;; it applies to.
@@ -521,3 +522,105 @@ so all three.")
   (:method (structure)
     (%no-method-applies 'probability-reading (list structure)
                         '(hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice))))
+
+;;; Quantum measures
+
+(defgeneric make-quantum-measure-hyperlattice (hyperlattice measure &key reading check)
+  (:documentation "Make a QUANTUM-MEASURE-HYPERLATTICE from the bounded HYPERLATTICE and
+MEASURE, a function of an element or an alist from elements to values, every
+value a rational. READING is :LEAST (the default) or :EVERY, and says how the
+quantum measure of a join that is a set is read: its least value, or every
+value. With CHECK (the default) the hyperlattice axioms, mu(0) = 0,
+mu(1) = 1, mu >= 0 and the third sum rule (Sorkin's I3 = 0 on every triple
+of non-zero elements with pairwise meets 0) are verified, and an
+AXIOM-VIOLATION is signalled on failure. Given a LATTICE, it returns a
+QUANTUM-MEASURE-LATTICE.")
+  (:method (hyperlattice measure &key reading check)
+    (declare (ignore measure reading check))
+    (%no-method-applies 'make-quantum-measure-hyperlattice (list hyperlattice)
+                        '(hyperlattices/hyperlattice:hyperlattice))))
+
+(defgeneric quantum-measure-p (hyperlattice measure &key reading)
+  (:documentation "True when MEASURE, given as for MAKE-QUANTUM-MEASURE-HYPERLATTICE, is a
+quantum measure on the bounded HYPERLATTICE under READING: mu(0) = 0,
+mu(1) = 1, mu >= 0 and the third sum rule. The second value is
+(AXIOM . WITNESSES) for the first axiom that fails.")
+  (:method (hyperlattice measure &key reading)
+    (declare (ignore measure reading))
+    (%no-method-applies 'quantum-measure-p (list hyperlattice)
+                        '(hyperlattices/hyperlattice:hyperlattice))))
+
+(defgeneric quantum-measure (structure x)
+  (:documentation "The quantum measure of the element X.")
+  (:method (structure x)
+    (declare (ignore x))
+    (%no-method-applies 'quantum-measure (list structure)
+                        '(hyperlattices/quantum-measure:quantum-measure-hyperlattice))))
+
+(defgeneric quantum-measures (structure)
+  (:documentation "A fresh alist of (element . quantum measure), in carrier order.")
+  (:method (structure)
+    (%no-method-applies 'quantum-measures (list structure)
+                        '(hyperlattices/quantum-measure:quantum-measure-hyperlattice))))
+
+(defgeneric measure-reading (structure)
+  (:documentation "The reading of the third sum rule that STRUCTURE satisfies: :LEAST or
+:EVERY. A decoherence structure always has :EVERY. On a lattice the two
+readings agree.")
+  (:method (structure)
+    (%no-method-applies 'measure-reading (list structure)
+                        '(hyperlattices/quantum-measure:quantum-measure-hyperlattice))))
+
+(defgeneric interference (structure &rest elements)
+  (:documentation "Sorkin's interference term I_n of the n ELEMENTS (Mod. Phys. Lett. A 9
+(1994), eq. (1)): the sum, over every non-empty subset S of ELEMENTS, of
+(-1)^(n - |S|) times the quantum measure of the join of S. The ELEMENTS must be
+non-zero with pairwise meets 0; otherwise a HYPERLATTICE-ERROR is signalled.
+The first value reads the measure of a join that is a set as its least
+value; the second is the sorted list of the values over every choice of an
+element from each join. On a lattice the list is the first value alone.")
+  (:method (structure &rest elements)
+    (declare (ignore elements))
+    (%no-method-applies 'interference (list structure)
+                        '(hyperlattices/quantum-measure:quantum-measure-hyperlattice))))
+
+(defgeneric make-decoherence-hyperlattice (hyperlattice functional &key check)
+  (:documentation "Make a DECOHERENCE-HYPERLATTICE from the bounded HYPERLATTICE and
+FUNCTIONAL, a function of two elements or an alist from conses (x . y) to
+values, every value a rational or a complex rational such as #C(1/2 -1/3).
+With CHECK (the default) the hyperlattice axioms, Hermitian symmetry, additivity
+in each argument on disjoint pairs (for every element of their join, with
+D(0, z) = 0) and the axioms of the quantum measure mu(x) = D(x, x) under
+reading :EVERY are verified, and an AXIOM-VIOLATION is signalled on failure.
+Given a LATTICE, it returns a DECOHERENCE-LATTICE.")
+  (:method (hyperlattice functional &key check)
+    (declare (ignore functional check))
+    (%no-method-applies 'make-decoherence-hyperlattice (list hyperlattice)
+                        '(hyperlattices/hyperlattice:hyperlattice))))
+
+(defgeneric decoherence-functional-p (hyperlattice functional)
+  (:documentation "True when FUNCTIONAL, given as for MAKE-DECOHERENCE-HYPERLATTICE, is a
+decoherence functional on the bounded HYPERLATTICE. The second value is
+(AXIOM . WITNESSES) for the first axiom that fails.")
+  (:method (hyperlattice functional)
+    (declare (ignore functional))
+    (%no-method-applies 'decoherence-functional-p (list hyperlattice)
+                        '(hyperlattices/hyperlattice:hyperlattice))))
+
+(defgeneric decoherence (structure x y)
+  (:documentation "The value D(X, Y) of the decoherence functional.")
+  (:method (structure x y)
+    (declare (ignore x y))
+    (%no-method-applies 'decoherence (list structure)
+                        '(hyperlattices/quantum-measure:decoherence-hyperlattice))))
+
+(defgeneric strongly-positive-p (structure)
+  (:documentation "True when the decoherence functional of STRUCTURE is strongly positive
+(Martin, O'Connor and Sorkin, Phys. Rev. D 71 (2005) 024029, Definition 1):
+every matrix [D(x_i, x_j)] over finitely many elements is positive
+semidefinite, which holds exactly when the matrix over all the elements is.
+Checked in exact arithmetic. The second value is a list of elements whose
+matrix has a negative determinant, or NIL.")
+  (:method (structure)
+    (%no-method-applies 'strongly-positive-p (list structure)
+                        '(hyperlattices/quantum-measure:decoherence-hyperlattice))))
