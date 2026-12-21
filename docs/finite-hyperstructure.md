@@ -163,6 +163,16 @@ it fails.
 | `:third-sum-rule` | I₃(*a*, *b*, *c*) = 0 on non-zero *a*, *b*, *c* with pairwise meets 0, under the structure's reading (Sorkin, 1994) |
 | `:decoherence-hermitian` | D(*y*, *x*) is the complex conjugate of D(*x*, *y*) |
 | `:decoherence-additive` | D(0, *z*) = 0, and D(*w*, *z*) = D(*x*, *z*) + D(*y*, *z*) for *w* ∈ *x* ∨ *y* when *x* ∧ *y* = 0 |
+| `:orthocomplement-involution` | *x*⊥⊥ = *x* |
+| `:orthocomplement-order-reversing` | *x* ≤ *y* implies *y*⊥ ≤ *x*⊥ |
+| `:orthocomplement-complement` | *x* ∧ *x*⊥ = 0 and *x* ∨ *x*⊥ = 1 |
+| `:orthomodular` | *x* ≤ *y* implies *y* = *x* ∨ (*x*⊥ ∧ *y*) |
+| `:state-normalized` | *s*(0) = 0 and *s*(1) = 1 |
+| `:state-non-negative` | *s*(*x*) ≥ 0 |
+| `:state-additive` | *s*(*x* ∨ *y*) = *s*(*x*) + *s*(*y*) when *x* ≤ *y*⊥ |
+| `:decoherence-orthogonal-zero` | D(*x*, *y*) = 0 when *x* ≤ *y*⊥ |
+| `:decoherence-orthogonal-additive` | D(*x* ∨ *y*, *z*) = D(*x*, *z*) + D(*y*, *z*) when *x* ≤ *y*⊥ |
+| `:decoherence-strongly-positive` | the matrix of all the values of D is positive semidefinite |
 
 Each class requires the axioms of its superclasses and its own. A
 superlattice requires the non-empty, idempotent, commutative and
@@ -173,6 +183,11 @@ probabilistic lattice adds `:probability-normalized`,
 measure structure adds `:measure-normalized`, `:measure-non-negative` and
 `:third-sum-rule` to a hyperlattice's, and a decoherence structure adds
 `:decoherence-hermitian` and `:decoherence-additive` to those. An
+ortholattice adds the three `:orthocomplement-` axioms to a lattice's, an
+orthomodular lattice `:orthomodular` to those, a quantum lattice the three
+`:state-` axioms, and one with a decoherence functional
+`:decoherence-hermitian`, `:decoherence-orthogonal-zero`,
+`:decoherence-orthogonal-additive` and `:decoherence-strongly-positive`. An
 m-hyperlattice requires `:preorder` and the two non-empty axioms. The
 class's list is computed by an internal generic function with the
 `append` method combination, so a subclass adds its axioms without

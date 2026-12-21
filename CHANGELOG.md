@@ -4,6 +4,65 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - UNRELEASED
+
+Roadmap milestone 1.4.0: ortholattices, orthomodular lattices and quantum
+lattices, a postulate of this library. Every symbol 1.3.0 exported is still
+exported, with the same lambda list, and the class hierarchy of 1.3.0 is
+kept, with four classes added under `lattice`.
+
+### Added
+
+- `ortholattice`, a finite lattice with an orthocomplement, and
+  `orthomodular-lattice`, in the package `hyperlattices/ortholattice`, with
+  the constructors `horizontal-lattice` (MOₙ) and `pasted-lattice` (blocks
+  pasted as in a Greechie diagram).
+- `quantum-lattice`, an orthomodular lattice with a state s: s ≥ 0,
+  s(1) = 1, additive on orthogonal pairs; and `decoherence-quantum-lattice`,
+  whose state is the diagonal of a strongly positive decoherence functional,
+  additive on orthogonal pairs and 0 on them. Both are in the package
+  `hyperlattices/quantum-lattice`.
+- Seventeen generic functions: `make-ortholattice`,
+  `make-orthomodular-lattice`, `orthocomplementations`, `orthocomplement`,
+  `orthogonal-p`, `commutes-p`, `orthomodular-p`, `blocks`,
+  `make-quantum-lattice`, `state-p`, `find-state`, `mix-states`,
+  `estimate-state`, `make-decoherence-quantum-lattice`, `born-lattice`,
+  `conditional-quasiprobability` and `representing-density-matrix`, each with
+  a method on `t` that signals `type-error`.
+- Methods for the new classes on `probability`, `probabilities`,
+  `decoherence`, `strongly-positive-p` and `direct-product`.
+- The axioms `:orthocomplement-involution`,
+  `:orthocomplement-order-reversing`, `:orthocomplement-complement`,
+  `:orthomodular`, `:state-normalized`, `:state-non-negative`,
+  `:state-additive`, `:decoherence-orthogonal-zero`,
+  `:decoherence-orthogonal-additive` and `:decoherence-strongly-positive`.
+- Tests of the new types, and the eight checks of [ROADMAP.md](ROADMAP.md),
+  with what they found recorded there; 26 deliberate breaks.
+- `tests/tools/join-readings.lisp`, the search that informs milestone 1.5.0.
+- Documentation: a page for each new package, four Hasse diagrams, and two
+  experiments.
+
+### Changed
+
+- The `type-error` that `probability`, `probabilities`, `decoherence` and
+  `strongly-positive-p` signal has a wider expected type, such as
+  `(or probabilistic-hyperlattice quantum-lattice)`, since they apply to two
+  unrelated classes now.
+- ROADMAP.md: the decoherence functional of 1.4.0 is additive on orthogonal
+  pairs, not on every pair with meet 0. On MO₂ the axioms of 1.3.0 accept no
+  decoherence functional, and the only quantum measure they accept is no
+  state. The classes of 1.3.0 are unchanged, and docs/quantum-measure.md
+  says where each kind belongs.
+- CI: the first push of a new branch is compared with the last commit on main
+  whose tests passed, so it no longer runs every test when no Lisp source
+  changed. Downloads are tried again after a dropped connection.
+- `tests/tools/deliberate-breaks.lisp` can run in parts at the same time,
+  with `BREAKS_PART`.
+- Internal helpers of quantum measures (the exact test for positive
+  semidefinite matrices and the readers of tables of values) are shared with
+  the new packages through `hyperlattices/internals`, which is not part of
+  the API.
+
 ## [1.3.0] - UNRELEASED
 
 Roadmap milestone 1.3.0: quantum measures, after R. D. Sorkin's quantum

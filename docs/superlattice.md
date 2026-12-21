@@ -70,7 +70,8 @@ default) the axioms of the product's class are checked.
 The class of the product is the most specific class both factors share,
 because the method that runs is the most specific one that applies:
 [`hyperlattice`](hyperlattice.md) × `hyperlattice` and
-[`lattice`](lattice.md) × `lattice` have methods of their own, and
+[`lattice`](lattice.md) × `lattice` have methods of their own, as have the
+two classes of [ortholattices](ortholattice.md), and
 [`m-hyperlattice`](m-hyperlattice.md), which is not a superlattice, has
 none.
 

@@ -98,6 +98,13 @@ probability."
   "An element (a . b) of a direct product, as a,b."
   (format nil "~A,~A" (car x) (cdr x)))
 
+(defun pasted-label (x)
+  "An element of a PASTED-LATTICE or a HORIZONTAL-LATTICE: a prime marks the
+orthocomplement of an atom."
+  (cond ((integerp x) (format nil "~:[~D~;~D'~]" (minusp x) (abs x)))
+        ((consp x) (format nil "~A'" (keyword-label (second x))))
+        (t (keyword-label x))))
+
 (defun subset-label (x)
   "A subset of atoms a, b, c, ... given as a bit mask, or 0 for the empty set."
   (if (zerop x)
@@ -120,6 +127,16 @@ squared norm of the sum of their vectors B A psi."
           when (logbitp k set)
             do (setf sum (mapcar #'+ sum vector)))
     (+ (expt (first sum) 2) (expt (second sum) 2))))
+
+(defparameter *qubit*
+  (flet ((matrix (&rest rows) (make-array '(2 2) :initial-contents rows)))
+    (born-lattice (horizontal-lattice 2)
+                  (list (cons 1 (matrix '(1 0) '(0 0)))
+                        (cons -1 (matrix '(0 0) '(0 1)))
+                        (cons 2 (matrix '(1/2 1/2) '(1/2 1/2)))
+                        (cons -2 (matrix '(1/2 -1/2) '(-1/2 1/2))))
+                  (matrix '(9/25 #C(0 -12/25)) '(#C(0 12/25) 16/25))))
+  "The qubit 3/5 |0> + 4i/5 |1> measured along z, block 1, and x, block 2.")
 
 (let ((directory (merge-pathnames "docs/assets/images/hasse/" (uiop:getcwd))))
   (ensure-directories-exist directory)
@@ -153,7 +170,22 @@ squared norm of the sum of their vectors B A psi."
                          "Hasse diagram of the sets of four two-time histories of a qubit, a = |0>|+>, b = |1>|+>, c = |0>|->, d = |1>|->, with the quantum measure of 3/5 |0> + 4/5 |1>"
                          :note (let ((q (make-quantum-measure-hyperlattice
                                          (boolean-lattice 4) #'history-measure)))
-                                 (lambda (x) (princ-to-string (quantum-measure q x))))))
+                                 (lambda (x) (princ-to-string (quantum-measure q x)))))
+                   (list "mo2" (horizontal-lattice 2) #'pasted-label
+                         "Hasse diagram of MO2: 0, the atoms 1, 1', 2 and 2', and the unit")
+                   (list "mo2-qubit" (horizontal-lattice 2) #'pasted-label
+                         "Hasse diagram of MO2 with the Born probabilities of the qubit 3/5 |0> + 4i/5 |1>: 9/25 and 16/25 along z, 1/2 and 1/2 along x"
+                         :note (lambda (x) (princ-to-string (probability *qubit* x))))
+                   (list "o6" (lattice-from-order
+                               '(:bottom :a (:not :b) :b (:not :a) :top)
+                               (lambda (x y)
+                                 (or (equal x y) (eq x :bottom) (eq y :top)
+                                     (and (eq x :a) (eq y :b))
+                                     (and (equal x '(:not :b)) (equal y '(:not :a))))))
+                         #'pasted-label
+                         "Hasse diagram of the hexagon O6: 0 < a < b < 1 beside 0 < b' < a' < 1")
+                   (list "two-blocks" (pasted-lattice '((:a :b :c) (:c :d :e))) #'pasted-label
+                         "Hasse diagram of the pasting of the blocks {a, b, c} and {c, d, e}, with five atoms and their orthocomplements"))
         do (format t "~&wrote ~A~%"
                    (apply #'write-hasse-svg lattice label title
                           (merge-pathnames (format nil "~A.svg" name) directory)

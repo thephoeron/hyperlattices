@@ -473,9 +473,13 @@ falls back to Kirkwood–Dirac, then to Youssef.
 
 ## 1.4.0: Quantum lattices (postulate built on published results)
 
-**Status.** In progress. The maintainer approved the postulate below on
-2026-12-21, after exact checks on MO₂ showed that the decoherence functional
-of 1.3.0 cannot be used here.
+**Status.** Implemented in 1.4.0 as the classes `ortholattice` and
+`orthomodular-lattice`, in the package `hyperlattices/ortholattice`, and
+`quantum-lattice` and `decoherence-quantum-lattice`, in the package
+`hyperlattices/quantum-lattice`. The maintainer approved the postulate below
+on 2026-12-21. The tests in `tests/ortholattice/` and
+`tests/quantum-lattice/` run the checks at the end of this section, and
+`tests/tools/join-readings.lisp` the search for 1.5.0.
 
 **Definitions.** An *orthocomplemented lattice* adds an order-reversing
 involution x ↦ x⊥ with x ∧ x⊥ = 0 and x ∨ x⊥ = 1. It is *orthomodular* when
@@ -630,6 +634,43 @@ hyperlattice, no reading of the join gives a D that tells apart two elements
 of one join of orthogonal elements (see 1.5.0). A failure of 6 or 7 leaves
 1.4.0 with states only; a failure of the third leaves 1.5.0 with states only.
 
+**What the checks found.** No check failed, so the decoherence functional
+stays. All arithmetic is exact, on SBCL 2.6.11.
+
+1. Holds on 2¹ to 2⁴: additivity on orthogonal pairs leaves one free value for
+   each atom, and each distribution in quarters on the atoms (1, 5, 15 and 35
+   of them) is a state and satisfies the valuation law. Each of these lattices
+   has one orthocomplement, the set complement.
+2. Holds: of the 441 states of MO₂ whose two free probabilities are multiples
+   of 1/20, a density matrix gives 317 when the two axes of the qubit are at
+   right angles, 249 when n·m = 3/5, 293 when n·m = 7/25 and 55 when
+   n·m = 99/101. In every case they are those whose shortest Bloch vector has
+   length at most 1.
+3. No orthomodular lattice of 2 to 12 elements is stateless: there are 10, and
+   each has a state. A stateless one was built instead of searched for. Its 36
+   atoms are the pairs of a point and a line through it in the affine plane of
+   order 3, its blocks the 4 pairs of each of the 9 points and the 3 pairs of
+   each of the 12 lines, and it has 128 elements. A state would add up over
+   the atoms to 9 and to 12. It has not been compared with Greechie's own
+   example, whose paper could not be read, and how small a stateless
+   lattice can be was not settled.
+4. Holds on all 84 ortholattices of 2 to 12 elements (1, 1, 2, 5, 15 and 60 by
+   size): the five conditions and Eq. 2.56 are all true or all false on each.
+5. Over every lattice of up to 8 elements, 856 maps to complements satisfy
+   both De Morgan laws and are no involutions: 4, 21, 112 and 719 of them, on
+   2, 4, 7 and 17 lattices of 5, 6, 7 and 8 elements. Those that are
+   involutions all reverse the order, and are exactly the orthocomplements
+   the library lists.
+6. Holds for five density matrices of ℂ² on MO₂ and MO₃, and for three of ℂ³
+   on two bases, one pair of bases with no two vectors orthogonal and one
+   pair that shares a vector. D gives the density matrix back uniquely in the
+   first two cases, and not when the bases share a vector.
+7. Holds: (1 ± σ_y)/2 both give 1/2 on every atom of MO₂, but D(a, b) is
+   (1 ∓ i)/4.
+8. Holds for 20 pure states of a qubit along three axes: 708 conditional
+   values equal the weak values computed from the vectors, and satisfy the
+   four laws. 420 of them are complex, negative or above 1.
+
 ## 1.5.0: Quantum hyperlattices (postulate)
 
 **Postulate.** An *orthocomplemented hyperlattice* is a bounded hyperlattice
@@ -646,8 +687,45 @@ the same D. On `(upset-hyperlattice L)` that leaves no D at all as soon as L
 has three mutually orthogonal elements. The conditional form is additive in
 the same way and has the same problem. A candidate is to read D at the least
 element of the join, where the join has one; on an upset hyperlattice that is
-the join of L. The search that ends 1.4.0 tests it on other orthomodular
-hyperlattices, before any code for this milestone is planned.
+the join of L.
+
+*What the search found.* `tests/tools/join-readings.lisp` takes an
+orthomodular lattice L for the meet and ⊥, writes x ⊔ y for its join, and
+asks each reading for a D with D(1, 1) = 1, whether it tells apart two
+elements of one join of orthogonal elements, and that D(x, x) and
+D(x⊥, x⊥) add up to 1. Only the joins of orthogonal elements matter to D.
+These are the ways to choose them that extend to an orthomodular
+hyperlattice: all of them on 2 and 4 elements, and on MO₂ and MO₃ those that
+every automorphism preserves.
+
+| L | Ways | `every`: a D exists | `least`: every join has a least element | `least`: a D exists | `least`: D tells apart | `lattice`: D tells apart |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 elements | 4 | 1 | 4 | 2 | 1 | 3 |
+| 2² | 9724 | 33 | 3922 | 249 | 220 | 9723 |
+| MO₂ | 898 | 1 | 290 | 5 | 4 | 897 |
+| MO₃ | 898 | 1 | 290 | 5 | 4 | 897 |
+
+- *Additivity for every element* leaves almost nothing. On MO₂ and MO₃ the
+  only survivor is L itself, whose joins are single elements.
+- *The least element* works beyond the upset hyperlattices, but most
+  hyperjoins have a join with no least element.
+- *The join of L* always works. The orthomodular condition puts x ⊔ y in
+  x ∨ y whenever x ⊥ y, because x ≤ x ⊔ y and x⊥ ∧ (x ⊔ y) = y. So D can be
+  read there, and it tells apart two elements of a join in every case but
+  L itself, where no join has two.
+
+The second part of the tool checks the hyperjoins x ∨ y = {x ⊔ y ⊔ k : k ∈ K},
+for K = {0}, {0, 1} and L, on each of the 10 orthomodular lattices of 2 to 12
+elements. All are orthomodular hyperlattices, and K = L is the upset one. The
+last two readings give a D on all of them, and tell the elements of a
+join apart whenever K is more than {0}; the first gives one only for K = {0}.
+
+So the third criterion for giving up Sorkin's approach is not met. The
+result has a limit that this milestone has to face: read at the join of L, D
+is exactly a decoherence functional of the quantum lattice L, and the other
+elements of a join put no condition on it. The search did not cover
+hyperlattices whose meet comes from an ortholattice that is not
+orthomodular, such as O₆, nor those on 2³.
 
 **Brute-force checks.**
 

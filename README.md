@@ -18,7 +18,10 @@ most specific class it applies to. Version 1.2.0 adds probabilistic
 hyperlattices, a postulate of this library, under three readings of the
 valuation law. Version 1.3.0 adds quantum measures in the sense of Sorkin,
 which need not be monotone, and decoherence functionals, their complex
-form.
+form. Version 1.4.0 adds ortholattices, orthomodular lattices and quantum
+lattices: a state on the propositions about a quantum system, estimated from
+samples or given by a density matrix, with a decoherence functional that
+carries its phase.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -235,6 +238,45 @@ not be a quantum measure.
 ;; => NIL, (:THIRD-SUM-RULE :A :B :C)
 ```
 
+## Quantum lattices
+
+An *ortholattice* is a lattice with an orthocomplement *x*⊥, and an
+*orthomodular lattice* one in which x ≤ y implies y = x ∨ (x⊥ ∧ y). Its
+*blocks*, the maximal Boolean parts, are its contexts: the outcomes of one
+measurement each. A *quantum lattice* is an orthomodular lattice with a
+state s: s ≥ 0, s(1) = 1, and s(x ∨ y) = s(x) + s(y) whenever x ≤ y⊥. It may
+carry a *decoherence functional* D, additive on orthogonal pairs, with
+s(x) = D(x, x). A density matrix ρ gives one, D(x, y) = tr(Pₓ ρ Pᵧ), which
+between rank-one projectors is the Kirkwood–Dirac quasiprobability. This is a
+postulate of this library, and [ROADMAP.md](./ROADMAP.md) records what its
+brute-force checks found.
+
+| MO₂, a qubit measured along two axes | Two experiments that share the outcome c |
+|:-:|:-:|
+| ![Hasse diagram of MO2 with the Born probabilities of a qubit: 9/25 and 16/25 along z, 1/2 and 1/2 along x](./docs/assets/images/hasse/mo2-qubit.svg) | ![Hasse diagram of the pasting of the blocks {a, b, c} and {c, d, e}](./docs/assets/images/hasse/two-blocks.svg) |
+
+```lisp
+;; Two experiments share the outcome C, but saw it 40% and 50% of the time.
+;; The nearest state is 1/20 away from both.
+(multiple-value-bind (state distance)
+    (hl:estimate-state (hl:pasted-lattice '((a b c) (c d e)))
+                       '(((a . 30) (b . 30) (c . 40))
+                         ((c . 50) (d . 25) (e . 25))))
+  (list (hl:probability state 'c) distance))
+;; => (9/20 1/20)
+
+;; A state certain of the first outcome in both of two contexts: the lattice
+;; allows it, and no qubit measured along two axes at right angles has it.
+(defvar *sure*
+  (hl:make-quantum-lattice
+   (hl:horizontal-lattice 2)
+   '((:bottom . 0) (1 . 1) (-1 . 0) (2 . 1) (-2 . 0) (:top . 1))))
+```
+
+[docs/quantum-lattice.md](./docs/quantum-lattice.md) goes on from there: the
+density matrix behind a state, if there is one, and the conditional form
+D(x, y) / D(y, y), whose values need not be probabilities.
+
 ## API
 
 The library has a package for each type, a package for its generic
@@ -244,7 +286,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 
 | Package | Exports |
 |---|---|
-| `hyperlattices/generic-interface` | One generic function for each operation, 74 in all |
+| `hyperlattices/generic-interface` | One generic function for each operation, 91 in all |
 | `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` and their readers |
 | `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the class every type specializes; `axiom-description` `operation-from-table` |
 | `hyperlattices/superlattice` | `superlattice` `make-superlattice` |
@@ -254,6 +296,8 @@ one. [docs/](./docs/index.md) has a page for each package.
 | `hyperlattices/probabilistic-lattice` | `probabilistic-lattice` |
 | `hyperlattices/probabilistic-hyperlattice` | `probabilistic-hyperlattice` |
 | `hyperlattices/quantum-measure` | `quantum-measure-hyperlattice` `quantum-measure-lattice` `decoherence-hyperlattice` `decoherence-lattice` |
+| `hyperlattices/ortholattice` | `ortholattice` `orthomodular-lattice` `horizontal-lattice` `pasted-lattice` |
+| `hyperlattices/quantum-lattice` | `quantum-lattice` `decoherence-quantum-lattice` |
 
 The generic functions, by area:
 
@@ -268,6 +312,8 @@ The generic functions, by area:
 | Lattice properties | `modular-p` `boolean-p` `uniquely-complemented-p` `pseudocomplement` `pseudocomplemented-p` `heyting-implication` `heyting-p` `regular-p` `regular-elements` `refutation-join` `refutation-lattice` `stone-p` |
 | Probabilities | `make-probabilistic-lattice` `make-probabilistic-hyperlattice` `probability` `probabilities` `probability-reading` `probability-valuation-p` `hyper-valuation-p` `height-probability` `l-probabilistic-p` |
 | Quantum measures | `make-quantum-measure-hyperlattice` `quantum-measure-p` `quantum-measure` `quantum-measures` `measure-reading` `interference` `make-decoherence-hyperlattice` `decoherence-functional-p` `decoherence` `strongly-positive-p` |
+| Ortholattices | `make-ortholattice` `make-orthomodular-lattice` `orthocomplementations` `orthocomplement` `orthogonal-p` `commutes-p` `orthomodular-p` `blocks` |
+| Quantum lattices | `make-quantum-lattice` `state-p` `find-state` `estimate-state` `mix-states` `make-decoherence-quantum-lattice` `born-lattice` `conditional-quasiprobability` `representing-density-matrix`, and `probability` `probabilities` `decoherence` `strongly-positive-p` from above |
 | Display | `print-tables` |
 
 Every operation that applies to every type has its method on
@@ -278,7 +324,11 @@ theirs on `lattice`, `make-probabilistic-hyperlattice` and
 The four constructors and predicates of quantum measures and decoherence
 functionals have theirs on `hyperlattice`, the readers of a quantum measure
 and `interference` on `quantum-measure-hyperlattice`, and `decoherence` and
-`strongly-positive-p` on `decoherence-hyperlattice`. An argument of no type a generic function applies to signals `type-error`.
+`strongly-positive-p` on `decoherence-hyperlattice`. Those of ortholattices
+and quantum lattices have theirs on `lattice`, `ortholattice`,
+`orthomodular-lattice`, `quantum-lattice` and `decoherence-quantum-lattice`,
+the first of these that has what the operation needs. An argument of no type
+a generic function applies to signals `type-error`.
 Predicates that can fail return a second value with witnesses.
 
 The order is x ≤ y iff x ∈ x ∧ y. For hyperlattices that means x ∧ y = x,
@@ -347,9 +397,9 @@ postulate of its own, with the reading of its law left to the user, in
 rest on Narens' published definition, are in
 `hyperlattices/probabilistic-lattice` since 1.1.0. Quantum measures and
 decoherence functionals, a postulate after Sorkin's quantum measure theory,
-are in `hyperlattices/quantum-measure` since 1.3.0.
-[ROADMAP.md](./ROADMAP.md) plans quantum lattices and quantum hyperlattices
-next.
+are in `hyperlattices/quantum-measure` since 1.3.0, and quantum lattices, a
+postulate over orthomodular lattices, in `hyperlattices/quantum-lattice`
+since 1.4.0. [ROADMAP.md](./ROADMAP.md) plans quantum hyperlattices next.
 
 ## Running the Tests
 
@@ -369,19 +419,22 @@ probabilistic lattices also run the brute-force checks of
 distributive lattice with up to 6 join-irreducibles, and those of
 probabilistic hyperlattices over the upset hyperlattice of every lattice up
 to 6 elements and every join hyperlattice on the meet of a lattice up to 4,
-and those of quantum measures over every lattice up to 8 elements and the
-two-time histories of a qubit.
+those of quantum measures over every lattice up to 8 elements and the
+two-time histories of a qubit, and those of quantum lattices over every
+ortholattice up to 12 elements and exact density matrices of size 2 and 3.
 Passing results mean the predictions survived the trials run: they are
 corroborated, not proven.
 
-Six tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
+Seven tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
 sb-cover, report in `./coverage/`), `deliberate-breaks.lisp` (breaks the
 library on purpose to show that the tests notice), `hasse-diagrams.lisp`
 (writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG),
 `examples.lisp` (checks every example in `docs/` against the library),
-`exports.lisp` (checks that every exported symbol is documented) and
+`exports.lisp` (checks that every exported symbol is documented),
 `sum-rules.lisp` (prints where Sorkin's second sum rule fails to entail his
-third, on every lattice up to 8 elements).
+third, on every lattice up to 8 elements) and `join-readings.lisp` (prints
+how a decoherence functional can read a join that is a set, for the next
+milestone).
 [docs/testing.md](./docs/testing.md) says more.
 
 [cl-falsify]: https://github.com/thephoeron/cl-falsify
@@ -394,9 +447,9 @@ on macOS and on Windows. Every push to main, every tag and every pull request
 starts the workflow, but the tests run only when Lisp source (`*.lisp`,
 `*.asd`) or the CI itself (`.github/workflows/`, `.github/ci/`, `*.ps1`) has
 changed since the last commit on the branch (or, for a new branch, on main)
-whose run passed with all three SBCL jobs' tests run; otherwise the tests are skipped and every check
-finishes as passed. A newer commit on a pull request cancels the run still
-going for an older one.
+whose run passed with all three SBCL jobs' tests run; otherwise the tests are
+skipped and every check finishes as passed. A newer commit on a pull request
+cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
@@ -445,6 +498,15 @@ Results are from the CI run on 2026-12-21, on PR 8.
 - J. Martin, D. O'Connor, R. D. Sorkin, "The Random Walk in Generalized
   Quantum Theory", *Phys. Rev. D* 71 (2005) 024029, arXiv:gr-qc/0403085:
   strong positivity of a decoherence functional.
+- C. J. Isham, "Quantum Logic and the Histories Approach to Quantum Theory",
+  *J. Math. Phys.* 35 (1994) 2157–2185, arXiv:gr-qc/9308006: decoherence
+  functionals that are additive on orthogonal pairs.
+- D. R. M. Arvidsson-Shukur et al., "Properties and applications of the
+  Kirkwood–Dirac distribution", *New J. Phys.* 26 (2024) 121201,
+  arXiv:2403.18899: the distribution and its conditional form.
+- B. D. McKay, N. D. Megill, M. Pavičić, "Algorithms for Greechie Diagrams",
+  *Int. J. Theor. Phys.* 39 (2000) 2381–2406, arXiv:quant-ph/0009039: when
+  blocks can be pasted into a lattice.
 - OEIS A006966 (lattices) and A006981 (modular lattices), and J. Kohonen,
   "Generating modular lattices of up to 30 elements", arXiv:1708.03750: the
   counts of unlabeled lattices that the enumeration in the tests is checked
@@ -459,8 +521,9 @@ orchestrated by "the Phoeron" Colin J.E. Lupton, who maintains the library.
 Release 1.1.0, the probabilistic lattices, the generic interface and the
 organization by type, with their tests and documentation, was likewise
 written by Claude and orchestrated by Colin, and so were release 1.2.0, the
-probabilistic hyperlattices, and release 1.3.0, the quantum measures and
-decoherence functionals.
+probabilistic hyperlattices, release 1.3.0, the quantum measures and
+decoherence functionals, and release 1.4.0, the ortholattices and quantum
+lattices.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License
