@@ -48,7 +48,7 @@ Each tool is a script, run from the repository root with
 
 | Tool | What it does |
 | --- | --- |
-| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 every branch of the library is covered except four that sb-cover counts in `src/quantum-measure.lisp` (86 of its 90) but marks on no line of the source. |
+| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 every branch of the library is covered except four that no line of the source accounts for: three that sb-cover counts in `src/quantum-measure.lisp` (87 of its 90) but marks nowhere, and one that it marks on a function call in a `loop` in `src/quantum-lattice/quantum-lattice.lisp` (45 of its 46). |
 | `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 85 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
 | `hasse-diagrams.lisp` | Writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG, from the library's own covering relation. |
 | `examples.lisp` | Runs every example in `docs/`, each page in a fresh SBCL, and compares each result with the one on the page. |

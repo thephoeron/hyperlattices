@@ -179,11 +179,11 @@ multiplier."
 
 (defun %check-same-lattice (first second)
   "Signal HYPERLATTICE-ERROR unless FIRST and SECOND are one orthomodular
-lattice: the same elements in the same order, with the same operations."
+lattice: the same elements in the same order, with the same join, which fixes
+the meet, and the same orthocomplement."
   (unless (and (= (%cardinality first) (%cardinality second))
                (every (carrier-test first) (elements-vector first) (elements-vector second))
                (equalp (join-table first) (join-table second))
-               (equalp (meet-table first) (meet-table second))
                (equalp (orthocomplement-vector first) (orthocomplement-vector second)))
     (hl-error "~S and ~S are not states of one lattice, so they have no mixture." first second)))
 

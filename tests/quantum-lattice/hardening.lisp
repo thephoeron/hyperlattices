@@ -28,6 +28,17 @@
                   '((:bottom . :top) (1 . 2) (2 . 1) (-1 . -2) (-2 . -1) (:top . :bottom)))))
       (expect (refused-with-p "not states of one lattice"
                               (lambda () (mix-states s (find-state other) 1/2))))
+      ;; The elements of MO3, ordered as the subsets of three atoms.
+      (let* ((mo3 (horizontal-lattice 3))
+             (subsets '((:bottom . 0) (1 . 1) (-1 . 6) (2 . 2) (-2 . 5) (3 . 4) (-3 . 3) (:top . 7)))
+             (cube (make-orthomodular-lattice
+                    (lattice-from-order (elements mo3)
+                                        (lambda (x y)
+                                          (zerop (logandc2 (cdr (assoc x subsets))
+                                                           (cdr (assoc y subsets))))))
+                    (lambda (x) (orthocomplement mo3 x)))))
+        (expect (refused-with-p "not states of one lattice"
+                                (lambda () (mix-states (find-state mo3) (find-state cube) 1/2)))))
       ;; As many elements, with other names.
       (expect (refused-with-p "not states of one lattice"
                               (lambda ()
@@ -42,6 +53,7 @@
       (refused "must be an alist" 1)
       (refused "must be an alist" '())
       (refused "must be an alist" '((1 . 1) . 2))
+      (refused "must be an alist" '(1 -1))
       (refused "must be an alist" '((1 . 1/2) (-1 . 1/2)))
       (refused "must be an alist" '((1 . -1) (-1 . 1)))
       (refused "can't be an outcome" '((:bottom . 1) (:top . 1)))
@@ -65,6 +77,7 @@
              (acons atom matrix (remove atom *z-and-x* :key #'car))))
       (refused "No projector is given" (rest *z-and-x*))
       (refused "must be a square array" (with -2 42))
+      (refused "must be a square array" (with -2 (vector 1 0)))
       (refused "must be a square array" (with 1 (make-array '(2 1) :initial-element 0)))
       (refused "must be a square array" (with 2 (matrix '((0.5 0.5) (0.5 0.5)))))
       (refused "has size 3" (with 2 (projector-on '(1 1 0))))
@@ -116,6 +129,8 @@
     (expect (equalp '(#(3 0) 3) (subseq (solve '((-1 -1 -3)) '(1 2)) 0 2)))
     ;; The same row twice, and one that is their sum.
     (expect (equalp '(#(0 3) 3) (subseq (solve '((1 1 3) (1 1 3) (2 2 6)) '(2 1)) 0 2)))
+    ;; -x - y = 0 leaves only 0, with nothing to pivot on in phase one.
+    (expect (equalp '(#(0 0) 0) (subseq (solve '((-1 -1 0)) '(1 1)) 0 2)))
     ;; 0 = 0 tells nothing.
     (expect (equalp '(#(1) 1) (subseq (solve '((0 0) (1 1)) '(1)) 0 2)))
     ;; x + y = 1 and x + y + z = 0 with x, y, z >= 0.
