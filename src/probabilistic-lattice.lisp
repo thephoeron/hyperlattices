@@ -130,8 +130,7 @@ probability vector, i and j, is false, or NIL."
 (defmethod height-probability ((lattice lattice))
   (multiple-value-bind (modular witnesses) (modular-p lattice)
     (unless modular
-      (hl-error "~S is not modular (x, y, z = ~{~S~^, ~}), so it carries no ~
-                 L-probability (Narens, Thm. 4.11)."
+      (hl-error "~S is not modular (x, y, z = ~{~S~^, ~}), so it carries no L-probability (Narens, Thm. 4.11)."
                 lattice witnesses)))
   (when (= 1 (%cardinality lattice))
     (hl-error "~S has one element, so P(0) = 0 and P(1) = 1 cannot both hold." lattice))
