@@ -72,26 +72,21 @@ probability."
                                      (/ (reduce #'+ below) (length below))))))))
     (with-open-file (out path :direction :output :if-exists :supersede
                               :external-format :utf-8)
-      (format out "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~D\" height=\"~D\" ~
-                   viewBox=\"0 0 ~D ~D\" role=\"img\">~%"
+      (format out "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~D\" height=\"~D\" viewBox=\"0 0 ~D ~D\" role=\"img\">~%"
               width depth width depth)
       (format out "<title>~A</title>~%" (escape title))
       (format out "<rect width=\"100%\" height=\"100%\" fill=\"white\"/>~%")
       (loop for (a . b) in covers
             do (destructuring-bind ((x1 . y1) (x2 . y2)) (list (gethash a position) (gethash b position))
-                 (format out "<line x1=\"~,1F\" y1=\"~,1F\" x2=\"~,1F\" y2=\"~,1F\" ~
-                              stroke=\"#333\" stroke-width=\"1.5\"/>~%"
+                 (format out "<line x1=\"~,1F\" y1=\"~,1F\" x2=\"~,1F\" y2=\"~,1F\" stroke=\"#333\" stroke-width=\"1.5\"/>~%"
                          x1 y1 x2 y2)))
       (dolist (x (elements lattice))
         (destructuring-bind (cx . cy) (gethash x position)
-          (format out "<circle cx=\"~,1F\" cy=\"~,1F\" r=\"15\" fill=\"white\" stroke=\"#333\" ~
-                       stroke-width=\"1.5\"/>~%" cx cy)
-          (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" ~
-                       font-size=\"13\" text-anchor=\"middle\">~A</text>~%"
+          (format out "<circle cx=\"~,1F\" cy=\"~,1F\" r=\"15\" fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>~%" cx cy)
+          (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" text-anchor=\"middle\">~A</text>~%"
                   cx (+ cy 4.5) (escape (funcall label x)))
           (when note
-            (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" ~
-                         font-size=\"12\" fill=\"#555\">~A</text>~%"
+            (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" fill=\"#555\">~A</text>~%"
                     (+ cx 19) (+ cy 4.5) (escape (funcall note x))))))
       (format out "</svg>~%"))
     path))

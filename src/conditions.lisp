@@ -41,8 +41,7 @@ where an element is needed. The object is the stranger."))
    (arguments :initarg :arguments :reader not-single-valued-arguments)
    (result :initarg :result :reader not-single-valued-result))
   (:report (lambda (condition stream)
-             (format stream "The ~(~A~) of ~{~S~^ and ~} is ~S, not a single element; ~
-                             use ~:@(~A~)-SET for the full result."
+             (format stream "The ~(~A~) of ~{~S~^ and ~} is ~S, not a single element; use ~:@(~A~)-SET for the full result."
                      (not-single-valued-operation condition)
                      (not-single-valued-arguments condition)
                      (not-single-valued-result condition)

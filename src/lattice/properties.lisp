@@ -49,8 +49,7 @@
 
 (defun %pseudocomplement* (lattice i)
   (or (%pseudocomplement lattice i)
-      (hl-error "~S has no pseudocomplement in ~S: the elements whose meet with it ~
-                 is the zero have no greatest one."
+      (hl-error "~S has no pseudocomplement in ~S: the elements whose meet with it is the zero have no greatest one."
                 (index-element lattice i) lattice)))
 
 (defmethod pseudocomplement ((lattice lattice) x)
@@ -71,8 +70,7 @@
          (j (element-index lattice y))
          (k (%implication lattice i j)))
     (unless k
-      (hl-error "~S -> ~S does not exist in ~S: the elements z with ~S meet z <= ~S ~
-                 have no greatest one."
+      (hl-error "~S -> ~S does not exist in ~S: the elements z with ~S meet z <= ~S have no greatest one."
                 x y lattice x y))
     (index-element lattice k)))
 
