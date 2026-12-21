@@ -389,29 +389,29 @@ third, on every lattice up to 8 elements).
 ## Platform Support
 
 CI runs the test suite on GitHub Actions for every push and pull request that
-changes Lisp code, a system definition or the CI itself, on Ubuntu 24.04
-(x86-64), with each Lisp installed from its most recent binary release:
+changes Lisp code, a system definition, a PowerShell script or the CI itself,
+on seven Lisps on Ubuntu 24.04 (x86-64), each installed from its most recent
+binary release, and with SBCL on macOS and on Windows:
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 79 tests, 3953 trials |
-| Clozure CL | 1.14 (binary release) | passes: 79 tests, 3953 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 79 tests, 3953 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 79 tests, 3953 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 79 tests, 3953 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 79 tests, 3953 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 79 tests, 3953 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 93 tests, 3967 trials |
+| Clozure CL | 1.14 (binary release) | passes: 93 tests, 3967 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 93 tests, 3967 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 93 tests, 3967 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 93 tests, 3967 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 93 tests, 3967 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 93 tests, 3967 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 93 tests, 3967 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), with CR LF line ends | fails until cl-falsify 0.1.2: cl-falsify 0.1.1 does not compile with CR LF line ends |
+| LispWorks on Windows | 8.1 | not in CI; run by hand with `tests/tools/run-tests-lispworks.ps1` |
 
-It also runs the suite with SBCL on macOS and on Windows; on Windows every
-text file is checked out with CR LF line ends. The three SBCL jobs decide
-whether a CI run passes; each of the others shows its own pass or fail. GCL
-is not tested, because Quicklisp does not support it.
+The three SBCL jobs decide whether a CI run passes; each of the others shows
+its own pass or fail. On Windows every text file is checked out with CR LF
+line ends: hyperlattices reads them, and cl-falsify reads them from its
+version 0.1.2 on. GCL is not tested, because Quicklisp does not support it.
 
-LispWorks 8.1 on Windows is run by hand, with
-`tests/tools/run-tests-lispworks.ps1`, as [docs/testing.md](docs/testing.md)
-says; CI has no LispWorks.
-
-Results are from the CI run on 2026-12-20, on PR 5.
+Results are from the CI run on 2026-12-21, on PR 8.
 
 ## References
 
