@@ -1,6 +1,6 @@
 # HYPERLATTICES documentation
 
-These pages document version 1.2.0. HYPERLATTICES builds finite lattices,
+These pages document version 1.3.0. HYPERLATTICES builds finite lattices,
 join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
 lattices, probabilistic hyperlattices and quantum measures from tables or
 from functions,
