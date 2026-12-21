@@ -403,13 +403,13 @@ binary release, and with SBCL on macOS and on Windows:
 | CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 93 tests, 3967 trials |
 | CMUCL | 21f (common-lisp.net binary release) | passes: 93 tests, 3967 trials |
 | SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 93 tests, 3967 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), with CR LF line ends | fails until cl-falsify 0.1.2: cl-falsify 0.1.1 does not compile with CR LF line ends |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 93 tests, 3967 trials |
 | LispWorks on Windows | 8.1 | not in CI; run by hand with `tests/tools/run-tests-lispworks.ps1` |
 
 The three SBCL jobs decide whether a CI run passes; each of the others shows
 its own pass or fail. On Windows every text file is checked out with CR LF
-line ends: hyperlattices reads them, and cl-falsify reads them from its
-version 0.1.2 on. GCL is not tested, because Quicklisp does not support it.
+line ends, and the tests need cl-falsify 0.1.2 or later, the first version
+that reads them. GCL is not tested, because Quicklisp does not support it.
 
 Results are from the CI run on 2026-12-21, on PR 8.
 
