@@ -579,10 +579,7 @@ D(b, b) = 0, is the conditional Kirkwood–Dirac quasiprobability (arXiv
 (p. 14, below eq. (50)). It avoids Youssef's contradiction by taking D(a, b)
 for "a and b" where the meet would give 0, and pays for it with order: D(b, a)
 is the conjugate of D(a, b), so Bayes' rule reads
-Q(a | b) s(b) = conj(Q(b | a)) s(a). The maintainer recalls that the original
-Blackfire moved from density matrices to an expression that followed from a
-Kirkwood–Dirac distribution, and thinks this is the one; he recognised it
-when shown the formula, and no record of it is known.
+Q(a | b) s(b) = conj(Q(b | a)) s(a).
 
 **Constraints from probability theory and statistical mechanics.**
 
