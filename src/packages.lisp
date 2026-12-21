@@ -19,6 +19,8 @@
 ;;;;   hyperlattices/probabilistic-hyperlattice  bounded hyperlattices with a probability
 ;;;;   hyperlattices/probabilistic-lattice  lattices with an L-probability
 ;;;;   hyperlattices/quantum-measure        bounded hyperlattices with a quantum measure
+;;;;   hyperlattices/ortholattice           lattices with an orthocomplement
+;;;;   hyperlattices/quantum-lattice        orthomodular lattices with a state
 ;;;;   hyperlattices                        all of the above
 ;;;;
 ;;;; HYPERLATTICES/INTERNALS names the helpers the type packages share. It is
@@ -65,7 +67,14 @@ signals TYPE-ERROR.")
    #:make-quantum-measure-hyperlattice #:quantum-measure-p #:quantum-measure
    #:quantum-measures #:measure-reading #:interference
    #:make-decoherence-hyperlattice #:decoherence-functional-p #:decoherence
-   #:strongly-positive-p))
+   #:strongly-positive-p
+   ;; Ortholattices
+   #:make-ortholattice #:make-orthomodular-lattice #:orthocomplement
+   #:orthogonal-p #:commutes-p #:orthomodular-p #:blocks #:orthocomplementations
+   ;; Quantum lattices
+   #:make-quantum-lattice #:state-p #:find-state #:mix-states #:estimate-state
+   #:make-decoherence-quantum-lattice #:conditional-quasiprobability
+   #:born-lattice #:representing-density-matrix))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -99,7 +108,13 @@ signals TYPE-ERROR.")
    ;; Orders and tables
    #:%relation-rows #:%transpose-rows #:%check-partial-order
    ;; Probabilities
-   #:probability-vector #:%probability-vector))
+   #:probability-vector #:%probability-vector
+   ;; Quantum measures and quantum lattices
+   #:%element-values #:decoherence-matrix #:%decoherence-vector
+   #:%positive-semidefinite-witness
+   ;; Ortholattices
+   #:orthocomplement-vector #:%perp #:%orthogonal #:%pair-witness #:%refine
+   #:%atoms #:%maximal-orthogonal-sets #:%join-of))
 
 (defpackage #:hyperlattices/finite-hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
@@ -179,6 +194,29 @@ and DECOHERENCE-LATTICE are their versions on a lattice. The postulate of the
   (:export #:quantum-measure-hyperlattice #:quantum-measure-lattice
            #:decoherence-hyperlattice #:decoherence-lattice))
 
+(defpackage #:hyperlattices/ortholattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/lattice)
+  (:documentation "ORTHOLATTICE: a finite lattice with an orthocomplement, an
+order-reversing involution that sends each element to a complement of it.
+ORTHOMODULAR-LATTICE adds the orthomodular law, x <= y implies
+y = x join (x' meet y). HORIZONTAL-LATTICE and PASTED-LATTICE make examples.
+Part of the 1.4.0 roadmap.")
+  (:export #:ortholattice #:orthomodular-lattice #:horizontal-lattice #:pasted-lattice))
+
+(defpackage #:hyperlattices/quantum-lattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/lattice #:hyperlattices/ortholattice)
+  (:documentation "QUANTUM-LATTICE: a finite orthomodular lattice with a state s:
+s >= 0, s(1) = 1 and s(x join y) = s(x) + s(y) when x <= y'.
+DECOHERENCE-QUANTUM-LATTICE has the state s(x) = D(x, x) of a decoherence
+functional D that is Hermitian, additive on orthogonal pairs, 0 on them and
+strongly positive. Exact in rationals and complex rationals. The postulate of
+the 1.4.0 roadmap.")
+  (:export #:quantum-lattice #:decoherence-quantum-lattice))
+
 (defpackage #:hyperlattices
   (:use)
   (:documentation "Finite lattices and their multi-valued generalizations, organized by
@@ -195,7 +233,11 @@ PROBABILISTIC-HYPERLATTICE a bounded HYPERLATTICE with a probability; every
 PROBABILISTIC-LATTICE is a PROBABILISTIC-HYPERLATTICE. A
 QUANTUM-MEASURE-HYPERLATTICE is a bounded HYPERLATTICE with a quantum measure,
 which need not be monotone, so it is not a probabilistic type; a
-DECOHERENCE-HYPERLATTICE adds a decoherence functional to one.
+DECOHERENCE-HYPERLATTICE adds a decoherence functional to one. An
+ORTHOLATTICE is a LATTICE with an orthocomplement, an ORTHOMODULAR-LATTICE one
+that satisfies the orthomodular law, and a QUANTUM-LATTICE an
+ORTHOMODULAR-LATTICE with a state; a DECOHERENCE-QUANTUM-LATTICE takes its
+state from a decoherence functional that is additive on orthogonal elements.
 
 This package exports every public symbol of HYPERLATTICES/GENERIC-INTERFACE,
 HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
@@ -221,7 +263,12 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:decoherence #:decoherence-functional-p #:interference
                 #:make-decoherence-hyperlattice #:make-quantum-measure-hyperlattice
                 #:measure-reading #:quantum-measure #:quantum-measure-p #:quantum-measures
-                #:strongly-positive-p)
+                #:strongly-positive-p
+                #:blocks #:commutes-p #:make-ortholattice #:make-orthomodular-lattice
+                #:orthocomplement #:orthocomplementations #:orthogonal-p #:orthomodular-p
+                #:born-lattice #:conditional-quasiprobability #:estimate-state #:find-state
+                #:make-decoherence-quantum-lattice #:make-quantum-lattice #:mix-states
+                #:representing-density-matrix #:state-p)
   (:import-from #:hyperlattices/conditions
                 #:axiom-violation #:axiom-violation-axiom #:axiom-violation-structure
                 #:axiom-violation-witnesses #:hyperlattice-error #:not-an-element
@@ -244,6 +291,10 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
   (:import-from #:hyperlattices/quantum-measure
                 #:decoherence-hyperlattice #:decoherence-lattice
                 #:quantum-measure-hyperlattice #:quantum-measure-lattice)
+  (:import-from #:hyperlattices/ortholattice
+                #:horizontal-lattice #:ortholattice #:orthomodular-lattice #:pasted-lattice)
+  (:import-from #:hyperlattices/quantum-lattice
+                #:decoherence-quantum-lattice #:quantum-lattice)
   (:export #:axiom-description #:axiom-violation #:axiom-violation-axiom
            #:axiom-violation-structure #:axiom-violation-witnesses #:axiom-violations
            #:boolean-lattice #:boolean-p #:bottom #:bounded-p #:cardinality
@@ -271,4 +322,11 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:decoherence-lattice #:interference #:make-decoherence-hyperlattice
            #:make-quantum-measure-hyperlattice #:measure-reading #:quantum-measure
            #:quantum-measure-hyperlattice #:quantum-measure-lattice #:quantum-measure-p
-           #:quantum-measures #:strongly-positive-p))
+           #:quantum-measures #:strongly-positive-p
+           #:blocks #:born-lattice #:commutes-p #:conditional-quasiprobability
+           #:decoherence-quantum-lattice #:estimate-state #:find-state
+           #:horizontal-lattice #:make-decoherence-quantum-lattice #:make-ortholattice
+           #:make-orthomodular-lattice #:make-quantum-lattice #:mix-states
+           #:orthocomplement #:orthocomplementations #:ortholattice #:orthogonal-p
+           #:orthomodular-lattice #:orthomodular-p #:pasted-lattice #:quantum-lattice
+           #:representing-density-matrix #:state-p))
