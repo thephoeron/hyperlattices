@@ -281,3 +281,62 @@ accepts is among its 66:
                  (hyper-valuation-p *square* p :reading :bound)))
 ;; => T
 ```
+
+## Interference forced on the diamond
+
+A [quantum measure](quantum-measure.md) asks only the third sum rule, so
+on most small lattices it allows interference between two disjoint
+elements. On the diamond M₃ it does more than allow it. Each pair of atoms
+joins to the top, so with every atom at *t*,
+I₃(*a*, *b*, *c*) = 1 − 3 + 3*t*, and the rule holds only at *t* = 2/3:
+
+```lisp
+(loop for k from 0 to 6
+      when (quantum-measure-p (diamond-lattice)
+                              (list (cons :bottom 0) (cons :a (/ k 6)) (cons :b (/ k 6))
+                                    (cons :c (/ k 6)) (cons :top 1)))
+        collect (/ k 6))
+;; => (2/3)
+```
+
+There the two atoms of any pair interfere destructively: together they
+measure 1, less than the 4/3 they measure apart. The probability 1/2 of
+each atom, which a probabilistic lattice asks, is ruled out:
+
+```lisp
+(interference (make-quantum-measure-hyperlattice
+               (diamond-lattice)
+               '((:bottom . 0) (:a . 2/3) (:b . 2/3) (:c . 2/3) (:top . 1)))
+              :a :b)
+;; => -1/3, (-1/3)
+```
+
+## A phase you can only see later
+
+The histories of a qubit on [quantum measures](quantum-measure.md#histories-of-a-qubit)
+start in the state 3/5 |0⟩ + 4/5 |1⟩. Turn the phase of the second
+amplitude through quarter turns, 4/5, 4*i*/5, −4/5 and −4*i*/5, and
+measure two sets: *ac*, the histories that start in |0⟩, and *ab*, the
+histories that end in |+⟩:
+
+```lisp
+(defun qubit-measure (phase)
+  (lambda (set)
+    (let ((sum (list 0 0)))
+      (loop for vector in (list (list 3/10 3/10) (list (* 2/5 phase) (* 2/5 phase))
+                                (list 3/10 -3/10) (list (* -2/5 phase) (* 2/5 phase)))
+            for k from 0
+            when (logbitp k set) do (setf sum (mapcar #'+ sum vector)))
+      (realpart (loop for z in sum sum (* z (conjugate z)))))))
+
+(loop for phase in (list 1 #C(0 1) -1 #C(0 -1))
+      collect (let ((q (make-quantum-measure-hyperlattice (boolean-lattice 4)
+                                                          (qubit-measure phase))))
+                (list (quantum-measure q 5) (quantum-measure q 3))))
+;; => ((9/25 49/50) (9/25 1/2) (9/25 1/50) (9/25 1/2))
+```
+
+The probability of starting in |0⟩ is 9/25 whatever the phase, so no
+probability of the first time tells the four states apart. The measure of
+ending in |+⟩ does, except that a quarter turn either way gives the same
+1/2: to tell *i* from −*i*, look at the decoherence functional itself.

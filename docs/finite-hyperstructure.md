@@ -158,13 +158,21 @@ it fails.
 | `:probability-monotone` | *x* ≤ *y* implies P(*x*) ≤ P(*y*) |
 | `:probability-strictly-monotone` | *x* < *y* implies P(*x*) < P(*y*) |
 | `:probability-valuation` | P(*x* ∨ *y*) + P(*x* ∧ *y*) = P(*x*) + P(*y*) |
+| `:measure-normalized` | μ(0) = 0 and μ(1) = 1 |
+| `:measure-non-negative` | μ(*x*) ≥ 0 |
+| `:third-sum-rule` | I₃(*a*, *b*, *c*) = 0 on non-zero *a*, *b*, *c* with pairwise meets 0, under the structure's reading (Sorkin, 1994) |
+| `:decoherence-hermitian` | D(*y*, *x*) is the complex conjugate of D(*x*, *y*) |
+| `:decoherence-additive` | D(0, *z*) = 0, and D(*w*, *z*) = D(*x*, *z*) + D(*y*, *z*) for *w* ∈ *x* ∨ *y* when *x* ∧ *y* = 0 |
 
 Each class requires the axioms of its superclasses and its own. A
 superlattice requires the non-empty, idempotent, commutative and
 associative axioms of both operations and `:absorption`; a hyperlattice
 adds `:meet-single-valued`; a lattice adds `:join-single-valued`; a
 probabilistic lattice adds `:probability-normalized`,
-`:probability-strictly-monotone` and `:probability-valuation`. An
+`:probability-strictly-monotone` and `:probability-valuation`. A quantum
+measure structure adds `:measure-normalized`, `:measure-non-negative` and
+`:third-sum-rule` to a hyperlattice's, and a decoherence structure adds
+`:decoherence-hermitian` and `:decoherence-additive` to those. An
 m-hyperlattice requires `:preorder` and the two non-empty axioms. The
 class's list is computed by an internal generic function with the
 `append` method combination, so a subclass adds its axioms without

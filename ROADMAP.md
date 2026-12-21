@@ -278,9 +278,14 @@ of x ∨ y it speaks of. Three readings, of which the first is suggested:
 
 ## 1.3.0: Complex-valued probabilities (postulate: Sorkin's quantum measures)
 
-**Status.** In progress for 1.3.0, in a draft pull request, as the
-package `hyperlattices/quantum-measure`. The postulate below is the one
-the maintainer approved on 2026-12-21, with check 2 run first to inform it.
+**Status.** Implemented in 1.3.0 as the classes
+`quantum-measure-hyperlattice` and `decoherence-hyperlattice`, with their
+versions on a lattice, `quantum-measure-lattice` and `decoherence-lattice`,
+in the package `hyperlattices/quantum-measure`. The postulate below is the
+one the maintainer approved on 2026-12-21, with check 2 run first to inform
+it. The tests in `tests/quantum-measure/` run the four checks at the end of
+this section: checks 1, 3 and 4 hold and check 2 informed the
+postulate, so the milestone does not fall back.
 
 Complex-valued probability is contested, and the accounts below are not
 equivalent. The maintainer's choice is to try Sorkin's quantum measure theory
@@ -406,6 +411,15 @@ falls back to Kirkwood–Dirac, then to Youssef.
 
 **What the checks found.**
 
+1. Holds: on each of the 36 distributive lattices of 1 to 8 elements,
+   every valuation with P(0) = 0, and so every probabilistic lattice, has
+   I₂ = 0 on every disjoint pair and I₃ = 0 on every disjoint triple. The
+   conditions are linear, so the tests check a basis of the valuations of
+   each lattice. The library accepts the height probability of each as a
+   quantum measure with no interference. On the 31 modular lattices up to
+   8 elements that are not distributive, the height probability is a
+   quantum measure exactly on the 16 that have no disjoint triple, where
+   the third sum rule asks nothing, and fails it on the other 15.
 2. `tests/tools/sum-rules.lisp` settles both questions by exact linear
    algebra over the rationals on every lattice of 1 to 8 elements: (M)
    whether every μ with μ(0) = 0 and I₂ = 0 on every disjoint pair has
@@ -427,7 +441,26 @@ falls back to Kirkwood–Dirac, then to Youssef.
    I₃ = −½, and μ = (0, ¼, ¼, ¼, 1) with I₂ = ½ and I₃ = −5/4. The lemma's
    hypothesis fails on 59 more lattices where both entailments still hold,
    because I₂ = 0 leaves too few measures: on 19 of them no such μ has
-   μ(1) = 1.
+   μ(1) = 1. The tests run the same search and check the library against
+   it: it refuses every witness, as a quantum measure and as a decoherence
+   functional, for the third sum rule, and accepts a normalized additive
+   measure on each of the 235 lattices where the entailment holds and the
+   search finds one.
+3. Holds: the four histories of a qubit, |0⟩ or |1⟩ at the first time and
+   |+⟩ or |−⟩ at the second, have class operators B A with rational
+   entries, and their 16 sets form a Boolean lattice. For the pure states
+   3/5 |0⟩ + 4/5 |1⟩ and 3/5 |0⟩ + 4i/5 |1⟩, and for the mixed state of
+   3/5 |0⟩ + 4/5 |1⟩ and 4/5 |0⟩ − 3/5 |1⟩ with weights 1/2,
+   D(S, T) = Tr(C_S ρ C_T†) is Hermitian, additive, normalized and strongly
+   positive, μ satisfies I₃ = 0, and I₂ = 2 Re D on every disjoint pair.
+   For 3/5 |0⟩ + 4/5 |1⟩, the histories |0⟩|+⟩ and |1⟩|+⟩ measure 9/50
+   and 16/50, together 49/50, so I₂ = 12/25 ≠ 0.
+4. Holds: 3/5 |0⟩ + 4/5 |1⟩ and 3/5 |0⟩ + 4i/5 |1⟩ give |0⟩ and |1⟩ at
+   the first time the same measures, 9/25 and 16/25, which add up, so a
+   probabilistic lattice on those four sets cannot tell them apart. Their
+   decoherence functionals differ: D(|0⟩|+⟩, |1⟩|+⟩) is 6/25 for the first
+   and −6i/25 for the second. So do their measures of |+⟩ at the second
+   time, 49/50 and 1/2.
 
 ## 1.4.0: Quantum lattices (postulate built on published results)
 

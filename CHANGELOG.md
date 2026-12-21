@@ -4,6 +4,53 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - UNRELEASED
+
+Roadmap milestone 1.3.0: quantum measures, after R. D. Sorkin's quantum
+measure theory, a postulate of this library. Every symbol 1.2.0 exported is
+still exported, with the same lambda list, and the class hierarchy of 1.2.0
+is kept, with four classes added to it.
+
+### Added
+
+- `quantum-measure-hyperlattice`, a bounded join hyperlattice with a
+  quantum measure μ: μ(0) = 0, μ(1) = 1, μ ≥ 0 and Sorkin's third sum
+  rule, I₃ = 0 on every triple of non-zero elements with pairwise meets
+  0, under reading `:least` (the default) or `:every`. It has no upper
+  bound and need not be monotone, so it is a subclass of `hyperlattice`
+  and not of the probabilistic types. `quantum-measure-lattice` is its
+  version on a lattice, a subclass of `lattice` and of
+  `quantum-measure-hyperlattice`.
+- `decoherence-hyperlattice`, a quantum measure structure whose measure is
+  the diagonal of a decoherence functional: Hermitian, additive in each
+  argument on disjoint pairs, with values in the complex rationals.
+  `decoherence-lattice` is its version on a lattice. All four classes are
+  in the package `hyperlattices/quantum-measure`.
+- Ten generic functions: `make-quantum-measure-hyperlattice`,
+  `quantum-measure-p`, `quantum-measure`, `quantum-measures`,
+  `measure-reading`, `interference`, `make-decoherence-hyperlattice`,
+  `decoherence-functional-p`, `decoherence` and `strongly-positive-p`,
+  each with a method on `t` that signals `type-error`.
+- The axioms `:measure-normalized`, `:measure-non-negative`,
+  `:third-sum-rule`, `:decoherence-hermitian` and `:decoherence-additive`.
+- Tests of the new types, and the four brute-force checks of
+  [ROADMAP.md](ROADMAP.md): over every lattice up to 8 elements, and on
+  the two-time histories of a qubit, with what they found recorded there.
+- `tests/tools/sum-rules.lisp`, which prints where Sorkin's second sum
+  rule fails to entail his third, on every lattice up to 8 elements.
+- Documentation: a page for the new package, two Hasse diagrams, and two
+  experiments.
+
+### Changed
+
+- ROADMAP.md: the 1.3.0 postulate gives a quantum measure non-negative
+  rational values with no upper bound, in place of values in [0, 1], and
+  asks the third sum rule of a decoherence functional, since check 2
+  found that additivity alone does not give it.
+- The generic-interface tests cover the new generic functions and package,
+  and the test package of probabilistic lattices exports three more of its
+  helpers for the tests of quantum measures.
+
 ## [1.2.0] - UNRELEASED
 
 Roadmap milestone 1.2.0: probabilistic hyperlattices, a postulate of this

@@ -106,6 +106,21 @@ probability."
                     when (logbitp i x) collect (code-char (+ (char-code #\a) i)))
               'string)))
 
+(defparameter *history-amplitudes*
+  '((3/10 3/10) (2/5 2/5) (3/10 -3/10) (-2/5 2/5))
+  "The vectors B A psi of the four histories of a qubit, for
+psi = 3/5 |0> + 4/5 |1>: |0> or |1> at the first time, then |+> or |->.")
+
+(defun history-measure (set)
+  "The quantum measure of SET, a bit mask over the four histories: the
+squared norm of the sum of their vectors B A psi."
+  (let ((sum (list 0 0)))
+    (loop for vector in *history-amplitudes*
+          for k from 0
+          when (logbitp k set)
+            do (setf sum (mapcar #'+ sum vector)))
+    (+ (expt (first sum) 2) (expt (second sum) 2))))
+
 (let ((directory (merge-pathnames "docs/assets/images/hasse/" (uiop:getcwd))))
   (ensure-directories-exist directory)
   (loop for (name lattice label title . options)
@@ -128,7 +143,17 @@ probability."
                          :note (let ((p (make-probabilistic-hyperlattice
                                          (upset-hyperlattice (boolean-lattice 2))
                                          '((0 . 0) (1 . 1/3) (2 . 2/3) (3 . 1)))))
-                                 (lambda (x) (princ-to-string (probability p x))))))
+                                 (lambda (x) (princ-to-string (probability p x)))))
+                   (list "b2-quantum-measure" (boolean-lattice 2) #'subset-label
+                         "Hasse diagram of the subsets of {a, b} with a quantum measure that is not monotone: a measures 4, b and the whole 1"
+                         :note (let ((q (make-quantum-measure-hyperlattice
+                                         (boolean-lattice 2) '((0 . 0) (1 . 4) (2 . 1) (3 . 1)))))
+                                 (lambda (x) (princ-to-string (quantum-measure q x)))))
+                   (list "b4-histories" (boolean-lattice 4) #'subset-label
+                         "Hasse diagram of the sets of four two-time histories of a qubit, a = |0>|+>, b = |1>|+>, c = |0>|->, d = |1>|->, with the quantum measure of 3/5 |0> + 4/5 |1>"
+                         :note (let ((q (make-quantum-measure-hyperlattice
+                                         (boolean-lattice 4) #'history-measure)))
+                                 (lambda (x) (princ-to-string (quantum-measure q x))))))
         do (format t "~&wrote ~A~%"
                    (apply #'write-hasse-svg lattice label title
                           (merge-pathnames (format nil "~A.svg" name) directory)

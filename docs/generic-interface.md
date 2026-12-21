@@ -17,9 +17,12 @@ Each generic function has three kinds of method:
   every type has its method on
   [`finite-hyperstructure`](finite-hyperstructure.md), the class every
   type specializes. The properties that are defined only for lattices
-  have their methods on [`lattice`](lattice.md), and the probabilities
+  have their methods on [`lattice`](lattice.md), the probabilities
   theirs on [`hyperlattice`](hyperlattice.md), [`lattice`](lattice.md)
-  and [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md). A
+  and [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), and
+  the quantum measures theirs on [`hyperlattice`](hyperlattice.md),
+  [`quantum-measure-hyperlattice`](quantum-measure.md) and
+  [`decoherence-hyperlattice`](quantum-measure.md). A
   subclass adds a method where it has something more specific to do:
   [`m-hyperlattice`](m-hyperlattice.md) reads its preorder for `leq`,
   and [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md)
@@ -149,6 +152,24 @@ both.
 | `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
 | `probabilities` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
 | `probability-reading` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
+
+## Quantum measures
+
+Documented on [quantum measures](quantum-measure.md). A decoherence
+structure is a quantum measure structure, so the first six apply to both.
+
+| Generic function | Methods on |
+| --- | --- |
+| `make-quantum-measure-hyperlattice` *hyperlattice* *measure* `&key` *reading* *check* | [`hyperlattice`](quantum-measure.md) |
+| `quantum-measure-p` *hyperlattice* *measure* `&key` *reading* | [`hyperlattice`](quantum-measure.md) |
+| `quantum-measure` *structure* *x* | [`quantum-measure-hyperlattice`](quantum-measure.md) |
+| `quantum-measures` *structure* | [`quantum-measure-hyperlattice`](quantum-measure.md) |
+| `measure-reading` *structure* | [`quantum-measure-hyperlattice`](quantum-measure.md) |
+| `interference` *structure* `&rest` *elements* | [`quantum-measure-hyperlattice`](quantum-measure.md) |
+| `make-decoherence-hyperlattice` *hyperlattice* *functional* `&key` *check* | [`hyperlattice`](quantum-measure.md) |
+| `decoherence-functional-p` *hyperlattice* *functional* | [`hyperlattice`](quantum-measure.md) |
+| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md) |
+| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md) |
 
 ## Direct products
 

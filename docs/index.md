@@ -2,7 +2,8 @@
 
 These pages document version 1.2.0. HYPERLATTICES builds finite lattices,
 join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
-lattices and probabilistic hyperlattices from tables or from functions,
+lattices, probabilistic hyperlattices and quantum measures from tables or
+from functions,
 checks every axiom when it builds one, and reports the elements that break
 an axiom when one fails. It is portable ANSI Common Lisp with no
 dependencies.
@@ -26,6 +27,7 @@ so code that uses the library needs only that one.
 | [Morgado hyperlattices](m-hyperlattice.md) | `hyperlattices/m-hyperlattice` | Hyperlattices built from a preorder. |
 | [Probabilistic hyperlattices](probabilistic-hyperlattice.md) | `hyperlattices/probabilistic-hyperlattice` | Bounded hyperlattices with a probability, under one of three readings of the valuation law. |
 | [Probabilistic lattices](probabilistic-lattice.md) | `hyperlattices/probabilistic-lattice` | Lattices with an L-probability function in the sense of Narens. |
+| [Quantum measures](quantum-measure.md) | `hyperlattices/quantum-measure` | Bounded hyperlattices with a quantum measure in the sense of Sorkin, and decoherence functionals. |
 
 [Experiments](experiments.md) has things to try at the REPL, and
 [Testing](testing.md) says how the library is tested and what the tools in
@@ -33,16 +35,26 @@ so code that uses the library needs only that one.
 
 The classes follow the inclusion of the structures they model.
 `probabilistic-lattice` has two superclasses, `lattice` and
-`probabilistic-hyperlattice`, so it appears under both:
+`probabilistic-hyperlattice`, so it appears under both, and so do
+`quantum-measure-lattice` (under `lattice` and
+`quantum-measure-hyperlattice`) and `decoherence-lattice` (under
+`quantum-measure-lattice` and `decoherence-hyperlattice`):
 
 ```
 finite-hyperstructure
 ├── superlattice
 │   └── hyperlattice
 │       ├── lattice
+│       │   ├── probabilistic-lattice
+│       │   └── quantum-measure-lattice
+│       │       └── decoherence-lattice
+│       ├── probabilistic-hyperlattice
 │       │   └── probabilistic-lattice
-│       └── probabilistic-hyperlattice
-│           └── probabilistic-lattice
+│       └── quantum-measure-hyperlattice
+│           ├── quantum-measure-lattice
+│           │   └── decoherence-lattice
+│           └── decoherence-hyperlattice
+│               └── decoherence-lattice
 └── m-hyperlattice
 ```
 
@@ -122,6 +134,17 @@ A probabilistic lattice:
 (probabilities (height-probability (diamond-lattice)))
 ;; => ((:BOTTOM . 0) (:A . 1/2) (:B . 1/2) (:C . 1/2) (:TOP . 1))
 (l-probabilistic-p *n5*)           ; => NIL, (:A :C :B)
+```
+
+A quantum measure, which need not be monotone:
+
+```lisp
+(quantum-measures (make-quantum-measure-hyperlattice (boolean-lattice 2)
+                                                     '((0 . 0) (1 . 4) (2 . 1) (3 . 1))))
+;; => ((0 . 0) (1 . 4) (2 . 1) (3 . 1))
+(quantum-measure-p (diamond-lattice)
+                   '((:bottom . 0) (:a . 1/2) (:b . 1/2) (:c . 1/2) (:top . 1)))
+;; => NIL, (:THIRD-SUM-RULE :A :B :C)
 ```
 
 ---

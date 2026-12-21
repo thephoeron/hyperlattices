@@ -23,7 +23,7 @@
 (defparameter *packages*
   '("generic-interface" "conditions" "finite-hyperstructure" "superlattice"
     "hyperlattice" "lattice" "m-hyperlattice" "probabilistic-lattice"
-    "probabilistic-hyperlattice"))
+    "probabilistic-hyperlattice" "quantum-measure"))
 
 (defun page-lines (file)
   "The lines of FILE, in lower case."
