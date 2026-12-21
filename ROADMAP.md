@@ -288,11 +288,8 @@ this section: checks 1, 3 and 4 hold and check 2 informed the
 postulate, so the milestone does not fall back.
 
 Complex-valued probability is contested, and the accounts below are not
-equivalent. The maintainer's choice is to try Sorkin's quantum measure theory
-first, and to keep the other two as fallbacks known to work in practice: the
-original Blackfire used Youssef's complex probabilities for their frequency
-readings, and later moved to what the maintainer recalls as Kirkwood–Dirac
-quasiprobabilities, which suit sampling better.
+equivalent. This milestone tries Sorkin's quantum measure theory first, and
+keeps the other two as fallbacks.
 
 **Adopted: quantum measure theory.** R. D. Sorkin, "Quantum Mechanics as
 Quantum Measure Theory", *Mod. Phys. Lett. A* 9 (1994), DOI
@@ -350,6 +347,15 @@ Sorkin, "The Random Walk in Generalized Quantum Theory", *Phys. Rev. D* 71,
 [arXiv gr-qc/0403085v2](https://arxiv.org/abs/gr-qc/0403085v2), Definition 1.
 Whether the arXiv versions of these papers match their published versions
 has not been determined.
+
+*Limit, found while planning 1.4.0.* "Pairwise meets 0" is this roadmap's
+reading of Sorkin's disjoint sets of histories. On a Boolean lattice it is
+the published condition. On a lattice that is not distributive it is not:
+there the literature on decoherence functionals calls x and y disjoint when
+x ≤ y⊥ (see 1.4.0), which needs an orthocomplement. The types of 1.3.0 stay
+as they are, and are meant for Boolean lattices, sets of histories among
+them; on other lattices their axioms are consistent but do not describe
+quantum systems.
 
 Check 2 below found that additivity in each argument does not give I₃ = 0
 on a non-distributive lattice, so I₃ = 0 for μ(x) = D(x, x) is an axiom of
@@ -464,6 +470,14 @@ falls back to Kirkwood–Dirac, then to Youssef.
 
 ## 1.4.0: Quantum lattices (postulate built on published results)
 
+**Status.** Implemented in 1.4.0 as the classes `ortholattice` and
+`orthomodular-lattice`, in the package `hyperlattices/ortholattice`, and
+`quantum-lattice` and `decoherence-quantum-lattice`, in the package
+`hyperlattices/quantum-lattice`. The maintainer approved the postulate below
+on 2026-12-21. The tests in `tests/ortholattice/` and
+`tests/quantum-lattice/` run the checks at the end of this section, and
+`tests/tools/join-readings.lisp` the search for 1.5.0.
+
 **Definitions.** An *orthocomplemented lattice* adds an order-reversing
 involution x ↦ x⊥ with x ∧ x⊥ = 0 and x ∨ x⊥ = 1. It is *orthomodular* when
 x ≤ y implies y = x ∨ (x⊥ ∧ y) (Husimi; Kalmbach, *Orthomodular Lattices*,
@@ -515,7 +529,54 @@ M₃. So the equivalence needs the involution, and this library requires it as
 an explicit axiom, as Kalmbach does.
 
 **Postulate.** A *quantum lattice* is a finite orthomodular lattice with a
-state, and optionally with a decoherence functional from 1.3.0.
+state s: s ≥ 0, s(1) = 1, and s(x ∨ y) = s(x) + s(y) whenever x ⊥ y, that is,
+x ≤ y⊥. Optionally it carries a *decoherence functional* D: L × L → ℚ[i] that
+is
+
+- Hermitian: D(y, x) is the conjugate of D(x, y);
+- additive in each argument on orthogonal pairs, with D(1, 1) = 1;
+- 0 on orthogonal pairs, so that s(x) = D(x, x) is a state;
+- strongly positive (1.3.0).
+
+*Why not the functional of 1.3.0.* Its axioms are stated over elements that
+meet in 0. On MO₂ any two of the four atoms meet in 0 and join to 1, so
+I₃ = 0 forces μ to 2/3 on every atom, and μ(a) + μ(a⊥) = 4/3: no state on MO₂
+is a quantum measure of 1.3.0. The only D additive on those pairs has
+D(a, 1) = 1/2, D(a, a) = 1/4 and I₃ = −5/4. The published definition asks
+additivity only of orthogonal pairs: C. J. Isham, "Quantum Logic and the
+Histories Approach to Quantum Theory", *J. Math. Phys.* 35 (1994) 2157–2185,
+DOI [10.1063/1.530544](https://doi.org/10.1063/1.530544),
+[arXiv gr-qc/9308006v1](https://arxiv.org/abs/gr-qc/9308006v1), axiom H4
+(pp. 26–27) and footnote 17 (p. 10); C. J. Isham, N. Linden and S.
+Schreckenberg, "The Classification of Decoherence Functionals: An Analogue of
+Gleason's Theorem", *J. Math. Phys.* 35 (1994) 6360–6370, DOI
+[10.1063/1.530679](https://doi.org/10.1063/1.530679),
+[arXiv gr-qc/9406015v1](https://arxiv.org/abs/gr-qc/9406015v1), p. 4. Whether
+these arXiv versions match the published papers has not been determined.
+
+*What the sum rules still say.* On orthogonal elements I₃ = 0 follows from
+additivity, and with D = 0 on orthogonal pairs I₂ = 0 too: inside one context
+probabilities add, and nothing interferes. D says something new only between
+elements of different contexts, where it carries the phase. Interference
+over time belongs to sets of histories, a Boolean lattice, and stays with the
+`decoherence-lattice` of 1.3.0.
+
+*D is the Kirkwood–Dirac distribution.* For a density matrix ρ and projectors
+p, q, D(p, q) = tr(p ρ q) satisfies the postulate. For p = |a⟩⟨a| and
+q = |b⟩⟨b| it is ⟨b|a⟩⟨a|ρ|b⟩, the Kirkwood–Dirac quasiprobability of 1.3.0's
+fallback (arXiv 2403.18899v2, eq. (8), p. 5), so that fallback is not a rival
+to this postulate but an instance of it. The other fallback, Youssef's complex
+probabilities, has no model on MO₂ when "and" is the lattice meet: its
+product rule makes (a → b) and (a → b⊥) both 0, and its sum rule makes them
+add to 1.
+
+*The conditional form.* Q(a | b) = D(a, b) / D(b, b), undefined where
+D(b, b) = 0, is the conditional Kirkwood–Dirac quasiprobability (arXiv
+2403.18899v2, eq. (25), p. 7), and for a pure state the weak value of |a⟩⟨a|
+(p. 14, below eq. (50)). It avoids Youssef's contradiction by taking D(a, b)
+for "a and b" where the meet would give 0, and pays for it with order: D(b, a)
+is the conjugate of D(a, b), so Bayes' rule reads
+Q(a | b) s(b) = conj(Q(b | a)) s(a).
 
 **Constraints from probability theory and statistical mechanics.**
 
@@ -526,7 +587,9 @@ state, and optionally with a decoherence functional from 1.3.0.
   space of dimension at least 3, which is infinite. On a finite orthomodular
   lattice the Born rule has to be imposed as a *representability* condition: a
   state is quantum when a density matrix on some representing Hilbert space
-  gives it.
+  gives it. It is relative to the projectors chosen: the state of MO₂ with
+  s(a) = s(b) = 9/10 comes from no density matrix when the two bases are at
+  45°, but does for bases closer together.
 - **Not every orthomodular lattice has a state** (Greechie, 1971). The library
   reports the states it finds and does not assume one exists.
 - **Samples.** A state can be estimated from outcome counts per context (one
@@ -550,6 +613,57 @@ state, and optionally with a decoherence functional from 1.3.0.
    not involutions, starting from the M₃ 3-cycle and the N₅ example, to show
    what the explicit involution axiom excludes and to test the forward
    direction of Narens' Thm. 2.14.
+6. For rational density matrices on lattices of projectors of ℂ² and ℂ³,
+   D(p, q) = tr(p ρ q) satisfies the postulate.
+7. D tells apart density matrices that the state confuses: on MO₂, the
+   states (1 ± σ_y)/2.
+8. The conditional form agrees with weak values, is 1 above its condition and
+   0 orthogonal to it, satisfies the conjugate Bayes rule, and is
+   s(a ∧ b) / s(b) where a and b commute.
+
+**When to give up Sorkin's approach.** The decoherence functional is dropped
+as the carrier of phase if check 6 fails, if check 7 fails, or if on every
+orthomodular hyperlattice small enough to search, other than an upset
+hyperlattice, no reading of the join gives a D that tells apart two elements
+of one join of orthogonal elements (see 1.5.0). A failure of 6 or 7 leaves
+1.4.0 with states only; a failure of the third leaves 1.5.0 with states only.
+
+**What the checks found.** No check failed, so the decoherence functional
+stays. All arithmetic is exact, on SBCL 2.6.11.
+
+1. Holds on 2¹ to 2⁴: additivity on orthogonal pairs leaves one free value for
+   each atom, and each distribution in quarters on the atoms (1, 5, 15 and 35
+   of them) is a state and satisfies the valuation law. Each of these lattices
+   has one orthocomplement, the set complement.
+2. Holds: of the 441 states of MO₂ whose two free probabilities are multiples
+   of 1/20, a density matrix gives 317 when the two axes of the qubit are at
+   right angles, 249 when n·m = 3/5, 293 when n·m = 7/25 and 55 when
+   n·m = 99/101. In every case they are those whose shortest Bloch vector has
+   length at most 1.
+3. No orthomodular lattice of 2 to 12 elements is stateless: there are 10, and
+   each has a state. A stateless one was built instead of searched for. Its 36
+   atoms are the pairs of a point and a line through it in the affine plane of
+   order 3, its blocks the 4 pairs of each of the 9 points and the 3 pairs of
+   each of the 12 lines, and it has 128 elements. A state would add up over
+   the atoms to 9 and to 12. It has not been compared with Greechie's own
+   example, whose paper could not be read, and how small a stateless
+   lattice can be was not settled.
+4. Holds on all 84 ortholattices of 2 to 12 elements (1, 1, 2, 5, 15 and 60 by
+   size): the five conditions and Eq. 2.56 are all true or all false on each.
+5. Over every lattice of up to 8 elements, 856 maps to complements satisfy
+   both De Morgan laws and are no involutions: 4, 21, 112 and 719 of them, on
+   2, 4, 7 and 17 lattices of 5, 6, 7 and 8 elements. Those that are
+   involutions all reverse the order, and are exactly the orthocomplements
+   the library lists.
+6. Holds for five density matrices of ℂ² on MO₂ and MO₃, and for three of ℂ³
+   on two bases, one pair of bases with no two vectors orthogonal and one
+   pair that shares a vector. D gives the density matrix back uniquely in the
+   first two cases, and not when the bases share a vector.
+7. Holds: (1 ± σ_y)/2 both give 1/2 on every atom of MO₂, but D(a, b) is
+   (1 ∓ i)/4.
+8. Holds for 20 pure states of a qubit along three axes: 708 conditional
+   values equal the weak values computed from the vectors, and satisfy the
+   four laws. 420 of them are complex, negative or above 1.
 
 ## 1.5.0: Quantum hyperlattices (postulate)
 
@@ -558,8 +672,54 @@ with an order-reversing involution ⊥ (in the meet order) such that
 x ∧ x⊥ = 0 and 1 ∈ x ∨ x⊥. It is *orthomodular* when x ≤ y implies
 y ∈ x ∨ (x⊥ ∧ y). A *quantum hyperlattice* is an orthomodular hyperlattice
 with a state that satisfies the hyper-valuation reading chosen in 1.2.0 for
-orthogonal pairs (x ≤ y⊥), and the decoherence functional of 1.3.0 where
-present.
+orthogonal pairs (x ≤ y⊥), and the decoherence functional of 1.4.0 where one
+can be defined.
+
+**Open: how D reads a join that is a set.** The one reading 1.3.0 has for D,
+additivity for every element of the join, gives all the elements of a join
+the same D. On `(upset-hyperlattice L)` that leaves no D at all as soon as L
+has three mutually orthogonal elements. The conditional form is additive in
+the same way and has the same problem. A candidate is to read D at the least
+element of the join, where the join has one; on an upset hyperlattice that is
+the join of L.
+
+*What the search found.* `tests/tools/join-readings.lisp` takes an
+orthomodular lattice L for the meet and ⊥, writes x ⊔ y for its join, and
+asks each reading for a D with D(1, 1) = 1, whether it tells apart two
+elements of one join of orthogonal elements, and that D(x, x) and
+D(x⊥, x⊥) add up to 1. Only the joins of orthogonal elements matter to D.
+These are the ways to choose them that extend to an orthomodular
+hyperlattice: all of them on 2 and 4 elements, and on MO₂ and MO₃ those that
+every automorphism preserves.
+
+| L | Ways | `every`: a D exists | `least`: every join has a least element | `least`: a D exists | `least`: D tells apart | `lattice`: D tells apart |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 elements | 4 | 1 | 4 | 2 | 1 | 3 |
+| 2² | 9724 | 33 | 3922 | 249 | 220 | 9723 |
+| MO₂ | 898 | 1 | 290 | 5 | 4 | 897 |
+| MO₃ | 898 | 1 | 290 | 5 | 4 | 897 |
+
+- *Additivity for every element* leaves almost nothing. On MO₂ and MO₃ the
+  only survivor is L itself, whose joins are single elements.
+- *The least element* works beyond the upset hyperlattices, but most
+  hyperjoins have a join with no least element.
+- *The join of L* always works. The orthomodular condition puts x ⊔ y in
+  x ∨ y whenever x ⊥ y, because x ≤ x ⊔ y and x⊥ ∧ (x ⊔ y) = y. So D can be
+  read there, and it tells apart two elements of a join in every case but
+  L itself, where no join has two.
+
+The second part of the tool checks the hyperjoins x ∨ y = {x ⊔ y ⊔ k : k ∈ K},
+for K = {0}, {0, 1} and L, on each of the 10 orthomodular lattices of 2 to 12
+elements. All are orthomodular hyperlattices, and K = L is the upset one. The
+last two readings give a D on all of them, and tell the elements of a
+join apart whenever K is more than {0}; the first gives one only for K = {0}.
+
+So the third criterion for giving up Sorkin's approach is not met. The
+result has a limit that this milestone has to face: read at the join of L, D
+is exactly a decoherence functional of the quantum lattice L, and the other
+elements of a join put no condition on it. The search did not cover
+hyperlattices whose meet comes from an ortholattice that is not
+orthomodular, such as O₆, nor those on 2³.
 
 **Brute-force checks.**
 
@@ -592,57 +752,22 @@ Which of these, if either, is right is what this milestone settles.
 - **A major release.** A change to the hierarchy changes which structures
   are of which type, so under SemVer it is a major release.
 
-## Background: quantum metamachines in the original Blackfire
+## Background: ε-machines and unifilarity
 
-These types are meant for [open-blackfire](https://github.com/thephoeron/open-blackfire),
-the maintainer's vendor-agnostic quantum computing framework. In the original
-Blackfire architecture, the first virtual quantum machine was a *quantum
-metamachine*, the maintainer's term for a composable, higher-order system
-object. It was needed to generalize Blackfire over several quantum
-architectures and modalities.
-
-The maintainer generalized quantum metamachines from ε-machines along a chain
-similar to this roadmap's, taking the same steps (probabilistic, then hyper,
-then quantum), though not necessarily by a process isomorphic to the one
-here. ε-machines are
-the minimal predictive models of stochastic processes in computational
-mechanics (J. P. Crutchfield and K. Young, "Inferring Statistical Complexity",
-*Phys. Rev. Lett.* 63, 105 (1989)). No published use of the term "quantum
-metamachine" was found. The nearest published work is the quantum ε-machine of
-M. Gu, K. Wiesner, E. Rieper and V. Vedral, "Quantum mechanics can reduce the
-complexity of classical models", *Nat. Commun.* 3, 762 (2012), DOI
+ε-machines are the minimal predictive models of stochastic processes in
+computational mechanics (J. P. Crutchfield and K. Young, "Inferring
+Statistical Complexity", *Phys. Rev. Lett.* 63, 105 (1989)). Quantum versions
+are published: the quantum ε-machine of M. Gu, K. Wiesner, E. Rieper and V.
+Vedral, "Quantum mechanics can reduce the complexity of classical models",
+*Nat. Commun.* 3, 762 (2012), DOI
 [10.1038/ncomms1761](https://doi.org/10.1038/ncomms1761),
-[arXiv 1102.1994](https://arxiv.org/abs/1102.1994). It uses quantum memory to
-model *classical* processes more compactly, which is not the same goal as a
-machine for quantum systems.
+[arXiv 1102.1994](https://arxiv.org/abs/1102.1994), uses quantum memory to
+model *classical* processes more compactly.
 
-**Candidate resolution of the unifilarity question.** The hyper step gives an
-ε-machine set-valued transitions, which breaks unifilarity. The maintainer
-recalls resolving this with hidden Markov models, in a solution tied to the
-research of Peter Wittek, and recalls that the link is Wittek's book
-*Quantum Machine Learning: What Quantum Computing Means to Data Mining*
-(Academic Press, 2014), which identified such results as independent. This
-is not yet confirmed: the book's published table of contents names no Markov
-models, so the passage still has to be found. His published papers closest
-to the topic use Markov chain Monte Carlo sampling: P. Wittek and C.
-Gogolin, "Quantum Enhanced Inference in Markov Logic Networks", *Sci. Rep.*
-7, 45672 (2017), [arXiv 1611.08104](https://arxiv.org/abs/1611.08104); and A.
-Kehoe, P. Wittek, Y. Xue and A. Pozas-Kerstjens, "Defence against
-adversarial attacks using classical and quantum-enhanced Boltzmann
-machines", *Mach. Learn.: Sci. Technol.* 2, 045006 (2021), DOI
-[10.1088/2632-2153/abf834](https://doi.org/10.1088/2632-2153/abf834),
-[arXiv 2012.11619](https://arxiv.org/abs/2012.11619), which sets Gibbs
-chains beside samples from a D-Wave 2000Q annealer. Neither is known to
-treat unifilarity. The nearest link to hidden Markov models is a co-author:
-A. Monràs, G. Sentís and P. Wittek, "Inductive supervised quantum learning",
-*Phys. Rev. Lett.* 118, 190503 (2017),
-[arXiv 1605.07541](https://arxiv.org/abs/1605.07541). By the arXiv record,
-A. Monràs appears to be the A. Monras of the hidden quantum Markov models
-cited below, though this is not confirmed. The maintainer believes that
-Wittek was probably referring to work he knew through this collaboration with
-Monràs, the first author of that paper. This is the maintainer's
-recollection and an inference; no published source confirms it. The solution
-itself was not published. The published pieces it may rest on:
+An ε-machine is *unifilar*: its state and the next symbol determine its next
+state. A transition with a set of next states, as a hyperoperation gives,
+breaks that. Two published constructions update deterministically where the
+hidden Markov model (HMM) under them need not:
 
 - An HMM need not be unifilar, but its *mixed-state presentation* is: its
   states are the distributions over the HMM's states induced by observed
@@ -652,10 +777,9 @@ itself was not published. The published pieces it may rest on:
   *Chaos* (2018), DOI
   [10.1063/1.4985199](https://doi.org/10.1063/1.4985199),
   [arXiv 1705.08042](https://arxiv.org/abs/1705.08042), Section IV. The price
-  is size: the mixed-state presentation of a finite HMM can be infinite. In
-  practice the maintainer found this a non-issue in Lisp, because the REPL
-  can always break out of an infinite cycle. The library's finite tables
-  still need an explicit size bound, which check 2 below measures.
+  is size: the mixed-state presentation of a finite HMM can be infinite. The
+  library's finite tables need an explicit size bound, which check 2 below
+  measures.
 - *Hidden quantum Markov models* generalize HMMs with quantum operations.
   A. Monras, A. Beige and K. Wiesner, "Hidden Quantum Markov Models and
   non-adaptive read-out of many-body states", *Applied Mathematical and
@@ -688,12 +812,13 @@ Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
   choice, informed by the counts in 1.2.0. Up to 4 elements (B) admits only
   a lattice's own joins, so the choice is between (A) and (C). The library
   offers all three for now.
-- Whether a decoherence functional should be strongly positive (1.3.0
-  offers it as a predicate, not an axiom), and whether Sorkin's account
-  passes the checks of 1.3.0 or the milestone falls back.
+- Whether every decoherence functional should be strongly positive: 1.3.0
+  offers it as a predicate, 1.4.0 asks it as an axiom. P. Boës and M.
+  Navascués, "Composing decoherence functionals", *Phys. Rev. A* 95, 022114
+  (2017), [arXiv 1609.09723v3](https://arxiv.org/abs/1609.09723v3), report in
+  their abstract that the strongly positive ones cannot be enlarged and still
+  compose; the proof has not been checked here.
+- Whether Sorkin's account survives the hyper step (see 1.4.0 for when to
+  give it up, and 1.5.0 for the reading of a join that is a set).
 - How group-theoretic constraints on a quantum hyperlattice trade expressive
   power against structure.
-- How these types would serve quantum metamachines in open-blackfire, and whether
-  the mixed-state presentation of a hidden Markov model is the right way to
-  restore unifilarity after the hyper step (see the candidate resolution
-  above), given that it can be infinite.

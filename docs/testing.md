@@ -30,8 +30,10 @@ the trials run: they are corroborated, not proven.
 | `hyperlattices/probabilistic-lattice-test:all` | `tests/probabilistic-lattice/` | Probabilistic lattices and the lattice properties: known answers, refusals, and the brute-force checks of [ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md) over every lattice of up to 8 elements and every distributive lattice of the down-sets of an order of up to 6 points. |
 | `hyperlattices/probabilistic-hyperlattice-test:all` | `tests/probabilistic-hyperlattice/` | Probabilistic hyperlattices and the three readings: known answers, refusals, and the brute-force checks of ROADMAP.md over every lattice of up to 8 elements, the upset hyperlattice of every lattice of up to 6, and every join hyperlattice on the meet of a lattice of up to 4. |
 | `hyperlattices/quantum-measure-test:all` | `tests/quantum-measure/` | Quantum measures and decoherence functionals: known answers, refusals, and the four brute-force checks of ROADMAP.md, over every lattice of up to 8 elements and the histories of a qubit. |
+| `hyperlattices/ortholattice-test:all` | `tests/ortholattice/` | Ortholattices and orthomodular lattices: known answers, refusals, and checks 1, 4 and 5 of milestone 1.4.0, over every ortholattice of up to 12 elements and every lattice of up to 8. |
+| `hyperlattices/quantum-lattice-test:all` | `tests/quantum-lattice/` | States and decoherence functionals: known answers, refusals, laws on drawn qubits and counts, and checks 1 to 3 and 6 to 8 of milestone 1.4.0, against exact matrices written without the library's. |
 
-The run on SBCL 2.6.11 is 93 tests and 3967 trials, in about 11 seconds.
+The run on SBCL 2.6.11 is 129 tests and 4180 trials, in about 15 seconds.
 The enumeration of lattices is checked against OEIS A006966 (1, 1, 1, 2,
 5, 15, 53, 222 lattices of 1 to 8 elements) and the count of modular ones
 against OEIS A006981 and Kohonen's table (1, 1, 1, 2, 4, 8, 16, 34).
@@ -46,11 +48,12 @@ Each tool is a script, run from the repository root with
 
 | Tool | What it does |
 | --- | --- |
-| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 every branch of the library is covered except four that sb-cover counts in `src/quantum-measure.lisp` (86 of its 90) but marks on no line of the source. |
-| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 59 breaks, all caught, and no test fails after the restore. |
+| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 every branch of the library is covered except four that no line of the source accounts for: three that sb-cover counts in `src/quantum-measure.lisp` (87 of its 90) but marks nowhere, and one that it marks on a function call in a `loop` in `src/quantum-lattice/quantum-lattice.lisp` (45 of its 46). |
+| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 85 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
 | `hasse-diagrams.lisp` | Writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG, from the library's own covering relation. |
 | `examples.lisp` | Runs every example in `docs/`, each page in a fresh SBCL, and compares each result with the one on the page. |
 | `sum-rules.lisp` | Prints check 2 of milestone 1.3.0: on every lattice of up to 8 elements, whether Sorkin's second sum rule entails his third, by exact linear algebra, with a witness for every lattice where it does not. The suite `hyperlattices/quantum-measure-test:all` checks the same search. |
+| `join-readings.lisp` | Prints the search at the end of milestone 1.4.0: on small orthomodular hyperlattices, whether a decoherence functional can tell apart two elements of one join, under three readings of a join that is a set. No test repeats it. |
 | `exports.lisp` | Checks that every exported symbol is named on its package's page, that every generic function has a heading on the page of the type it is documented with, and that `hyperlattices` exports exactly the symbols of its component packages. |
 
 `examples.lisp` and `exports.lisp` run on SBCL; continuous integration
@@ -64,7 +67,9 @@ job, `changes` (`.github/ci/changes.sh`), decides whether the tests run:
 they run when Lisp source (`*.lisp`, `*.asd`) or the CI itself
 (`.github/workflows/`, `.github/ci/`, `*.ps1`) has changed since the
 last commit on the branch whose run passed with all three SBCL jobs'
-tests run, and when there is no such commit or it can't tell. Otherwise
+tests run, and when there is no such commit or it can't tell. A new
+branch has no such commit of its own, so it is compared with the last
+one on main. Otherwise
 the macOS and Windows jobs are skipped and each Linux job skips its
 steps, and every check finishes as passed. A newer commit on a pull
 request cancels the run still going for an older one.

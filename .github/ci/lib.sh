@@ -11,7 +11,7 @@ mkdir -p "$LISP_HOME"
 
 # fetch URL FILE
 fetch () {
-  curl -fsSL --retry 3 --connect-timeout 30 --max-time 600 -o "$2" "$1"
+  curl -fsSL --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 -o "$2" "$1"
 }
 
 # check_sha FILE SHA256 -- stop unless FILE has the pinned SHA-256.

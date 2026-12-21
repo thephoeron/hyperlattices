@@ -22,7 +22,11 @@ Each generic function has three kinds of method:
   and [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), and
   the quantum measures theirs on [`hyperlattice`](hyperlattice.md),
   [`quantum-measure-hyperlattice`](quantum-measure.md) and
-  [`decoherence-hyperlattice`](quantum-measure.md). A
+  [`decoherence-hyperlattice`](quantum-measure.md). Orthocomplements and
+  states have theirs on [`ortholattice`](ortholattice.md),
+  [`orthomodular-lattice`](ortholattice.md),
+  [`quantum-lattice`](quantum-lattice.md) and
+  [`decoherence-quantum-lattice`](quantum-lattice.md). A
   subclass adds a method where it has something more specific to do:
   [`m-hyperlattice`](m-hyperlattice.md) reads its preorder for `leq`,
   and [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md)
@@ -30,7 +34,9 @@ Each generic function has three kinds of method:
   own class.
 - **A method on `t`** for the structure arguments, which signals
   `type-error` when one of them is of no type the function applies to,
-  naming the argument and the type it should have. A lattice property
+  naming the argument and the type it should have. For the four functions
+  that apply to two unrelated classes, such as `probability`, that type is
+  `(or probabilistic-hyperlattice quantum-lattice)`. A lattice property
   called on a hyperlattice that is not a lattice signals `type-error`,
   as does any operation called on something that is not a structure.
 - **Method combination where it helps.** The axioms each class requires
@@ -149,8 +155,8 @@ both.
 | --- | --- |
 | `make-probabilistic-hyperlattice` *hyperlattice* *probability* `&key` *reading* *check* | [`hyperlattice`](probabilistic-hyperlattice.md), [`lattice`](probabilistic-hyperlattice.md) |
 | `hyper-valuation-p` *hyperlattice* *probability* `&key` *reading* | [`hyperlattice`](probabilistic-hyperlattice.md) |
-| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
-| `probabilities` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
+| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md) |
+| `probabilities` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md) |
 | `probability-reading` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
 
 ## Quantum measures
@@ -168,18 +174,51 @@ structure is a quantum measure structure, so the first six apply to both.
 | `interference` *structure* `&rest` *elements* | [`quantum-measure-hyperlattice`](quantum-measure.md) |
 | `make-decoherence-hyperlattice` *hyperlattice* *functional* `&key` *check* | [`hyperlattice`](quantum-measure.md) |
 | `decoherence-functional-p` *hyperlattice* *functional* | [`hyperlattice`](quantum-measure.md) |
-| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md) |
-| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md) |
+| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
+| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
+
+## Ortholattices
+
+Documented on [ortholattices and orthomodular lattices](ortholattice.md).
+
+| Generic function | Methods on |
+| --- | --- |
+| `make-ortholattice` *lattice* *orthocomplement* `&key` *check* | [`lattice`](ortholattice.md) |
+| `make-orthomodular-lattice` *lattice* *orthocomplement* `&key` *check* | [`lattice`](ortholattice.md) |
+| `orthocomplementations` *lattice* | [`lattice`](ortholattice.md) |
+| `orthocomplement` *structure* *x* | [`ortholattice`](ortholattice.md) |
+| `orthogonal-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md) |
+| `commutes-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md) |
+| `orthomodular-p` *structure* | [`ortholattice`](ortholattice.md) |
+| `blocks` *structure* | [`orthomodular-lattice`](ortholattice.md) |
+
+## Quantum lattices
+
+Documented on [quantum lattices](quantum-lattice.md). `probability` and
+`probabilities` apply to them too, and `decoherence` and
+`strongly-positive-p` to those with a decoherence functional.
+
+| Generic function | Methods on |
+| --- | --- |
+| `make-quantum-lattice` *lattice* *state* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
+| `state-p` *lattice* *state* | [`orthomodular-lattice`](quantum-lattice.md) |
+| `find-state` *lattice* | [`orthomodular-lattice`](quantum-lattice.md) |
+| `estimate-state` *lattice* *contexts* | [`orthomodular-lattice`](quantum-lattice.md) |
+| `mix-states` *first* *second* *weight* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
+| `make-decoherence-quantum-lattice` *lattice* *functional* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
+| `born-lattice` *lattice* *projectors* *density* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
+| `conditional-quasiprobability` *structure* *x* *given* | [`decoherence-quantum-lattice`](quantum-lattice.md) |
+| `representing-density-matrix` *lattice* *projectors* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
 
 ## Direct products
 
 Documented on [superlattices](superlattice.md), with the methods of
-[hyperlattices](hyperlattice.md) and [lattices](lattice.md) on their
-pages.
+[hyperlattices](hyperlattice.md), [lattices](lattice.md) and
+[ortholattices](ortholattice.md) on their pages.
 
 | Generic function | Methods on |
 | --- | --- |
-| `direct-product` *first* *second* `&key` *check* | [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md), [`lattice`](lattice.md) |
+| `direct-product` *first* *second* `&key` *check* | [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md), [`lattice`](lattice.md), [`ortholattice`](ortholattice.md), [`orthomodular-lattice`](ortholattice.md) |
 
 ## Using the interface
 

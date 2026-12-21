@@ -5,7 +5,8 @@
 
 (defsystem "hyperlattices"
   :description "Finite lattices, hyperlattices, superlattices, Morgado hyperlattices,
-probabilistic lattices and hyperlattices, and quantum measures, organized by
+probabilistic lattices and hyperlattices, quantum measures, ortholattices and
+quantum lattices, organized by
 algebraic data type behind one generic interface, following the axioms of
 the published literature."
   :author "\"the Phoeron\" Colin J.E. Lupton"
@@ -40,7 +41,13 @@ the published literature."
                (:file "m-hyperlattice")
                (:file "probabilistic-hyperlattice")
                (:file "probabilistic-lattice")
-               (:file "quantum-measure"))
+               (:file "quantum-measure")
+               (:file "ortholattice")
+               (:module "quantum-lattice"
+                :serial t
+                :components ((:file "linear")
+                             (:file "quantum-lattice")
+                             (:file "decoherence"))))
   :in-order-to ((test-op (test-op "hyperlattices/test"))))
 
 (defsystem "hyperlattices/test"
@@ -78,6 +85,21 @@ the published literature."
                              (:file "models")
                              (:file "known-answers")
                              (:file "checks")
+                             (:file "hardening")))
+               (:module "ortholattice"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")
+                             (:file "hardening")))
+               (:module "quantum-lattice"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")
+                             (:file "properties")
                              (:file "hardening"))))
   :perform (test-op (op c)
              (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))

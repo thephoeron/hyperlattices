@@ -59,6 +59,14 @@ distributive, additivity alone does not give I₃ = 0 (see
 axiom of a decoherence functional here, not a consequence. Every axiom is
 checked exactly, in rational arithmetic, and a failure names its witnesses.
 
+**Where to use it.** "Disjoint" here means a meet of 0. For sets of
+histories, a Boolean lattice, that is what Sorkin means. For the propositions
+of a quantum system it asks too much: on MO₂, a qubit measured along two axes,
+the elements that meet in 0 include outcomes of different measurements, and no
+functional satisfies these axioms there. For those, use the decoherence
+functional of [quantum lattices](quantum-lattice.md), which is additive only
+on orthogonal pairs.
+
 The classes are under [`hyperlattice`](hyperlattice.md), beside the
 probabilistic ones; none of the existing classes changes:
 

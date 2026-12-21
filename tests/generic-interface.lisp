@@ -17,7 +17,8 @@
   '(:hyperlattices/generic-interface :hyperlattices/conditions :hyperlattices/finite-hyperstructure
     :hyperlattices/superlattice :hyperlattices/hyperlattice :hyperlattices/lattice
     :hyperlattices/m-hyperlattice :hyperlattices/probabilistic-hyperlattice
-    :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure)
+    :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure
+    :hyperlattices/ortholattice :hyperlattices/quantum-lattice)
   "The packages whose external symbols HYPERLATTICES re-exports.")
 
 (defparameter *signatures*
@@ -138,9 +139,9 @@
     (hyperlattices:l-probabilistic-p (lattice)
      (hyperlattices:lattice))
     (hyperlattices:probability (structure x)
-     (hyperlattices:probabilistic-hyperlattice))
+     ((or hyperlattices:probabilistic-hyperlattice hyperlattices:quantum-lattice)))
     (hyperlattices:probabilities (structure)
-     (hyperlattices:probabilistic-hyperlattice))
+     ((or hyperlattices:probabilistic-hyperlattice hyperlattices:quantum-lattice)))
     (hyperlattices:make-probabilistic-hyperlattice (hyperlattice probability &key reading check)
      (hyperlattices:hyperlattice))
     (hyperlattices:hyper-valuation-p (hyperlattice probability &key reading)
@@ -164,9 +165,43 @@
     (hyperlattices:decoherence-functional-p (hyperlattice functional)
      (hyperlattices:hyperlattice))
     (hyperlattices:decoherence (structure x y)
-     (hyperlattices:decoherence-hyperlattice))
+     ((or hyperlattices:decoherence-hyperlattice hyperlattices:decoherence-quantum-lattice)))
     (hyperlattices:strongly-positive-p (structure)
-     (hyperlattices:decoherence-hyperlattice)))
+     ((or hyperlattices:decoherence-hyperlattice hyperlattices:decoherence-quantum-lattice)))
+    (hyperlattices:make-ortholattice (lattice orthocomplement &key check)
+     (hyperlattices:lattice))
+    (hyperlattices:make-orthomodular-lattice (lattice orthocomplement &key check)
+     (hyperlattices:lattice))
+    (hyperlattices:orthocomplementations (lattice)
+     (hyperlattices:lattice))
+    (hyperlattices:orthocomplement (lattice x)
+     (hyperlattices:ortholattice))
+    (hyperlattices:orthogonal-p (lattice x y)
+     (hyperlattices:ortholattice))
+    (hyperlattices:commutes-p (lattice x y)
+     (hyperlattices:ortholattice))
+    (hyperlattices:orthomodular-p (lattice)
+     (hyperlattices:ortholattice))
+    (hyperlattices:blocks (lattice)
+     (hyperlattices:orthomodular-lattice))
+    (hyperlattices:make-quantum-lattice (lattice state &key check)
+     (hyperlattices:orthomodular-lattice))
+    (hyperlattices:state-p (lattice state)
+     (hyperlattices:orthomodular-lattice))
+    (hyperlattices:find-state (lattice)
+     (hyperlattices:orthomodular-lattice))
+    (hyperlattices:mix-states (first second weight)
+     (hyperlattices:quantum-lattice hyperlattices:quantum-lattice))
+    (hyperlattices:estimate-state (lattice contexts)
+     (hyperlattices:orthomodular-lattice))
+    (hyperlattices:make-decoherence-quantum-lattice (lattice functional &key check)
+     (hyperlattices:orthomodular-lattice))
+    (hyperlattices:conditional-quasiprobability (structure x given)
+     (hyperlattices:decoherence-quantum-lattice))
+    (hyperlattices:born-lattice (lattice projectors density &key check)
+     (hyperlattices:orthomodular-lattice))
+    (hyperlattices:representing-density-matrix (lattice projectors)
+     (hyperlattices:quantum-lattice)))
   "Every generic function with a method on T, with its lambda list and the
 types its leading required arguments must have: the interface the tests
 hold the library to.")
@@ -175,9 +210,14 @@ hold the library to.")
   (let ((symbols '()))
     (do-external-symbols (symbol package symbols) (push symbol symbols))))
 
+(defun first-type (type)
+  "The first class of TYPE, a class name or (OR class ...)."
+  (if (consp type) (second type) type))
+
 (defun sample-of (type)
-  "A structure of class TYPE and of no more specific class this file tests."
-  (ecase type
+  "A structure of the first class of TYPE and of no more specific class this
+file tests."
+  (ecase (first-type type)
     (hyperlattices:finite-hyperstructure (hyperlattices:lashkenari-davvaz-hyperlattice))
     (hyperlattices:hyperlattice (hyperlattices:upset-hyperlattice (hyperlattices:chain-lattice 2)))
     (hyperlattices:lattice (hyperlattices:chain-lattice 2))
@@ -190,11 +230,21 @@ hold the library to.")
       (hyperlattices:upset-hyperlattice (hyperlattices:chain-lattice 2)) '((0 . 0) (1 . 1))))
     (hyperlattices:decoherence-hyperlattice
      (hyperlattices:make-decoherence-hyperlattice
-      (hyperlattices:chain-lattice 2) (lambda (x y) (* x y))))))
+      (hyperlattices:chain-lattice 2) (lambda (x y) (* x y))))
+    (hyperlattices:ortholattice
+     (hyperlattices:make-ortholattice (hyperlattices:chain-lattice 2) '((0 . 1) (1 . 0))))
+    (hyperlattices:orthomodular-lattice (hyperlattices:horizontal-lattice 1))
+    (hyperlattices:quantum-lattice
+     (hyperlattices:find-state (hyperlattices:horizontal-lattice 1)))
+    (hyperlattices:decoherence-quantum-lattice
+     (hyperlattices:make-decoherence-quantum-lattice
+      (hyperlattices:make-orthomodular-lattice (hyperlattices:chain-lattice 2) '((0 . 1) (1 . 0)))
+      (lambda (x y) (* x y))))))
 
 (defun near-miss (type)
-  "An object of the class just above TYPE, or 42 for FINITE-HYPERSTRUCTURE."
-  (ecase type
+  "An object of the class just above the first class of TYPE, or 42 for
+FINITE-HYPERSTRUCTURE."
+  (ecase (first-type type)
     (hyperlattices:finite-hyperstructure 42)
     (hyperlattices:hyperlattice
      (hyperlattices:make-superlattice '(0 1) (lambda (a b) (list (max a b))) (lambda (a b) (list (min a b)))))
@@ -203,7 +253,11 @@ hold the library to.")
     (hyperlattices:probabilistic-lattice (hyperlattices:chain-lattice 2))
     (hyperlattices:quantum-measure-hyperlattice (hyperlattices:chain-lattice 2))
     (hyperlattices:decoherence-hyperlattice
-     (hyperlattices:make-quantum-measure-hyperlattice (hyperlattices:chain-lattice 2) '((0 . 0) (1 . 1))))))
+     (hyperlattices:make-quantum-measure-hyperlattice (hyperlattices:chain-lattice 2) '((0 . 0) (1 . 1))))
+    (hyperlattices:ortholattice (hyperlattices:chain-lattice 2))
+    (hyperlattices:orthomodular-lattice (sample-of 'hyperlattices:ortholattice))
+    (hyperlattices:quantum-lattice (sample-of 'hyperlattices:orthomodular-lattice))
+    (hyperlattices:decoherence-quantum-lattice (sample-of 'hyperlattices:quantum-lattice))))
 
 (defun required-count (lambda-list)
   (or (position-if (lambda (item) (member item lambda-list-keywords)) lambda-list)
@@ -249,7 +303,7 @@ hold the library to.")
                                           (expect nil (format nil "~S with ~S at ~D signals" name bad k)))
                        (type-error (condition)
                          (expect (and (eq (type-error-datum condition) bad)
-                                      (eq (type-error-expected-type condition) type))
+                                      (equal (type-error-expected-type condition) type))
                                  (format nil "~S names argument ~D and ~S" name k type)))))))))))
 
 (deftest most-specific-methods (:suite generic-interface :claim "Each call runs the method of the most specific class its arguments share")

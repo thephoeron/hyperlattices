@@ -340,3 +340,91 @@ The probability of starting in |0⟩ is 9/25 whatever the phase, so no
 probability of the first time tells the four states apart. The measure of
 ending in |+⟩ does, except that a quarter turn either way gives the same
 1/2: to tell *i* from −*i*, look at the decoherence functional itself.
+
+## A lattice with no state
+
+Every measurement on its own has probabilities, so it is tempting to think
+that some assignment always fits them all together. It doesn't. Take the
+affine plane of order 3: 9 points and 12 lines, with 3 points on each line
+and 4 lines through each point. Let the atoms be the 36 pairs of a point and
+a line through it. Each point gives a [block](ortholattice.md) of its 4
+pairs, and each line a block of its 3:
+
+```lisp
+(defun plane-lines ()
+  (loop for (a b) in '((1 0) (0 1) (1 1) (1 2))
+        nconc (loop for c below 3 collect (list a b c))))
+
+(defun incidences ()
+  (loop for (a b c) in (plane-lines)
+        nconc (loop for x below 3
+                    nconc (loop for y below 3
+                                when (= c (mod (+ (* a x) (* b y)) 3))
+                                  collect (list (list x y) (list a b c))))))
+
+(defun blocks-by (key)
+  "Group the numbers of the incidences by their point or their line."
+  (let ((groups '()))
+    (loop for incidence in (incidences)
+          for k from 0
+          for group = (assoc (funcall key incidence) groups :test #'equal)
+          do (if group
+                 (push k (cdr group))
+                 (push (list (funcall key incidence) k) groups)))
+    (mapcar #'rest groups)))
+
+(length (blocks-by #'first))       ; => 9
+(length (blocks-by #'second))      ; => 12
+
+(defparameter *stateless*
+  (pasted-lattice (append (blocks-by #'first) (blocks-by #'second)) :check nil))
+(cardinality *stateless*)          ; => 128
+(nth-value 0 (find-state *stateless*))  ; => NIL
+```
+
+A state would add up to 1 on each block. Each atom is in one block of each
+kind, so the 36 atoms would add up to 9 over the points and to 12 over the
+lines. `find-state` returns exactly that argument, +1 for each point and −1
+for each line, or the same with a larger factor:
+
+```lisp
+(let ((proof (nth-value 1 (find-state *stateless*))))
+  (sort (mapcar (lambda (weight) (count weight proof :key #'cdr))
+                (remove-duplicates (mapcar #'cdr proof)))
+        #'<))
+;; => (9 12)
+```
+
+## States that no qubit has
+
+On MO₂ any two probabilities *p* and *q* for the atoms 1 and 2 make a
+[state](quantum-lattice.md). A qubit measured along two axes at right angles
+allows only those with (2*p* − 1)² + (2*q* − 1)² ≤ 1, a disc inside the
+square. Ask the library, not the formula, one row for each *q* from 1 down to
+0:
+
+```lisp
+(defparameter *axes*
+  (flet ((matrix (&rest rows) (make-array '(2 2) :initial-contents rows)))
+    (list (cons 1 (matrix '(1 0) '(0 0)))
+          (cons -1 (matrix '(0 0) '(0 1)))
+          (cons 2 (matrix '(1/2 1/2) '(1/2 1/2)))
+          (cons -2 (matrix '(1/2 -1/2) '(-1/2 1/2))))))
+
+(defun quantum-p (p q)
+  (and (representing-density-matrix
+        (make-quantum-lattice (horizontal-lattice 2)
+                              (list (cons :bottom 0) (cons 1 p) (cons -1 (- 1 p))
+                                    (cons 2 q) (cons -2 (- 1 q)) (cons :top 1)))
+        *axes*)
+       t))
+
+(loop for j from 10 downto 0
+      collect (coerce (loop for i from 0 to 10
+                            collect (if (quantum-p (/ i 10) (/ j 10)) #\o #\.))
+                      'string))
+;; => (".....o....." "..ooooooo.." ".ooooooooo." ".ooooooooo." ".ooooooooo." "ooooooooooo" ".ooooooooo." ".ooooooooo." ".ooooooooo." "..ooooooo.." ".....o.....")
+```
+
+The corners are certain of both answers. The lattice allows that, and no
+qubit does.

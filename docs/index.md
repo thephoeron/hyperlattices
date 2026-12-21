@@ -1,9 +1,9 @@
 # HYPERLATTICES documentation
 
-These pages document version 1.3.0. HYPERLATTICES builds finite lattices,
+These pages document version 1.4.0. HYPERLATTICES builds finite lattices,
 join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
-lattices, probabilistic hyperlattices and quantum measures from tables or
-from functions,
+lattices, probabilistic hyperlattices, quantum measures, ortholattices and
+quantum lattices from tables or from functions,
 checks every axiom when it builds one, and reports the elements that break
 an axiom when one fails. It is portable ANSI Common Lisp with no
 dependencies.
@@ -28,6 +28,8 @@ so code that uses the library needs only that one.
 | [Probabilistic hyperlattices](probabilistic-hyperlattice.md) | `hyperlattices/probabilistic-hyperlattice` | Bounded hyperlattices with a probability, under one of three readings of the valuation law. |
 | [Probabilistic lattices](probabilistic-lattice.md) | `hyperlattices/probabilistic-lattice` | Lattices with an L-probability function in the sense of Narens. |
 | [Quantum measures](quantum-measure.md) | `hyperlattices/quantum-measure` | Bounded hyperlattices with a quantum measure in the sense of Sorkin, and decoherence functionals. |
+| [Ortholattices](ortholattice.md) | `hyperlattices/ortholattice` | Lattices with an orthocomplement, orthomodular lattices, their blocks, and pasting them together. |
+| [Quantum lattices](quantum-lattice.md) | `hyperlattices/quantum-lattice` | Orthomodular lattices with a state, estimated from samples or given by a density matrix, and with a decoherence functional and its conditional form. |
 
 [Experiments](experiments.md) has things to try at the REPL, and
 [Testing](testing.md) says how the library is tested and what the tools in
@@ -46,8 +48,12 @@ finite-hyperstructure
 │   └── hyperlattice
 │       ├── lattice
 │       │   ├── probabilistic-lattice
-│       │   └── quantum-measure-lattice
-│       │       └── decoherence-lattice
+│       │   ├── quantum-measure-lattice
+│       │   │   └── decoherence-lattice
+│       │   └── ortholattice
+│       │       └── orthomodular-lattice
+│       │           └── quantum-lattice
+│       │               └── decoherence-quantum-lattice
 │       ├── probabilistic-hyperlattice
 │       │   └── probabilistic-lattice
 │       └── quantum-measure-hyperlattice

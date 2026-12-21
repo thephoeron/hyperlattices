@@ -1,8 +1,9 @@
 #!/bin/bash
 # Decide whether this CI run tests anything.  It tests when Lisp source or
 # the CI itself has changed since the last commit on this branch whose run
-# passed with every SBCL job's tests actually run; when there is no such
-# commit, or this script can't tell, it tests.  It prints its reasons to
+# passed with every SBCL job's tests actually run, or, on a branch with no
+# such commit yet, since the last one on main; when there is no such commit
+# there either, or this script can't tell, it tests.  It prints its reasons to
 # the job summary and writes test=true or test=false to GITHUB_OUTPUT.
 #
 # Lisp source: *.lisp and *.asd.  The CI itself: .github/workflows/**,
@@ -47,21 +48,31 @@ tested_run() {
   done
 }
 
-base=''
-runs=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=$BRANCH&status=success&per_page=50" \
-         --jq '.workflow_runs[] | "\(.id) \(.head_sha)"')
-while read -r id sha; do
-  [ -n "$id" ] || continue
-  [ "$sha" != "$HEAD_SHA" ] || continue
-  git merge-base --is-ancestor "$sha" "$HEAD_SHA" 2> /dev/null || continue
-  if tested_run "$id"; then
-    base=$sha
-    break
-  fi
-done <<< "$runs"
+# Print the last commit on branch $1, before the one under test, whose run
+# passed with its tests run, or nothing.
+last_tested() {
+  local runs id sha
+  runs=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=$1&status=success&per_page=50" \
+           --jq '.workflow_runs[] | "\(.id) \(.head_sha)"')
+  while read -r id sha; do
+    [ -n "$id" ] || continue
+    [ "$sha" != "$HEAD_SHA" ] || continue
+    git merge-base --is-ancestor "$sha" "$HEAD_SHA" 2> /dev/null || continue
+    if tested_run "$id"; then
+      echo "$sha"
+      return 0
+    fi
+  done <<< "$runs"
+}
+
+# A new branch has no run of its own, so it is compared with main.
+base=$(last_tested "$BRANCH")
+if [ -z "$base" ] && [ "$BRANCH" != main ]; then
+  base=$(last_tested main)
+fi
 
 if [ -z "$base" ]; then
-  decide true "No earlier commit on $BRANCH passed with its tests run, so everything is tested."
+  decide true "No earlier commit on $BRANCH or main passed with its tests run, so everything is tested."
 fi
 
 changed=$(git diff --name-only "$base" "$HEAD_SHA")

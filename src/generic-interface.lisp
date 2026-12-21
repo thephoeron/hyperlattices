@@ -7,7 +7,9 @@
 ;;;; packages specialize them on their classes: methods for every type are
 ;;;; on FINITE-HYPERSTRUCTURE, the lattice properties are on LATTICE, and the
 ;;;; probabilities are on HYPERLATTICE, LATTICE and PROBABILISTIC-HYPERLATTICE,
-;;;; and the quantum measures on HYPERLATTICE and QUANTUM-MEASURE-HYPERLATTICE.
+;;;; the quantum measures on HYPERLATTICE and QUANTUM-MEASURE-HYPERLATTICE, and
+;;;; the operations of quantum lattices on LATTICE, ORTHOLATTICE,
+;;;; ORTHOMODULAR-LATTICE and QUANTUM-LATTICE.
 ;;;; Each generic function also has a method on T for the structure
 ;;;; arguments it names, which signals TYPE-ERROR for an argument of no type
 ;;;; it applies to.
@@ -346,7 +348,8 @@ checked.")
 (defgeneric direct-product (first second &key check)
   (:documentation "The direct product of FIRST and SECOND, with elements (a . b) and both
 operations computed componentwise. The result is a LATTICE, HYPERLATTICE or
-SUPERLATTICE according to the most specific class both factors share."))
+SUPERLATTICE according to the most specific class both factors share, and two
+ortholattices make an ORTHOLATTICE, orthomodular when both factors are."))
 
 ;;; Lattices and probabilistic lattices
 
@@ -474,17 +477,20 @@ one-element lattice.")
     (%no-method-applies 'l-probabilistic-p (list lattice) '(hyperlattices/lattice:lattice))))
 
 (defgeneric probability (structure x)
-  (:documentation "The probability of the element X.")
+  (:documentation "The probability of the element X: in a quantum lattice, its value in the
+state.")
   (:method (structure x)
     (declare (ignore x))
     (%no-method-applies 'probability (list structure)
-                        '(hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice))))
+                        '((or hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice
+                              hyperlattices/quantum-lattice:quantum-lattice)))))
 
 (defgeneric probabilities (structure)
   (:documentation "A fresh alist of (element . probability), in carrier order.")
   (:method (structure)
     (%no-method-applies 'probabilities (list structure)
-                        '(hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice))))
+                        '((or hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice
+                              hyperlattices/quantum-lattice:quantum-lattice)))))
 
 ;;; Probabilistic hyperlattices
 
@@ -612,15 +618,201 @@ decoherence functional on the bounded HYPERLATTICE. The second value is
   (:method (structure x y)
     (declare (ignore x y))
     (%no-method-applies 'decoherence (list structure)
-                        '(hyperlattices/quantum-measure:decoherence-hyperlattice))))
+                        '((or hyperlattices/quantum-measure:decoherence-hyperlattice
+                              hyperlattices/quantum-lattice:decoherence-quantum-lattice)))))
 
 (defgeneric strongly-positive-p (structure)
   (:documentation "True when the decoherence functional of STRUCTURE is strongly positive
 (Martin, O'Connor and Sorkin, Phys. Rev. D 71 (2005) 024029, Definition 1):
 every matrix [D(x_i, x_j)] over finitely many elements is positive
 semidefinite, which holds exactly when the matrix over all the elements is.
-Checked in exact arithmetic. The second value is a list of elements whose
+It is an axiom of a DECOHERENCE-QUANTUM-LATTICE. Checked in exact arithmetic. The second value is a list of elements whose
 matrix has a negative determinant, or NIL.")
   (:method (structure)
     (%no-method-applies 'strongly-positive-p (list structure)
-                        '(hyperlattices/quantum-measure:decoherence-hyperlattice))))
+                        '((or hyperlattices/quantum-measure:decoherence-hyperlattice
+                              hyperlattices/quantum-lattice:decoherence-quantum-lattice)))))
+
+;;; Ortholattices
+
+(defgeneric make-ortholattice (lattice orthocomplement &key check)
+  (:documentation "Make an ORTHOLATTICE from LATTICE and ORTHOCOMPLEMENT, a function of an
+element or an alist from elements to elements. With CHECK (the default) the
+lattice axioms and those of an orthocomplement (x'' = x, x <= y implies
+y' <= x', x meet x' = 0 and x join x' = 1) are verified, and an
+AXIOM-VIOLATION is signalled on failure.")
+  (:method (lattice orthocomplement &key check)
+    (declare (ignore orthocomplement check))
+    (%no-method-applies 'make-ortholattice (list lattice)
+                        '(hyperlattices/lattice:lattice))))
+
+(defgeneric make-orthomodular-lattice (lattice orthocomplement &key check)
+  (:documentation "Make an ORTHOMODULAR-LATTICE from LATTICE and ORTHOCOMPLEMENT, given as for
+MAKE-ORTHOLATTICE. With CHECK (the default) the orthomodular law, x <= y
+implies y = x join (x' meet y), is verified too.")
+  (:method (lattice orthocomplement &key check)
+    (declare (ignore orthocomplement check))
+    (%no-method-applies 'make-orthomodular-lattice (list lattice)
+                        '(hyperlattices/lattice:lattice))))
+
+(defgeneric orthocomplement (structure x)
+  (:documentation "The orthocomplement X' of the element X.")
+  (:method (structure x)
+    (declare (ignore x))
+    (%no-method-applies 'orthocomplement (list structure)
+                        '(hyperlattices/ortholattice:ortholattice))))
+
+(defgeneric orthogonal-p (structure x y)
+  (:documentation "True when X <= Y'. The relation is symmetric, and the zero is orthogonal to
+every element.")
+  (:method (structure x y)
+    (declare (ignore x y))
+    (%no-method-applies 'orthogonal-p (list structure)
+                        '(hyperlattices/ortholattice:ortholattice))))
+
+(defgeneric commutes-p (structure x y)
+  (:documentation "True when X commutes with Y: X = (X meet Y) join (X meet Y'). In an
+orthomodular lattice, and only there, the relation is symmetric.")
+  (:method (structure x y)
+    (declare (ignore x y))
+    (%no-method-applies 'commutes-p (list structure)
+                        '(hyperlattices/ortholattice:ortholattice))))
+
+(defgeneric orthomodular-p (structure)
+  (:documentation "True when STRUCTURE satisfies the orthomodular law. The second value is a
+list of two elements x <= y with y /= x join (x' meet y), or NIL.")
+  (:method (structure)
+    (%no-method-applies 'orthomodular-p (list structure)
+                        '(hyperlattices/ortholattice:ortholattice))))
+
+(defgeneric blocks (structure)
+  (:documentation "The blocks of STRUCTURE, its maximal Boolean subalgebras, each a list of
+elements in carrier order. In a quantum lattice a block is a context: the
+events that one measurement can decide.")
+  (:method (structure)
+    (%no-method-applies 'blocks (list structure)
+                        '(hyperlattices/ortholattice:orthomodular-lattice))))
+
+(defgeneric orthocomplementations (lattice)
+  (:documentation "Every orthocomplement that LATTICE admits, each an alist of
+(element . orthocomplement) in carrier order, as MAKE-ORTHOLATTICE takes it.
+NIL when there is none. The search is exhaustive.")
+  (:method (lattice)
+    (%no-method-applies 'orthocomplementations (list lattice)
+                        '(hyperlattices/lattice:lattice))))
+
+;;; Quantum lattices
+
+(defgeneric make-quantum-lattice (lattice state &key check)
+  (:documentation "Make a QUANTUM-LATTICE from the orthomodular LATTICE and STATE, a function of
+an element or an alist from elements to values, every value a rational. With
+CHECK (the default) the axioms of an orthomodular lattice and of a state
+(s(0) = 0, s(1) = 1, s >= 0, and s(x join y) = s(x) + s(y) when x <= y') are
+verified, and an AXIOM-VIOLATION is signalled on failure.")
+  (:method (lattice state &key check)
+    (declare (ignore state check))
+    (%no-method-applies 'make-quantum-lattice (list lattice)
+                        '(hyperlattices/ortholattice:orthomodular-lattice))))
+
+(defgeneric state-p (lattice state)
+  (:documentation "True when STATE, given as for MAKE-QUANTUM-LATTICE, is a state on the
+orthomodular LATTICE. The second value is (AXIOM . WITNESSES) for the first
+axiom that fails.")
+  (:method (lattice state)
+    (declare (ignore state))
+    (%no-method-applies 'state-p (list lattice)
+                        '(hyperlattices/ortholattice:orthomodular-lattice))))
+
+(defgeneric find-state (lattice)
+  (:documentation "A QUANTUM-LATTICE on the orthomodular LATTICE with some state, or NIL when it
+has none, which is decided exactly. In that case the second value proves it:
+an alist from sets of atoms, each the atoms of a block, to integers. The
+atoms of a block have probabilities that sum to 1, so if a state existed, the
+sum of the integers would be the sum, over the atoms, of the integers of the
+blocks each is in, times its probability. But no atom's integers sum to a
+negative number, and all the integers together do.")
+  (:method (lattice)
+    (%no-method-applies 'find-state (list lattice)
+                        '(hyperlattices/ortholattice:orthomodular-lattice))))
+
+(defgeneric mix-states (first second weight)
+  (:documentation "The mixture of the states of FIRST and SECOND, two quantum lattices with the
+same elements and operations, with the rational WEIGHT, from 0 to 1, on the
+first: a QUANTUM-LATTICE with the state WEIGHT s1 + (1 - WEIGHT) s2. When both
+carry a decoherence functional, so does the mixture.")
+  (:method (first second weight)
+    (declare (ignore weight))
+    (%no-method-applies 'mix-states (list first second)
+                        '(hyperlattices/quantum-lattice:quantum-lattice
+                          hyperlattices/quantum-lattice:quantum-lattice))))
+
+(defgeneric estimate-state (lattice contexts)
+  (:documentation "Estimate a state on the orthomodular LATTICE from samples. CONTEXTS is a
+list with one alist for each measurement, from its outcomes to their counts;
+the outcomes are non-zero elements, pairwise orthogonal, that join to the
+unit. Returns a QUANTUM-LATTICE and a rational: the least number T for which
+some state is within T of every relative frequency, the state being one such.
+T is 0 exactly when the frequencies agree with a state, and so with each
+other wherever two contexts share an outcome. A block that no context
+measures leaves its atoms free. Signals HYPERLATTICE-ERROR when LATTICE has
+no state.")
+  (:method (lattice contexts)
+    (declare (ignore contexts))
+    (%no-method-applies 'estimate-state (list lattice)
+                        '(hyperlattices/ortholattice:orthomodular-lattice))))
+
+(defgeneric make-decoherence-quantum-lattice (lattice functional &key check)
+  (:documentation "Make a DECOHERENCE-QUANTUM-LATTICE from the orthomodular LATTICE and
+FUNCTIONAL, a function of two elements or an alist from conses (x . y) to
+values, every value a rational or a complex rational. Its state is
+s(x) = D(x, x). With CHECK (the default) the axioms of the state, Hermitian
+symmetry, D(x, y) = 0 and additivity in each argument when x <= y', and
+strong positivity are verified, and an AXIOM-VIOLATION is signalled on
+failure. MAKE-DECOHERENCE-HYPERLATTICE is a different postulate, additive on
+every pair with meet 0, for Boolean lattices such as sets of histories.")
+  (:method (lattice functional &key check)
+    (declare (ignore functional check))
+    (%no-method-applies 'make-decoherence-quantum-lattice (list lattice)
+                        '(hyperlattices/ortholattice:orthomodular-lattice))))
+
+(defgeneric conditional-quasiprobability (structure x given)
+  (:documentation "D(X, GIVEN) / D(GIVEN, GIVEN), a complex rational: the conditional form of the
+Kirkwood-Dirac quasiprobability (Arvidsson-Shukur et al., New J. Phys. 26
+(2024) 121201, eq. (25)). It adds over orthogonal X, is 1 for X >= GIVEN and
+0 for X orthogonal to GIVEN, and where X and GIVEN commute it is the ordinary
+conditional probability. Elsewhere it need not lie between 0 and 1.
+Exchanging X and GIVEN conjugates D, so Bayes' rule takes a conjugate too.
+Signals HYPERLATTICE-ERROR when GIVEN has probability 0.")
+  (:method (structure x given)
+    (declare (ignore x given))
+    (%no-method-applies 'conditional-quasiprobability (list structure)
+                        '(hyperlattices/quantum-lattice:decoherence-quantum-lattice))))
+
+(defgeneric born-lattice (lattice projectors density &key check)
+  (:documentation "The DECOHERENCE-QUANTUM-LATTICE on the orthomodular LATTICE with
+D(x, y) = tr(P_x DENSITY P_y), whose state is the Born rule tr(P_x DENSITY).
+PROJECTORS is a function of an atom or an alist from atoms to matrices, and
+DENSITY a density matrix; every matrix is a square array of rationals or
+complex rationals. Orthogonal atoms must have orthogonal projectors, the
+projectors of the atoms of a block must sum to the identity, and the
+projectors must be ordered as the elements are; otherwise a
+HYPERLATTICE-ERROR is signalled. That the projector of a meet is the meet of
+the projectors is not checked.")
+  (:method (lattice projectors density &key check)
+    (declare (ignore projectors density check))
+    (%no-method-applies 'born-lattice (list lattice)
+                        '(hyperlattices/ortholattice:orthomodular-lattice))))
+
+(defgeneric representing-density-matrix (lattice projectors)
+  (:documentation "A density matrix R with tr(P_x R) = s(x) for every element x of the quantum
+LATTICE, and with tr(P_x R P_y) = D(x, y) too when it carries a decoherence
+functional, for PROJECTORS given as for BORN-LATTICE. The second value says
+what is known: :UNIQUE when R is the only one, :FOUND when there may be
+others, and, with NIL in place of R, :NONE when there is none and :UNKNOWN
+when the method can't tell. It always can for matrices of size 2, and
+whenever the values of the state or of D leave no freedom in R. When it
+can't, BORN-LATTICE checks a density matrix of your own.")
+  (:method (lattice projectors)
+    (declare (ignore projectors))
+    (%no-method-applies 'representing-density-matrix (list lattice)
+                        '(hyperlattices/quantum-lattice:quantum-lattice))))
