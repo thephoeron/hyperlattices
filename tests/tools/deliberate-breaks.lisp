@@ -666,7 +666,45 @@ system, which puts back each method and function a break redefined."
     ("an index reads its order upside down"
      (defmethod leq ((structure hyperlattices/projection-hyperlattice:projection-index) a b)
        (logbitp b (aref (hyperlattices/projection-hyperlattice::%below structure) a)))
-     (an-index-of-a-qubit an-index-agrees-with-the-order))))
+     (an-index-of-a-qubit an-index-agrees-with-the-order))
+    ("D has its two arguments the other way round"
+     (defmethod decoherence :around
+         ((structure hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice) x y)
+       (call-next-method structure y x))
+     (a-qubit-in-a-state check-3-against-the-lattice-of-a-qubit check-3-kirkwood-dirac-values))
+    ("D is half of tr(p R q) and half of tr(q R p)"
+     (defmethod decoherence :around
+         ((structure hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice) x y)
+       (/ (+ (call-next-method) (call-next-method structure y x)) 2))
+     (a-qubit-in-a-state check-3-against-the-lattice-of-a-qubit check-3-kirkwood-dirac-values))
+    ("vectors of a mixture are taken as normalized"
+     (defun hyperlattices/projection-hyperlattice::%components (structure basis)
+       (let ((products (inner-products basis (hyperlattices/projection-hyperlattice::%support structure))))
+         (values products products)))
+     (a-qubit-in-a-state check-3-kirkwood-dirac-values))
+    ("a state keeps directions of weight 0"
+     (defun hyperlattices/projection-hyperlattice::%canonical-state (vectors weights)
+       (let ((basis (canonical-form vectors)))
+         (values basis (hyperlattices/projection-hyperlattice::%on-basis basis vectors weights))))
+     (mixtures-have-one-density-matrix check-3-after-an-event))
+    ("the state after an event is not rescaled"
+     (defmethod conditional-state :around
+         ((structure hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice) given)
+       (let ((after (call-next-method))
+             (weight (probability structure given)))
+         (make-instance (class-of after)
+                        :factors (factor-dimensions after)
+                        :encoding 'hyperlattices/tensor-train:tensor-train
+                        :support (hyperlattices/projection-hyperlattice::%support after)
+                        :weights (hyperlattices/matrices:%product
+                                  (make-array '(1 1) :initial-element weight)
+                                  (hyperlattices/projection-hyperlattice::%weights after)))))
+     (a-qubit-in-a-state check-3-after-an-event))
+    ("a matrix with a negative eigenvalue makes a state"
+     (defun hyperlattices/projection-hyperlattice::%check-density-matrix (matrix dimension)
+       (unless (equal (array-dimensions matrix) (list dimension dimension))
+         (hl-error "~S is no ~D by ~D matrix." matrix dimension dimension)))
+     (refusals-of-states-on-projections))))
 
 (defparameter *part*
   (let ((part (uiop:getenv "BREAKS_PART")))

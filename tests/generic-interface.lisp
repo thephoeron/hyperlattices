@@ -147,7 +147,9 @@
     (hyperlattices:l-probabilistic-p (lattice)
      (hyperlattices:lattice))
     (hyperlattices:probability (structure x)
-     ((or hyperlattices:probabilistic-hyperlattice hyperlattices:quantum-hyperlattice)))
+     ((or hyperlattices:probabilistic-hyperlattice
+          hyperlattices:quantum-hyperlattice
+          hyperlattices:projection-quantum-hyperlattice)))
     (hyperlattices:probabilities (structure)
      ((or hyperlattices:probabilistic-hyperlattice hyperlattices:quantum-hyperlattice)))
     (hyperlattices:make-probabilistic-hyperlattice (hyperlattice probability &key reading check)
@@ -173,9 +175,13 @@
     (hyperlattices:decoherence-functional-p (hyperlattice functional)
      (hyperlattices:hyperlattice))
     (hyperlattices:decoherence (structure x y)
-     ((or hyperlattices:decoherence-hyperlattice hyperlattices:decoherence-quantum-hyperlattice)))
+     ((or hyperlattices:decoherence-hyperlattice
+          hyperlattices:decoherence-quantum-hyperlattice
+          hyperlattices:projection-quantum-hyperlattice)))
     (hyperlattices:strongly-positive-p (structure)
-     ((or hyperlattices:decoherence-hyperlattice hyperlattices:decoherence-quantum-hyperlattice)))
+     ((or hyperlattices:decoherence-hyperlattice
+          hyperlattices:decoherence-quantum-hyperlattice
+          hyperlattices:projection-quantum-hyperlattice)))
     (hyperlattices:make-ortholattice (lattice orthocomplement &key check)
      (hyperlattices:lattice))
     (hyperlattices:make-orthomodular-lattice (lattice orthocomplement &key check)
@@ -211,13 +217,17 @@
     (hyperlattices:find-state (lattice)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:mix-states (first second weight)
-     (hyperlattices:quantum-hyperlattice hyperlattices:quantum-hyperlattice))
+     ((or hyperlattices:quantum-hyperlattice
+          hyperlattices:projection-quantum-hyperlattice)
+      (or hyperlattices:quantum-hyperlattice
+          hyperlattices:projection-quantum-hyperlattice)))
     (hyperlattices:estimate-state (lattice contexts)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:make-decoherence-quantum-lattice (lattice functional &key check)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:conditional-quasiprobability (structure x given)
-     (hyperlattices:decoherence-quantum-hyperlattice))
+     ((or hyperlattices:decoherence-quantum-hyperlattice
+          hyperlattices:projection-quantum-hyperlattice)))
     (hyperlattices:born-lattice (lattice projectors density &key check)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:representing-density-matrix (lattice projectors)
@@ -295,7 +305,19 @@
     (hyperlattices:stored-position (index x)
      (hyperlattices:projection-index))
     (hyperlattices:stored-element (index position)
-     (hyperlattices:projection-index)))
+     (hyperlattices:projection-index))
+    (hyperlattices:make-projection-quantum-hyperlattice (structure state)
+     (hyperlattices:projection-hyperlattice))
+    (hyperlattices:density-matrix (structure)
+     (hyperlattices:projection-quantum-hyperlattice))
+    (hyperlattices:state-support (structure)
+     (hyperlattices:projection-quantum-hyperlattice))
+    (hyperlattices:purity (structure)
+     (hyperlattices:projection-quantum-hyperlattice))
+    (hyperlattices:equal-states-p (first second)
+     (hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-hyperlattice))
+    (hyperlattices:conditional-state (structure given)
+     (hyperlattices:projection-quantum-hyperlattice)))
   "Every generic function with a method on T, with its lambda list and the
 types its leading required arguments must have: the interface the tests
 hold the library to.")
@@ -323,6 +345,9 @@ file tests."
     (hyperlattices:projection (hyperlattices:top (sample-of 'hyperlattices:projection-hyperlattice)))
     (hyperlattices:projection-hyperlattice (hyperlattices:make-projection-hyperlattice 2))
     (hyperlattices:projection-lattice (hyperlattices:make-projection-lattice 2))
+    (hyperlattices:projection-quantum-hyperlattice
+     (hyperlattices:make-projection-quantum-hyperlattice
+      (sample-of 'hyperlattices:projection-hyperlattice) '((1 1 0))))
     (hyperlattices:projection-index
      (hyperlattices:make-projection-index (sample-of 'hyperlattices:projection-hyperlattice)))
     (hyperlattices:finite-hyperstructure (hyperlattices:lashkenari-davvaz-hyperlattice))
@@ -364,7 +389,8 @@ none above it a number or a name that is no instance."
     ((hyperlattices:finite-hyperstructure hyperlattices:tensor-train hyperlattices:projection
       hyperlattices:projection-hyperlattice hyperlattices:projection-index)
      5/2)
-    (hyperlattices:projection-lattice (sample-of 'hyperlattices:projection-hyperlattice))
+    ((hyperlattices:projection-lattice hyperlattices:projection-quantum-hyperlattice)
+     (sample-of 'hyperlattices:projection-hyperlattice))
     (hyperlattices:hyperlattice
      (hyperlattices:make-superlattice '(0 1) (lambda (a b) (list (max a b))) (lambda (a b) (list (min a b)))))
     (hyperlattices:probabilistic-hyperlattice (hyperlattices:lashkenari-davvaz-hyperlattice))

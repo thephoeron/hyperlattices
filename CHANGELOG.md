@@ -33,16 +33,21 @@ classes stand beside it.
   `associativity-witness`, `element-key`, `write-element`, `read-element`,
   `make-projection-index`, `index-structure`, `store-element`,
   `stored-position` and `stored-element`.
+- `projection-quantum-hyperlattice` and `projection-quantum-lattice`, with a
+  density matrix R, the state s(p) = tr(p R) and the Kirkwood–Dirac values
+  D(p, q) = tr(p R q), and the generic functions
+  `make-projection-quantum-hyperlattice`, `density-matrix`, `state-support`,
+  `purity`, `equal-states-p` and `conditional-state`.
 - `in-join-p` and `equal-elements-p`, for every type.
 - The condition `infinite-join`, a `not-single-valued`.
-- Methods for the new classes on 25 generic functions of 1.5.0.
+- Methods for the new classes on 30 generic functions of 1.5.0.
 - Tests of the new types against echelon forms written without the library's
-  matrices, and 10 deliberate breaks.
-- Documentation: a page for each new package and a Hasse diagram.
+  matrices, and 16 deliberate breaks.
+- Documentation: a page for each new package and two Hasse diagrams.
 
 ### Changed
 
-- The `type-error` that those 25 generic functions signal names the wider types
+- The `type-error` that those 30 generic functions signal names the wider types
   they apply to now.
 - ROADMAP.md: the postulate of 1.6.0, with five theorems and their proofs. Two
   statements are corrected: the axioms of 1.4.0 admit functionals that are no

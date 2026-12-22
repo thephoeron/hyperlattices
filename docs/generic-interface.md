@@ -157,7 +157,7 @@ both.
 | --- | --- |
 | `make-probabilistic-hyperlattice` *hyperlattice* *probability* `&key` *reading* *check* | [`hyperlattice`](probabilistic-hyperlattice.md), [`lattice`](probabilistic-hyperlattice.md) |
 | `hyper-valuation-p` *hyperlattice* *probability* `&key` *reading* | [`hyperlattice`](probabilistic-hyperlattice.md) |
-| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
+| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `probabilities` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
 | `probability-reading` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
 
@@ -176,8 +176,8 @@ structure is a quantum measure structure, so the first six apply to both.
 | `interference` *structure* `&rest` *elements* | [`quantum-measure-hyperlattice`](quantum-measure.md) |
 | `make-decoherence-hyperlattice` *hyperlattice* *functional* `&key` *check* | [`hyperlattice`](quantum-measure.md) |
 | `decoherence-functional-p` *hyperlattice* *functional* | [`hyperlattice`](quantum-measure.md) |
-| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md) |
-| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md) |
+| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 
 ## Ortholattices
 
@@ -216,10 +216,10 @@ Documented on [quantum lattices](quantum-lattice.md). `probability` and
 | `state-p` *lattice* *state* | [`orthomodular-lattice`](quantum-lattice.md), [`orthomodular-hyperlattice`](quantum-hyperlattice.md) |
 | `find-state` *lattice* | [`orthomodular-lattice`](quantum-lattice.md) |
 | `estimate-state` *lattice* *contexts* | [`orthomodular-lattice`](quantum-lattice.md) |
-| `mix-states` *first* *second* *weight* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
+| `mix-states` *first* *second* *weight* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `make-decoherence-quantum-lattice` *lattice* *functional* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
 | `born-lattice` *lattice* *projectors* *density* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
-| `conditional-quasiprobability` *structure* *x* *given* | [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md) |
+| `conditional-quasiprobability` *structure* *x* *given* | [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `representing-density-matrix` *lattice* *projectors* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
 
 ## Quantum hyperlattices
@@ -275,6 +275,12 @@ functions above that apply to them.
 | `element-key` *structure* *element* | [`projection-hyperlattice`](projection-hyperlattice.md) |
 | `write-element` *structure* *element* *sink* | [`projection-hyperlattice`](projection-hyperlattice.md) |
 | `read-element` *structure* *source* | [`projection-hyperlattice`](projection-hyperlattice.md) |
+| `make-projection-quantum-hyperlattice` *structure* *state* | [`projection-hyperlattice`](projection-hyperlattice.md) |
+| `density-matrix` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `state-support` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `purity` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `equal-states-p` *first* *second* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `conditional-state` *structure* *given* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `make-projection-index` *structure* | [`projection-hyperlattice`](projection-hyperlattice.md) |
 | `store-element` *index* *x* | [`projection-index`](projection-hyperlattice.md) |
 | `stored-position` *index* *x* | [`projection-index`](projection-hyperlattice.md) |

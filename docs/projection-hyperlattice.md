@@ -40,7 +40,10 @@ whose instances hold tables:
 
 ```
 projection-hyperlattice
-└── projection-lattice
+├── projection-lattice
+│   └── projection-quantum-lattice
+└── projection-quantum-hyperlattice
+    └── projection-quantum-lattice
 projection
 projection-index
 ```
@@ -69,6 +72,14 @@ All projections on a space, with the superposition join.
 
 The same projections, with the span for a single-valued join: a modular
 ortholattice.
+
+### `projection-quantum-hyperlattice`
+
+A projection hyperlattice with a state. See [states](#states).
+
+### `projection-quantum-lattice`
+
+A projection lattice with a state.
 
 ### `projection`
 
@@ -217,6 +228,96 @@ their matrices do.
 (commutes-p *qubit* *zero* *plus*)  ; => NIL
 (height *register*)                ; => 8
 (boolean-p *lattice*)              ; => NIL
+```
+
+## States
+
+A density matrix R gives every projection *p* the probability
+*s*(*p*) = tr(*p* R), and every pair the value D(*p*, *q*) = tr(*p* R *q*) of a
+[decoherence functional](quantum-lattice.md), which is the Kirkwood–Dirac
+quasiprobability of R. On a finite [quantum lattice](quantum-lattice.md) a state
+is a table of values, and some tables belong to no quantum system. Here the
+state is made from vectors or from a matrix, so it is always quantum.
+
+![Hasse diagram of the projections of a qubit along three axes with their probabilities in the state 3/5 |0> + 4i/5 |1>: 9/25 and 16/25 along z, 1/2 and 1/2 along x, 49/50 and 1/50 along y](assets/images/hasse/qubit-state.svg)
+
+R is kept as a basis of its range and a matrix on that basis, in a form that
+depends on R alone. So a pure state costs one vector, whatever the dimension,
+and a mixed state as many as its rank.
+
+### `make-projection-quantum-hyperlattice` *structure state*
+
+The projections of *structure* with *state*, which is one of these:
+
+- a density matrix, as an array;
+- a mixture, as a list of conses of a weight and a vector, with rational weights
+  that add up to 1;
+- one vector from `product-vector` or `superpose`, for a pure state.
+
+Vectors need not be normalized. Anything else signals
+[`hyperlattice-error`](conditions.md). On a `projection-lattice` the result is a
+`projection-quantum-lattice`. `meet-lattice` and `superposition-hyperlattice`
+keep the state.
+
+```lisp
+(defparameter *state* (make-projection-quantum-hyperlattice *qubit* '((1 3 #C(0 4)))))
+*state*                            ; => #<PROJECTION-QUANTUM-HYPERLATTICE on 2 with a state of rank 1>
+(probability *state* *zero*)       ; => 9/25
+(decoherence *state* *zero* *plus*)  ; => #C(9/50 -6/25)
+(conditional-quasiprobability *state* *zero* *plus*)  ; => #C(9/25 -12/25)
+(handler-case (make-projection-quantum-hyperlattice *qubit* #2A((3/2 0) (0 -1/2)))
+  (hyperlattice-error (c) (princ-to-string c)))
+;; => "#2A((3/2 0) (0 -1/2)) has a negative eigenvalue."
+```
+
+[`probability`, `decoherence`, `conditional-quasiprobability`,
+`strongly-positive-p` and `mix-states`](quantum-lattice.md) do what they do on a
+quantum lattice. `strongly-positive-p` is always true. The probability of a
+superposition is the sum of its two Kirkwood–Dirac values, as on the finite
+types:
+
+```lisp
+(+ (decoherence *state* *plus* *zero*) (decoherence *state* *plus* *one*))  ; => 1/2
+(probability *state* *plus*)       ; => 1/2
+```
+
+### `density-matrix` *structure*
+
+The matrix R, with every entry, so for small spaces.
+
+### `state-support` *structure*
+
+The projection onto the range of R, which is the least event that is certain.
+
+### `purity` *structure*
+
+tr(R²): 1 for a pure state and less for a mixed one.
+
+### `equal-states-p` *first second*
+
+True when both have the same density matrix, however they were made.
+
+```lisp
+(defparameter *half* (make-projection-quantum-hyperlattice *qubit* '((1/2 1 0) (1/2 0 1))))
+(density-matrix *half*)            ; => #2A((1/2 0) (0 1/2))
+(equal-states-p *half* (make-projection-quantum-hyperlattice *qubit* '((1/2 1 1) (1/2 1 -1))))
+;; => T
+(purity *half*)                    ; => 1/2
+(state-support *state*)            ; => #<PROJECTION of rank 1 on 2>
+```
+
+### `conditional-state` *structure given*
+
+The state after the event *given* was found, *x* R *x* / tr(*x* R) for
+*x* = *given*. Below *given* its probabilities are those of *structure* divided
+by that of *given*. An event of probability 0 signals `hyperlattice-error`.
+
+```lisp
+(defparameter *ghz-state*
+  (make-projection-quantum-hyperlattice *big* (superpose *big* '(1 1) (list *all-zero* *all-one*))))
+(probability *ghz-state* (projection-onto *big* (list *all-zero*)))  ; => 1/2
+(probability (conditional-state *ghz-state* (projection-onto *big* (list *all-zero*))) *ghz*)
+;; => 1/2
 ```
 
 ## Keys and streams

@@ -96,7 +96,10 @@ signals TYPE-ERROR.")
    #:associativity-witness #:write-element #:read-element #:element-key
    ;; Indexes of projections
    #:make-projection-index #:index-structure #:store-element #:stored-position
-   #:stored-element))
+   #:stored-element
+   ;; States on projection hyperlattices
+   #:make-projection-quantum-hyperlattice #:density-matrix #:state-support #:purity
+   #:equal-states-p #:conditional-state))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -289,9 +292,11 @@ first encoding of the 1.6.0 roadmap.")
 space, or all its subspaces, with the superposition join { z : x + z = y + z =
 x + y }. PROJECTION-LATTICE has the span for its join. Their elements are
 instances of PROJECTION, computed when asked for, and a PROJECTION-INDEX stores
-some of them under unique keys with their order. The postulate of the 1.6.0
-roadmap.")
-  (:export #:projection-hyperlattice #:projection-lattice #:projection #:projection-index))
+some of them under unique keys with their order. With a density matrix R they
+become a PROJECTION-QUANTUM-HYPERLATTICE and a PROJECTION-QUANTUM-LATTICE, with
+s(P) = tr(P R) and D(P, Q) = tr(P R Q). The postulate of the 1.6.0 roadmap.")
+  (:export #:projection-hyperlattice #:projection-lattice #:projection #:projection-index
+           #:projection-quantum-hyperlattice #:projection-quantum-lattice))
 
 (defpackage #:hyperlattices
   (:use)
@@ -325,7 +330,9 @@ finite-dimensional complex space, with the superposition join, and a
 PROJECTION-LATTICE the same projections with the span for a single-valued join.
 They compute an operation when it is asked for, keep a PROJECTION as a
 TENSOR-TRAIN, and answer the same generic functions, but they are not subclasses
-of the finite types. A PROJECTION-INDEX stores projections under unique keys.
+of the finite types. A PROJECTION-INDEX stores projections under unique keys. A
+PROJECTION-QUANTUM-HYPERLATTICE and a PROJECTION-QUANTUM-LATTICE have a density
+matrix, which gives them a state and a decoherence functional.
 
 This package exports every public symbol of HYPERLATTICES/GENERIC-INTERFACE,
 HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
@@ -367,7 +374,9 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:make-projection-hyperlattice #:make-projection-index #:make-projection-lattice
                 #:product-vector #:projection-basis #:projection-matrix #:projection-onto
                 #:projection-rank #:read-element #:store-element #:stored-element
-                #:stored-position #:superpose #:write-element)
+                #:stored-position #:superpose #:write-element
+                #:conditional-state #:density-matrix #:equal-states-p
+                #:make-projection-quantum-hyperlattice #:purity #:state-support)
   (:import-from #:hyperlattices/conditions
                 #:axiom-violation #:axiom-violation-axiom #:axiom-violation-structure
                 #:axiom-violation-witnesses #:hyperlattice-error #:infinite-join #:not-an-element
@@ -401,7 +410,8 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
   (:import-from #:hyperlattices/tensor-train
                 #:tensor-train)
   (:import-from #:hyperlattices/projection-hyperlattice
-                #:projection #:projection-hyperlattice #:projection-index #:projection-lattice)
+                #:projection #:projection-hyperlattice #:projection-index #:projection-lattice
+                #:projection-quantum-hyperlattice #:projection-quantum-lattice)
   (:export #:axiom-description #:axiom-violation #:axiom-violation-axiom
            #:axiom-violation-structure #:axiom-violation-witnesses #:axiom-violations
            #:boolean-lattice #:boolean-p #:bottom #:bounded-p #:cardinality
@@ -450,4 +460,7 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:projection-index #:projection-lattice #:projection-matrix #:projection-onto
            #:projection-rank #:read-basis #:read-element #:store-element #:stored-element
            #:stored-position #:superpose #:tensor-basis #:tensor-train #:write-basis
-           #:write-element))
+           #:write-element
+           #:conditional-state #:density-matrix #:equal-states-p
+           #:make-projection-quantum-hyperlattice #:projection-quantum-hyperlattice
+           #:projection-quantum-lattice #:purity #:state-support))

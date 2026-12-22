@@ -515,7 +515,8 @@ value in the state.")
     (declare (ignore x))
     (%no-method-applies 'probability (list structure)
                         '((or hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice
-                              hyperlattices/quantum-hyperlattice:quantum-hyperlattice)))))
+                              hyperlattices/quantum-hyperlattice:quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
 
 (defgeneric probabilities (structure)
   (:documentation "A fresh alist of (element . probability), in carrier order.")
@@ -651,7 +652,8 @@ decoherence functional on the bounded HYPERLATTICE. The second value is
     (declare (ignore x y))
     (%no-method-applies 'decoherence (list structure)
                         '((or hyperlattices/quantum-measure:decoherence-hyperlattice
-                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice)))))
+                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
 
 (defgeneric strongly-positive-p (structure)
   (:documentation "True when the decoherence functional of STRUCTURE is strongly positive
@@ -664,7 +666,8 @@ value is a list of elements whose matrix has a negative determinant, or NIL.")
   (:method (structure)
     (%no-method-applies 'strongly-positive-p (list structure)
                         '((or hyperlattices/quantum-measure:decoherence-hyperlattice
-                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice)))))
+                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
 
 ;;; Ortholattices
 
@@ -826,8 +829,10 @@ with the same join make a QUANTUM-HYPERLATTICE in the same way.")
   (:method (first second weight)
     (declare (ignore weight))
     (%no-method-applies 'mix-states (list first second)
-                        '(hyperlattices/quantum-hyperlattice:quantum-hyperlattice
-                          hyperlattices/quantum-hyperlattice:quantum-hyperlattice))))
+                        '((or hyperlattices/quantum-hyperlattice:quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)
+                          (or hyperlattices/quantum-hyperlattice:quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
 
 (defgeneric estimate-state (lattice contexts)
   (:documentation "Estimate a state on the orthomodular LATTICE from samples. CONTEXTS is a
@@ -869,7 +874,8 @@ Signals HYPERLATTICE-ERROR when GIVEN has probability 0.")
   (:method (structure x given)
     (declare (ignore x given))
     (%no-method-applies 'conditional-quasiprobability (list structure)
-                        '(hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice))))
+                        '((or hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
 
 (defgeneric born-lattice (lattice projectors density &key check)
   (:documentation "The DECOHERENCE-QUANTUM-LATTICE on the orthomodular LATTICE with
@@ -1186,3 +1192,56 @@ true when it is new. Positions count from 0 and never change.")
     (declare (ignore position))
     (%no-method-applies 'stored-element (list index)
                         '(hyperlattices/projection-hyperlattice:projection-index))))
+
+;;; States on projection hyperlattices
+
+(defgeneric make-projection-quantum-hyperlattice (structure state)
+  (:documentation "The projections of STRUCTURE with STATE, a PROJECTION-QUANTUM-HYPERLATTICE, or a
+PROJECTION-QUANTUM-LATTICE when STRUCTURE is a PROJECTION-LATTICE. STATE is one
+of three things: a density matrix, as an array of rationals and complex
+rationals; a mixture, as a list of conses of a weight and a vector, with
+rational weights that add up to 1; or one vector that PRODUCT-VECTOR or
+SUPERPOSE returned, for a pure state. Vectors need not be normalized. Signals
+HYPERLATTICE-ERROR for anything else.")
+  (:method (structure state)
+    (declare (ignore state))
+    (%no-method-applies 'make-projection-quantum-hyperlattice (list structure)
+                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+
+(defgeneric density-matrix (structure)
+  (:documentation "The density matrix of the state of STRUCTURE, with as many rows as the
+dimension of the space.")
+  (:method (structure)
+    (%no-method-applies 'density-matrix (list structure)
+                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+
+(defgeneric state-support (structure)
+  (:documentation "The projection onto the range of the density matrix of STRUCTURE: the least
+event that is certain. Its rank is 1 exactly for a pure state.")
+  (:method (structure)
+    (%no-method-applies 'state-support (list structure)
+                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+
+(defgeneric purity (structure)
+  (:documentation "tr(R R) for the density matrix R of STRUCTURE: 1 for a pure state, and less
+for a mixed one.")
+  (:method (structure)
+    (%no-method-applies 'purity (list structure)
+                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+
+(defgeneric equal-states-p (first second)
+  (:documentation "True when FIRST and SECOND have the same density matrix.")
+  (:method (first second)
+    (%no-method-applies 'equal-states-p (list first second)
+                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                          hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+
+(defgeneric conditional-state (structure given)
+  (:documentation "STRUCTURE with the state after the event GIVEN was found: X R X / tr(X R), for
+the density matrix R and the projection X = GIVEN. Below GIVEN its
+probabilities are those of STRUCTURE divided by that of GIVEN. Signals
+HYPERLATTICE-ERROR when GIVEN has probability 0.")
+  (:method (structure given)
+    (declare (ignore given))
+    (%no-method-applies 'conditional-state (list structure)
+                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))

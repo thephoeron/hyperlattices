@@ -183,6 +183,10 @@ Bloch vector (0, 3/5, 4/5) along z and x.")
     index)
   "An index of the projections of a qubit along three axes.")
 
+(defparameter *qubit-state*
+  (make-projection-quantum-hyperlattice (index-structure *qubit-projections*) '((1 3 #C(0 4))))
+  "The pure state 3/5 |0> + 4i/5 |1>.")
+
 (defun stored-join (index a b)
   "The positions in INDEX of the elements of the join of those at A and B."
   (remove-if-not (lambda (z)
@@ -249,7 +253,13 @@ Bloch vector (0, 3/5, 4/5) along z and x.")
                    (list "qubit-projections" *qubit-projections*
                          (lambda (x) (nth x *qubit-names*))
                          "Hasse diagram of the projections of a qubit along three axes, with those in the join of |0> and |1> marked: |+>, |->, |+i>, |-i> and 1"
-                         :mark (member-mark (stored-join *qubit-projections* 1 2))))
+                         :mark (member-mark (stored-join *qubit-projections* 1 2)))
+                   (list "qubit-state" *qubit-projections*
+                         (lambda (x) (nth x *qubit-names*))
+                         "Hasse diagram of the projections of a qubit along three axes with their probabilities in the state 3/5 |0> + 4i/5 |1>: 9/25 and 16/25 along z, 1/2 and 1/2 along x, 49/50 and 1/50 along y"
+                         :note (lambda (x)
+                                 (princ-to-string
+                                  (probability *qubit-state* (stored-element *qubit-projections* x))))))
         do (format t "~&wrote ~A~%"
                    (apply #'write-hasse-svg lattice label title
                           (merge-pathnames (format nil "~A.svg" name) directory)
