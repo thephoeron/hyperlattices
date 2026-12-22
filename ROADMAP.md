@@ -667,30 +667,141 @@ stays. All arithmetic is exact, on SBCL 2.6.11.
 
 ## 1.5.0: Quantum hyperlattices (postulate)
 
-**Postulate.** An *orthocomplemented hyperlattice* is a bounded hyperlattice
-with an order-reversing involution ⊥ (in the meet order) such that
-x ∧ x⊥ = 0 and 1 ∈ x ∨ x⊥. It is *orthomodular* when x ≤ y implies
-y ∈ x ∨ (x⊥ ∧ y). A *quantum hyperlattice* is an orthomodular hyperlattice
-with a state that satisfies the hyper-valuation reading chosen in 1.2.0 for
-orthogonal pairs (x ≤ y⊥), and the decoherence functional of 1.4.0 where one
-can be defined.
+**Status.** Implemented in 1.5.0 as the class `orthomodular-hyperlattice`, in
+the package `hyperlattices/orthomodular-hyperlattice`, and
+`quantum-hyperlattice` and `decoherence-quantum-hyperlattice`, in the package
+`hyperlattices/quantum-hyperlattice`. The maintainer approved the postulate
+below on 2026-12-21. It revises the one this roadmap had before; what the
+revision rests on is under "What planning found". The tests in
+`tests/orthomodular-hyperlattice/` and `tests/quantum-hyperlattice/` run the
+checks at the end of this section.
 
-**Open: how D reads a join that is a set.** The one reading 1.3.0 has for D,
-additivity for every element of the join, gives all the elements of a join
-the same D. On `(upset-hyperlattice L)` that leaves no D at all as soon as L
-has three mutually orthogonal elements. The conditional form is additive in
-the same way and has the same problem. A candidate is to read D at the least
-element of the join, where the join has one; on an upset hyperlattice that is
-the join of L.
+*Notation.* L is the lattice that the meet of a hyperlattice gives, x ⊔ y the
+join of L, x ∨ y the hyperjoin, a set, and x⊥ the orthocomplement. x and y are
+orthogonal, x ⊥ y, when x ≤ y⊥.
 
-*What the search found.* `tests/tools/join-readings.lisp` takes an
-orthomodular lattice L for the meet and ⊥, writes x ⊔ y for its join, and
+**Postulate.** An *orthomodular hyperlattice* is a finite strong hyperlattice
+whose meet lattice L has an orthocomplement that makes it orthomodular, with
+x ⊔ y ∈ x ∨ y whenever x ⊥ y. A *quantum hyperlattice* adds a state s of L,
+optionally the diagonal of a decoherence functional D of L as in 1.4.0.
+
+No published definition of a quantum hyperlattice was found. *Strong* is the
+condition of 1.0.0: y ∈ x ∨ y only when x ≤ y. Without it, the hyperjoin whose
+every value is the whole of L would qualify, and that one says nothing.
+
+**What planning found.** Everything here was checked in exact arithmetic on
+SBCL 2.6.11.
+
+*The earlier orthomodular condition was too weak.* It asked that x ≤ y implies
+y ∈ x ∨ (x⊥ ∧ y). The upset hyperlattice of every ortholattice satisfies that,
+since its joins hold everything above them: all 84 ortholattices of 2 to 12
+elements pass, and only 10 of them are orthomodular. The hexagon O₆ passes. On
+an orthomodular L the condition is the last one of the postulate, rewritten:
+x ≤ x ⊔ y and x⊥ ∧ (x ⊔ y) = y for x ⊥ y.
+
+*A set-valued join adds nothing to D.* If L is orthomodular and D is additive
+at x ⊔ y, the functionals on the hyperlattice are exactly those on L, because
+the axioms then mention only L. The same holds for states. Three laws on the
+other elements z of x ∨ y were tried, with w = x ⊔ y:
+
+- *Additive at every z*, the reading of 1.3.0. On MO₂ the upset hyperlattice
+  and the superposition join below have no such D.
+- *s(z) ≥ s(w).* On MO₂ the superposition join has no such D.
+- *D(z, w) = min(s(z), s(w)).* This already follows from D on L when z is above
+  or below w, which covers every element of both of those joins.
+
+The first two have short reasons. On the superposition join of MO₂ both
+outcomes z and z' of one measurement are in the join of the outcomes of the
+other. So the first law gives s(z) = s(z') = 1 and the second at least that,
+where s(z) + s(z') = 1. And 0 ∨ 0 holds 1 in an upset hyperlattice, where the
+first law gives s(1) = s(0) + s(0).
+
+On MO₂ nothing better can be found for those two joins: a law either holds for
+every density matrix of a qubit, and then it follows from D on L, or it fails
+for one, and then it forbids a state that a qubit can have. So s and D are read
+at x ⊔ y, and the other elements of a join carry no condition.
+
+*None of the readings of 1.2.0 suits a state.* (A) admits maps that are not
+states: on 2², with both 0 and 1 in the join of an atom and its complement, it
+allows both atoms the value 0. (B) is the first law above, and (C) asks at
+least as much of the superposition join of MO₂ as the second, so neither leaves
+a state there.
+
+*A lattice that is not orthomodular loses nothing by being left out.* If x < y
+and x⊥ ∧ y = 0, additivity gives D(x, ·) = D(y, ·), so no D and no state can
+tell x from y. That happens on each of the other 74 ortholattices of 2 to 12
+elements, for 570 pairs in all.
+
+**The superposition join.** T. Nakano, "Rings and partly ordered systems",
+*Math. Z.* 99 (1967) 355–376 (not read; cited through the next paper), defined
+on any lattice
+
+  x ∨ y = {z : x ⊔ z = y ⊔ z = x ⊔ y}.
+
+N. Cangiotti, A. Linzi and E. Talotti, "L-mosaics and orthomodular lattices",
+*Ital. J. Pure Appl. Math.* 54 (2025) 39–55,
+[arXiv 2501.14793v1](https://arxiv.org/abs/2501.14793v1), apply it to
+ortholattices, and report that it is associative exactly when the lattice is
+modular (Fact 4.4, p. 51 in the journal). On MO₂, a qubit measured along two
+axes, the join of the two outcomes of one measurement holds 1 and both outcomes
+of the other, which in ℂ² are superpositions of the first two. In general:
+
+- For x ⊥ y, an element z of x ∨ y other than w = x ⊔ y commutes with neither
+  x nor y. If z commutes with x, then z = (z ∧ x) ⊔ (z ∧ x⊥), so
+  w = x ⊔ z = x ⊔ (z ∧ x⊥); meeting with x⊥, the orthomodular law gives
+  z ∧ x⊥ = w ∧ x⊥ = y. So y ≤ z, and z = y ⊔ z = w.
+- A modular L is Boolean exactly when every join of orthogonal elements is a
+  single element, on the 8 modular ones of the 10 orthomodular lattices of 2
+  to 12 elements.
+- When D(p, q) = tr(p ρ q) for the projectors p and q of a density matrix ρ,
+  and a and a⊥ are the outcomes of one measurement of a qubit,
+  D(z, z) = D(z, a) + D(z, a⊥) for every z in a ∨ a⊥: the probability of a
+  superposition is the sum of its two Kirkwood–Dirac values.
+
+It needs L modular. The subspaces of a finite-dimensional space form a modular
+lattice, so every finite set of them closed under span and intersection
+qualifies. A lattice that lists only the measured events of unrelated bases in
+dimension 3 or more does not, since its joins are not spans.
+
+**The nearest published type.** N. Cangiotti and A. Linzi, "Towards a Theory of
+Quantum Hyperstructures", *Quantum Rep.* 8 (2026) 128, DOI
+[10.3390/quantum8040128](https://doi.org/10.3390/quantum8040128), define a
+*quantum hyperstructure*. In an orthomodular lattice its operation is
+x ∘ y = {z ≤ x ⊔ y : z commutes with x and with y} (Prop. 1). It keeps the
+elements compatible with both, where the superposition join adds those
+compatible with neither. It is not a hyperlattice of this milestone: y is in
+x ∘ y whenever the two commute, so it is not strong. On the 10 orthomodular
+lattices above it is associative on the 3 Boolean ones only. The paper defines
+no state and no decoherence functional.
+
+**How many there are.** `tests/tools/hyperjoin-counts.lisp` counts the ways to
+join the orthogonal pairs of L that some strong hyperjoin completes, and those
+of them that satisfy the last condition of the postulate:
+
+| L | Which | Strong | With x ⊔ y ∈ x ∨ y for x ⊥ y |
+| --- | --- | ---: | ---: |
+| 2² | all | 46 | 46 |
+| MO₂ | all | 1633 | 1633 |
+| MO₂ | kept by all 8 automorphisms | 19 | 19 |
+| MO₃ | kept by all 48 automorphisms | 19 | 19 |
+| 2³ | kept by all 6 automorphisms | 903 | 553 |
+
+So the last condition does not follow from the others, and of these lattices
+only 2³ shows it. A witness there, on the subsets of three atoms, has
+0 ∨ x = {x}, 1 ∨ 1 = L, 1 ∨ x = L without x, x ∨ y = {0, 1} for incomparable x
+and y, and {0, 1, y} for x ≤ y, where x and y are not 0 or 1. The join of two
+atoms lacks their union. The upset hyperlattice and the
+superposition join are both among the 19 on MO₂ and on MO₃.
+
+On O₆, which the postulate leaves out, 144 ways are kept by both automorphisms.
+The earlier condition admits 88 of them, 16 of which have orthogonal x and y
+with x ⊔ y not in x ∨ y.
+
+**What the search of 1.4.0 found.** `tests/tools/join-readings.lisp`
 asks each reading for a D with D(1, 1) = 1, whether it tells apart two
-elements of one join of orthogonal elements, and that D(x, x) and
-D(x⊥, x⊥) add up to 1. Only the joins of orthogonal elements matter to D.
-These are the ways to choose them that extend to an orthomodular
-hyperlattice: all of them on 2 and 4 elements, and on MO₂ and MO₃ those that
-every automorphism preserves.
+elements of one join of orthogonal elements, and that D(x, x) and D(x⊥, x⊥) add
+up to 1. It does not require `strong`. The ways are all of them on 2 and 4
+elements, and on MO₂ and MO₃ those that every automorphism preserves.
 
 | L | Ways | `every`: a D exists | `least`: every join has a least element | `least`: a D exists | `least`: D tells apart | `lattice`: D tells apart |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -713,23 +824,77 @@ for K = {0}, {0, 1} and L, on each of the 10 orthomodular lattices of 2 to 12
 elements. All are orthomodular hyperlattices, and K = L is the upset one. The
 last two readings give a D on all of them, and tell the elements of a
 join apart whenever K is more than {0}; the first gives one only for K = {0}.
-
 So the third criterion for giving up Sorkin's approach is not met. The
-result has a limit that this milestone has to face: read at the join of L, D
-is exactly a decoherence functional of the quantum lattice L, and the other
-elements of a join put no condition on it. The search did not cover
-hyperlattices whose meet comes from an ortholattice that is not
-orthomodular, such as O₆, nor those on 2³.
+criterion is weaker than it looks, though: read at the join of L, D passes it
+whenever L has a D that tells its elements apart, so it tests L and not the
+hyperjoin. Quantum hyperlattices give quantum measures no new support.
 
 **Brute-force checks.**
 
-1. Every quantum lattice is a quantum hyperlattice.
+1. Every quantum lattice up to 12 elements is a quantum hyperlattice.
 2. `(upset-hyperlattice L)` of an orthomodular lattice L, with the same ⊥, is
-   an orthomodular hyperlattice, and its states are those of L.
-3. The direct product of two quantum hyperlattices is one, but it is not the
-   quantum composite of the two systems: orthomodular lattices have no general
-   tensor product (Foulis and Randall, 1981). How composites should be built
-   stays an open question for this milestone.
+   an orthomodular hyperlattice, with the states and the D of L. That of O₆ is
+   refused.
+3. The superposition join is one exactly when L is modular, and for x ⊥ y the
+   elements of x ∨ y other than x ⊔ y commute with neither x nor y.
+4. D(z, z) = D(z, x) + D(z, y) on it, for x ⊥ y and z in x ∨ y, for density
+   matrices of ℂ², and of ℂ³ on two bases that share a vector.
+5. The direct product of two quantum hyperlattices is one, for each weight on
+   the two states, and gives (1, 0) and (0, 1) total probability 1: one system
+   or the other, never both.
+6. The counts in the table above, the small ones in the tests and the others
+   with the tool.
+
+**What the checks found.** No check failed. All arithmetic is exact, on SBCL
+2.6.11.
+
+1. Holds on the 10 orthomodular lattices of 2 to 12 elements, with the state
+   that `find-state` gives.
+2. Holds: the 10 upset hyperlattices satisfy the postulate, checked without the
+   library's tables, and the other 74 are refused by the orthomodular law. On
+   the upset and the superposition hyperlattice of each orthomodular lattice of
+   up to 8 elements, a map is a state exactly when it adds over the orthogonal
+   pairs of L: for the 625 maps in quarters on the atoms of MO₂, and for a state
+   of each lattice changed by 1/4 at one element.
+3. Holds: 8 of the 10 are modular, and there the postulate holds; on the other
+   2 the join fails associativity and nothing else. For orthogonal x and y, no
+   element of x ∨ y other than x ⊔ y commutes with x or with y.
+4. Holds for 123 density matrices of a qubit on MO₂ and 5 pure states of ℂ³.
+   For the qubit with Bloch vector (0, 3/5, 4/5) and z = |+⟩ it reads
+   1/2 = (9 + 3i)/20 + (1 − 3i)/20.
+5. Holds for the weights 0, 1/4, 1/2, 3/4 and 1.
+6. The counts are those of the table. The library also agrees with the
+   postulate, checked without its tables, on all 81 tables with two elements,
+   on all 312 strong hyperjoins on 2² and the 367 symmetric ones on MO₂, and
+   on some of those with one element added to or taken from a join.
+
+## Composites of quantum systems
+
+The direct product of two quantum hyperlattices is not the quantum composite
+of the two systems (check 5 of 1.5.0), and orthomodular lattices have no
+general tensor product: D. J. Foulis and C. H. Randall, "Tensor products of
+quantum logics do not exist", *Notices AMS* 26 (1979) 557, as reported by B.
+Coecke, D. Moore and A. Wilce, "Operational quantum logic: an overview"
+(2000), [arXiv quant-ph/0008019v2](https://arxiv.org/abs/quant-ph/0008019v2),
+pp. 16–17; the original was not read. The same overview says that Foulis and
+Randall (1981) show tensor products of *orthoalgebras* to exist.
+
+This milestone is to say what the composite of two quantum lattices is. It has
+no postulate yet. Where it starts from:
+
+- **States of pairs are not enough.** A function of pairs (x, y) that is a
+  state in each argument can be a Popescu–Rohrlich box, with correlations 1, 1,
+  1 and −1 between two measurements on each side. No quantum pair reaches that.
+- **A strongly positive D on pairs excludes the box.** Write D as inner
+  products of vectors f(x, y), additive in each argument on orthogonal
+  elements, and let Aᵢ = f(aᵢ, 1) − f(aᵢ⊥, 1) and Bⱼ = f(1, bⱼ) − f(1, bⱼ⊥).
+  These are unit vectors and ⟨Aᵢ, Bⱼ⟩ is a correlation, so the first two
+  correlations give B₀ = A₀ = B₁, and the last two give B₀ = A₁ = −B₁. Then
+  B₀ = 0, which is no unit vector. F. Dowker, J. Henson and P. Wallden, "A
+  histories perspective on characterizing quantum non-local correlations",
+  *New J. Phys.* 16 (2014) 033033,
+  [arXiv 1311.6287v1](https://arxiv.org/abs/1311.6287v1), report that strong
+  positivity gives Tsirelson's bound (p. 3).
 
 ## The class hierarchy, from type theory (axiomatic)
 
@@ -793,7 +958,7 @@ hidden Markov model (HMM) under them need not:
   [10.1063/1.4936935](https://doi.org/10.1063/1.4936935),
   [arXiv 1412.3634](https://arxiv.org/abs/1412.3634).
 
-Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
+Brute-force checks, not scheduled for any milestone yet:
 
 1. For every HMM up to 3 states over a binary alphabet, with transition
    probabilities on a rational grid, the mixed states reached by words up to a
@@ -808,17 +973,23 @@ Brute-force checks, to be scheduled with 1.2.0 and 1.3.0:
 
 ## Open questions
 
-- Which hyper-valuation reading (A, B or C) to adopt: the maintainer's
-  choice, informed by the counts in 1.2.0. Up to 4 elements (B) admits only
-  a lattice's own joins, so the choice is between (A) and (C). The library
-  offers all three for now.
-- Whether every decoherence functional should be strongly positive: 1.3.0
-  offers it as a predicate, 1.4.0 asks it as an axiom. P. Boës and M.
-  Navascués, "Composing decoherence functionals", *Phys. Rev. A* 95, 022114
-  (2017), [arXiv 1609.09723v3](https://arxiv.org/abs/1609.09723v3), report in
-  their abstract that the strongly positive ones cannot be enlarged and still
-  compose; the proof has not been checked here.
-- Whether Sorkin's account survives the hyper step (see 1.4.0 for when to
-  give it up, and 1.5.0 for the reading of a join that is a set).
+- Which hyper-valuation reading (A, B or C) a probabilistic hyperlattice
+  should take. Up to 4 elements (B) admits only a lattice's own joins, so the
+  choice is between (A) and (C); the library offers all three. For quantum
+  states the question is answered in 1.5.0: none of the three, since s is read
+  at x ⊔ y.
 - How group-theoretic constraints on a quantum hyperlattice trade expressive
   power against structure.
+
+Answered since they were first asked here:
+
+- Whether every decoherence functional should be strongly positive. On a
+  quantum lattice or hyperlattice, yes: it is an axiom from 1.4.0 on. 1.3.0
+  asks only a non-negative diagonal, and offers strong positivity as a
+  predicate. P. Boës and M. Navascués, "Composing decoherence functionals",
+  *Phys. Rev. A* 95, 022114 (2017),
+  [arXiv 1609.09723v3](https://arxiv.org/abs/1609.09723v3), report in their
+  abstract that the strongly positive ones cannot be enlarged and still
+  compose; the proof has not been checked here.
+- Whether Sorkin's account survives the hyper step. It does, since D is read
+  at x ⊔ y, but the hyper step adds nothing to it (see 1.5.0).

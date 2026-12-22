@@ -167,6 +167,7 @@ it fails.
 | `:orthocomplement-order-reversing` | *x* ≤ *y* implies *y*⊥ ≤ *x*⊥ |
 | `:orthocomplement-complement` | *x* ∧ *x*⊥ = 0 and *x* ∨ *x*⊥ = 1 |
 | `:orthomodular` | *x* ≤ *y* implies *y* = *x* ∨ (*x*⊥ ∧ *y*) |
+| `:orthogonal-join` | *x* ⊔ *y* ∈ *x* ∨ *y* when *x* ≤ *y*⊥, for the join ⊔ of the lattice that the meet gives |
 | `:state-normalized` | *s*(0) = 0 and *s*(1) = 1 |
 | `:state-non-negative` | *s*(*x*) ≥ 0 |
 | `:state-additive` | *s*(*x* ∨ *y*) = *s*(*x*) + *s*(*y*) when *x* ≤ *y*⊥ |
@@ -188,7 +189,15 @@ orthomodular lattice `:orthomodular` to those, a quantum lattice the three
 `:state-` axioms, and one with a decoherence functional
 `:decoherence-hermitian`, `:decoherence-orthogonal-zero`,
 `:decoherence-orthogonal-additive` and `:decoherence-strongly-positive`. An
-m-hyperlattice requires `:preorder` and the two non-empty axioms. The
+m-hyperlattice requires `:preorder` and the two non-empty axioms.
+
+An [orthomodular hyperlattice](orthomodular-hyperlattice.md) adds `:strong`,
+the four axioms of an orthomodular lattice and `:orthogonal-join` to a
+hyperlattice's, and a [quantum hyperlattice](quantum-hyperlattice.md) those of
+a state or a decoherence functional. In all of these but `:strong` the join ∨
+is ⊔, the join of the lattice that the meet gives. On a lattice that is its
+own join, so an orthomodular lattice requires both `:strong` and
+`:orthogonal-join`, which every lattice satisfies. The
 class's list is computed by an internal generic function with the
 `append` method combination, so a subclass adds its axioms without
 restating its superclasses'.

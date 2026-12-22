@@ -71,9 +71,12 @@ The class of the product is the most specific class both factors share,
 because the method that runs is the most specific one that applies:
 [`hyperlattice`](hyperlattice.md) × `hyperlattice` and
 [`lattice`](lattice.md) × `lattice` have methods of their own, as have the
-two classes of [ortholattices](ortholattice.md), and
+two classes of [ortholattices](ortholattice.md) and the
+[orthomodular](orthomodular-hyperlattice.md) and
+[quantum](quantum-hyperlattice.md) hyperlattices, and
 [`m-hyperlattice`](m-hyperlattice.md), which is not a superlattice, has
-none.
+none. When both factors have a state, the methods take the further keyword
+[`:weight`](quantum-hyperlattice.md#direct-products-and-the-weight).
 
 ```lisp
 (type-of (direct-product *s* (chain-lattice 2)))  ; => SUPERLATTICE

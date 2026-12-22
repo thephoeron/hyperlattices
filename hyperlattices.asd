@@ -5,10 +5,10 @@
 
 (defsystem "hyperlattices"
   :description "Finite lattices, hyperlattices, superlattices, Morgado hyperlattices,
-probabilistic lattices and hyperlattices, quantum measures, ortholattices and
-quantum lattices, organized by
-algebraic data type behind one generic interface, following the axioms of
-the published literature."
+probabilistic lattices and hyperlattices, quantum measures, ortholattices,
+quantum lattices and quantum hyperlattices, organized by algebraic data type
+behind one generic interface, following the axioms of the published
+literature."
   :author "\"the Phoeron\" Colin J.E. Lupton"
   :mailto "thephoeron@protonmail.com"
   :license "MIT"
@@ -42,7 +42,9 @@ the published literature."
                (:file "probabilistic-hyperlattice")
                (:file "probabilistic-lattice")
                (:file "quantum-measure")
+               (:file "orthomodular-hyperlattice")
                (:file "ortholattice")
+               (:file "quantum-hyperlattice")
                (:module "quantum-lattice"
                 :serial t
                 :components ((:file "linear")
@@ -100,6 +102,21 @@ the published literature."
                              (:file "known-answers")
                              (:file "checks")
                              (:file "properties")
+                             (:file "hardening")))
+               (:module "orthomodular-hyperlattice"
+                :serial t
+                :components ((:file "package")
+                             (:file "search")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")
+                             (:file "hardening")))
+               (:module "quantum-hyperlattice"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")
                              (:file "hardening"))))
   :perform (test-op (op c)
              (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))

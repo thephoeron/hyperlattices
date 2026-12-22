@@ -31,8 +31,7 @@ axes, with *k* and −*k* for "up" and "down" along axis *k*:
 
 ![Hasse diagram of MO2, two blocks of four elements that share 0 and 1](assets/images/hasse/mo2.svg)
 
-The classes are under [`lattice`](lattice.md), and none of the existing
-classes changes:
+The classes are under [`lattice`](lattice.md):
 
 ```
 lattice
@@ -41,6 +40,10 @@ lattice
         └── quantum-lattice
             └── decoherence-quantum-lattice
 ```
+
+Since 1.5.0 `orthomodular-lattice` has a second superclass,
+[`orthomodular-hyperlattice`](orthomodular-hyperlattice.md): an orthomodular
+lattice is one with a single-valued join.
 
 The generic functions on this page are in
 [the generic interface](generic-interface.md): `make-ortholattice`,
@@ -205,8 +208,8 @@ ortholattice, with the orthocomplement taken in each factor, and that of two
 orthomodular lattices is an orthomodular lattice. Up to 1.3.0 every product of
 lattices was a plain `lattice`; it still is when a factor has no
 orthocomplement. A product is two systems side by side of which only one is
-there; it is not the composite of two quantum systems, which ROADMAP.md
-leaves open for 1.5.0.
+there; it is not the composite of two quantum systems, which has a milestone
+of its own in ROADMAP.md.
 
 ```lisp
 (defparameter *product* (direct-product *mo2* *mo2*))

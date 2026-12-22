@@ -56,98 +56,14 @@
   (:use #:common-lisp #:hyperlattices/ortholattice-test)
   (:import-from #:hyperlattices/probabilistic-lattice-test
                 #:iota #:model-n #:model-leq #:model-join #:model-meet)
+  (:import-from #:hyperlattices/orthomodular-hyperlattice-test
+                #:automorphisms #:identity-group #:image-of #:members
+                #:orthogonal-orbit-p #:pair-orbits #:join-candidates)
   (:import-from #:hyperlattices #:make-hyperlattice #:valid-p))
 
 (in-package #:hyperlattices/join-readings)
 
-;;; Symmetries of an ortholattice model
-
-(defun automorphisms (m)
-  "Every map of the elements of the model M that keeps its order and its
-orthocomplement, as vectors, the identity first."
-  (let* ((n (model-n m))
-         (image (make-array n))
-         (found '()))
-    (labels ((order-kept-p ()
-               (loop for x below n
-                     always (loop for y below n
-                                  always (eq (not (model-leq m x y))
-                                             (not (model-leq m (svref image x) (svref image y)))))))
-             (extend (i used)
-               (if (= i n)
-                   (when (order-kept-p) (push (copy-seq image) found))
-                   (dotimes (v n)
-                     (unless (logbitp v used)
-                       (setf (svref image i) v
-                             (svref image (1+ i)) (model-perp v))
-                       (extend (+ i 2) (logior used (ash 1 v) (ash 1 (model-perp v)))))))))
-      (extend 0 0))
-    (nreverse found)))
-
-(defun image-of (map set)
-  "The bit mask of the images under MAP of the elements of the bit mask SET."
-  (loop for i below (length map)
-        when (logbitp i set) sum (ash 1 (svref map i))))
-
-(defun orthogonal-orbit-p (m orbit)
-  "True when the pairs of ORBIT are orthogonal in the model M."
-  (destructuring-bind (map i j) (first orbit)
-    (declare (ignore map))
-    (model-orthogonal-p m i j)))
-
-(defun pair-orbits (m group)
-  "The unordered pairs of elements of the model M, one orbit under GROUP at a
-time: lists of (map i j), where MAP takes the first pair of the orbit to
-(i j).  GROUP must start with the identity.  The orbits of orthogonal pairs come first."
-  (let ((seen (make-hash-table :test 'equal))
-        (orbits '()))
-    (dotimes (i (model-n m))
-      (loop for j from i below (model-n m)
-            unless (gethash (list i j) seen)
-              do (push (loop for map in group
-                             for pair = (sort (list (svref map i) (svref map j)) #'<)
-                             unless (gethash pair seen)
-                               collect (cons map pair)
-                               and do (setf (gethash pair seen) t))
-                       orbits)))
-    (stable-sort (nreverse orbits)
-                 (lambda (a b)
-                   (and (orthogonal-orbit-p m a) (not (orthogonal-orbit-p m b)))))))
-
 ;;; Hyperjoins
-
-(defun forced-members (m i j)
-  "The bit mask of the elements that the join of I and J must hold: the larger
-of two comparable elements, by absorption, and each y >= x with x' ^ y the
-other element, by the orthomodular law."
-  (let ((set 0))
-    (flet ((force (y) (setf set (logior set (ash 1 y)))))
-      (when (model-leq m i j) (force j))
-      (when (model-leq m j i) (force i))
-      (loop for (x other) in (list (list i j) (list j i))
-            do (dotimes (y (model-n m))
-                 (when (and (model-leq m x y) (= other (model-meet m (model-perp x) y)))
-                   (force y)))))
-    set))
-
-(defun join-candidates (m group orbit)
-  "Every bit mask that the axioms on one pair allow as the join of the first
-pair of ORBIT, and that the members of GROUP which fix the pair preserve."
-  (destructuring-bind (map i j) (first orbit)
-    (declare (ignore map))
-    (let ((forced (forced-members m i j))
-          (fixing (remove-if-not (lambda (map)
-                                   (equal (list i j) (sort (list (svref map i) (svref map j)) #'<)))
-                                 group)))
-      (flet ((reaches-p (x set)
-               (loop for z below (model-n m)
-                       thereis (and (logbitp z set) (model-leq m x z)))))
-        (loop for set from 1 below (ash 1 (model-n m))
-              when (and (= forced (logand forced set))
-                        (reaches-p i set)
-                        (reaches-p j set)
-                        (every (lambda (map) (= set (image-of map set))) fixing))
-                collect set)))))
 
 (deftype join-table ()
   "The joins as bit masks, 0 where none is filled in yet."
@@ -262,11 +178,6 @@ has a value of FUNCTIONAL other than 0."
              (or (reachable-p (cut space (value-at x)) (rest pairs) functional)
                  (and (/= x y)
                       (reachable-p (cut space (value-at y)) (rest pairs) functional)))))))
-
-(defun members (set)
-  "The elements of the bit mask SET, in order."
-  (loop for z below (integer-length set)
-        when (logbitp z set) collect z))
 
 (defun least-member (m set)
   "The least element of the bit mask SET in the order of the model M, or NIL."
@@ -391,7 +302,7 @@ hyperlattice."
   (format t "~%1. Hyperjoins on one lattice~%")
   (dolist (m models)
     (cond ((<= (model-n m) 4)
-           (survey m (list (coerce (iota (model-n m)) 'simple-vector))))
+           (survey m (identity-group m)))
           ;; MO2 and MO3: only 0 and 1 are comparable to every element.
           ((and (<= (model-n m) 8)
                 (= (* 3 (- (model-n m) 1)) (loop for x below (model-n m)

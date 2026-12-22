@@ -120,7 +120,7 @@ Documented on [lattices](lattice.md).
 
 | Generic function | Methods on |
 | --- | --- |
-| `upset-hyperlattice` *lattice* `&key` *check* | [`lattice`](lattice.md) |
+| `upset-hyperlattice` *lattice* `&key` *check* | [`lattice`](lattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md) |
 | `modular-p` *lattice* | [`lattice`](lattice.md) |
 | `boolean-p` *lattice* | [`lattice`](lattice.md) |
 | `uniquely-complemented-p` *lattice* | [`lattice`](lattice.md) |
@@ -155,8 +155,8 @@ both.
 | --- | --- |
 | `make-probabilistic-hyperlattice` *hyperlattice* *probability* `&key` *reading* *check* | [`hyperlattice`](probabilistic-hyperlattice.md), [`lattice`](probabilistic-hyperlattice.md) |
 | `hyper-valuation-p` *hyperlattice* *probability* `&key` *reading* | [`hyperlattice`](probabilistic-hyperlattice.md) |
-| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md) |
-| `probabilities` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md) |
+| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
+| `probabilities` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
 | `probability-reading` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
 
 ## Quantum measures
@@ -174,8 +174,8 @@ structure is a quantum measure structure, so the first six apply to both.
 | `interference` *structure* `&rest` *elements* | [`quantum-measure-hyperlattice`](quantum-measure.md) |
 | `make-decoherence-hyperlattice` *hyperlattice* *functional* `&key` *check* | [`hyperlattice`](quantum-measure.md) |
 | `decoherence-functional-p` *hyperlattice* *functional* | [`hyperlattice`](quantum-measure.md) |
-| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
-| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
+| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md) |
+| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md) |
 
 ## Ortholattices
 
@@ -186,11 +186,21 @@ Documented on [ortholattices and orthomodular lattices](ortholattice.md).
 | `make-ortholattice` *lattice* *orthocomplement* `&key` *check* | [`lattice`](ortholattice.md) |
 | `make-orthomodular-lattice` *lattice* *orthocomplement* `&key` *check* | [`lattice`](ortholattice.md) |
 | `orthocomplementations` *lattice* | [`lattice`](ortholattice.md) |
-| `orthocomplement` *structure* *x* | [`ortholattice`](ortholattice.md) |
-| `orthogonal-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md) |
-| `commutes-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md) |
+| `orthocomplement` *structure* *x* | [`ortholattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md) |
+| `orthogonal-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md) |
+| `commutes-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md) |
 | `orthomodular-p` *structure* | [`ortholattice`](ortholattice.md) |
 | `blocks` *structure* | [`orthomodular-lattice`](ortholattice.md) |
+
+## Orthomodular hyperlattices
+
+Documented on [orthomodular hyperlattices](orthomodular-hyperlattice.md).
+
+| Generic function | Methods on |
+| --- | --- |
+| `make-orthomodular-hyperlattice` *hyperlattice* *orthocomplement* `&key` *check* | [`hyperlattice`](orthomodular-hyperlattice.md), [`lattice`](orthomodular-hyperlattice.md) |
+| `superposition-hyperlattice` *lattice* `&key` *check* | [`lattice`](orthomodular-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md) |
+| `meet-lattice` *structure* | [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md) |
 
 ## Quantum lattices
 
@@ -201,24 +211,37 @@ Documented on [quantum lattices](quantum-lattice.md). `probability` and
 | Generic function | Methods on |
 | --- | --- |
 | `make-quantum-lattice` *lattice* *state* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
-| `state-p` *lattice* *state* | [`orthomodular-lattice`](quantum-lattice.md) |
+| `state-p` *lattice* *state* | [`orthomodular-lattice`](quantum-lattice.md), [`orthomodular-hyperlattice`](quantum-hyperlattice.md) |
 | `find-state` *lattice* | [`orthomodular-lattice`](quantum-lattice.md) |
 | `estimate-state` *lattice* *contexts* | [`orthomodular-lattice`](quantum-lattice.md) |
-| `mix-states` *first* *second* *weight* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
+| `mix-states` *first* *second* *weight* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
 | `make-decoherence-quantum-lattice` *lattice* *functional* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
 | `born-lattice` *lattice* *projectors* *density* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
-| `conditional-quasiprobability` *structure* *x* *given* | [`decoherence-quantum-lattice`](quantum-lattice.md) |
+| `conditional-quasiprobability` *structure* *x* *given* | [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md) |
 | `representing-density-matrix` *lattice* *projectors* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
+
+## Quantum hyperlattices
+
+Documented on [quantum hyperlattices](quantum-hyperlattice.md), with the
+functions of quantum lattices that apply to them.
+
+| Generic function | Methods on |
+| --- | --- |
+| `make-quantum-hyperlattice` *hyperlattice* *state* `&key` *check* | [`orthomodular-hyperlattice`](quantum-hyperlattice.md), [`orthomodular-lattice`](quantum-hyperlattice.md) |
+| `make-decoherence-quantum-hyperlattice` *hyperlattice* *functional* `&key` *check* | [`orthomodular-hyperlattice`](quantum-hyperlattice.md), [`orthomodular-lattice`](quantum-hyperlattice.md) |
 
 ## Direct products
 
 Documented on [superlattices](superlattice.md), with the methods of
-[hyperlattices](hyperlattice.md), [lattices](lattice.md) and
-[ortholattices](ortholattice.md) on their pages.
+[hyperlattices](hyperlattice.md), [lattices](lattice.md),
+[ortholattices](ortholattice.md),
+[orthomodular hyperlattices](orthomodular-hyperlattice.md) and
+[quantum hyperlattices](quantum-hyperlattice.md) on their pages. The methods
+on the quantum classes take the further keyword `:weight`.
 
 | Generic function | Methods on |
 | --- | --- |
-| `direct-product` *first* *second* `&key` *check* | [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md), [`lattice`](lattice.md), [`ortholattice`](ortholattice.md), [`orthomodular-lattice`](ortholattice.md) |
+| `direct-product` *first* *second* `&key` *check* | [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md), [`lattice`](lattice.md), [`ortholattice`](ortholattice.md), [`orthomodular-lattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`quantum-lattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
 
 ## Using the interface
 

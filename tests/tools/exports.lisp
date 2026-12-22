@@ -24,7 +24,7 @@
   '("generic-interface" "conditions" "finite-hyperstructure" "superlattice"
     "hyperlattice" "lattice" "m-hyperlattice" "probabilistic-lattice"
     "probabilistic-hyperlattice" "quantum-measure" "ortholattice"
-    "quantum-lattice"))
+    "quantum-lattice" "orthomodular-hyperlattice" "quantum-hyperlattice"))
 
 (defun page-lines (file)
   "The lines of FILE, in lower case."

@@ -428,3 +428,66 @@ square. Ask the library, not the formula, one row for each *q* from 1 down to
 
 The corners are certain of both answers. The lattice allows that, and no
 qubit does.
+
+## Which measurements clash, read off the joins
+
+On the [superposition join](orthomodular-hyperlattice.md) two orthogonal
+elements join to more than one element exactly where some event is a
+superposition of them. Two experiments share the outcome *c*, and each has two
+more:
+
+```lisp
+(defparameter *shared*
+  (superposition-hyperlattice (pasted-lattice '((a b c) (c d e)))))
+
+(defun clashes (h)
+  "The pairs of orthogonal elements whose join is a set, each once."
+  (loop for (x . others) on (elements h)
+        nconc (loop for y in others
+                    when (and (orthogonal-p h x y) (rest (join-set h x y)))
+                      collect (list x y (join-set h x y)))))
+
+(length (clashes *shared*))        ; => 6
+(first (clashes *shared*))         ; => (A B ((:NOT C) D E))
+```
+
+*a* and *b* span the same plane as *d* and *e*, so *d* is a superposition of
+*a* and *b*. The outcome *c* never appears as one:
+
+```lisp
+(some (lambda (clash) (member 'c (third clash))) (clashes *shared*))  ; => NIL
+(clashes (superposition-hyperlattice
+          (make-orthomodular-lattice (boolean-lattice 3) (lambda (x) (logxor x 7)))))
+;; => NIL
+```
+
+The last line is one measurement with three outcomes, a Boolean lattice, where
+nothing clashes. Try MO₃, or a product of two lattices.
+
+## Interference in one number
+
+Turn the phase of a qubit and watch the probability of a superposition. *z* is
+the outcome |+⟩, and the two parts are |0⟩ and |1⟩. Their probabilities stay
+9/25 and 16/25; the two terms that add up to *s*(|+⟩) don't:
+
+```lisp
+(defun turned (phase)
+  "The qubit 3/5 |0> + 4/5 PHASE |1>, on the superposition join."
+  (flet ((matrix (&rest rows) (make-array '(2 2) :initial-contents rows)))
+    (superposition-hyperlattice
+     (born-lattice (horizontal-lattice 2)
+                   (list (cons 1 (matrix '(1 0) '(0 0)))
+                         (cons -1 (matrix '(0 0) '(0 1)))
+                         (cons 2 (matrix '(1/2 1/2) '(1/2 1/2)))
+                         (cons -2 (matrix '(1/2 -1/2) '(-1/2 1/2))))
+                   (matrix (list 9/25 (* 12/25 (conjugate phase)))
+                           (list (* 12/25 phase) 16/25))))))
+
+(loop for phase in (list 1 #C(0 1) -1 #C(0 -1))
+      for h = (turned phase)
+      collect (list (decoherence h 2 1) (decoherence h 2 -1) (probability h 2)))
+;; => ((21/50 14/25 49/50) (#C(9/50 6/25) #C(8/25 -6/25) 1/2) (-3/50 2/25 1/50) (#C(9/50 -6/25) #C(8/25 6/25) 1/2))
+```
+
+At phase −1 the first term is negative. No probability can be, and it is how
+the two parts cancel.

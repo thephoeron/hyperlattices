@@ -19,7 +19,9 @@
 ;;;;   hyperlattices/probabilistic-hyperlattice  bounded hyperlattices with a probability
 ;;;;   hyperlattices/probabilistic-lattice  lattices with an L-probability
 ;;;;   hyperlattices/quantum-measure        bounded hyperlattices with a quantum measure
+;;;;   hyperlattices/orthomodular-hyperlattice  hyperlattices whose meet gives an orthomodular lattice
 ;;;;   hyperlattices/ortholattice           lattices with an orthocomplement
+;;;;   hyperlattices/quantum-hyperlattice   orthomodular hyperlattices with a state
 ;;;;   hyperlattices/quantum-lattice        orthomodular lattices with a state
 ;;;;   hyperlattices                        all of the above
 ;;;;
@@ -71,10 +73,14 @@ signals TYPE-ERROR.")
    ;; Ortholattices
    #:make-ortholattice #:make-orthomodular-lattice #:orthocomplement
    #:orthogonal-p #:commutes-p #:orthomodular-p #:blocks #:orthocomplementations
+   ;; Orthomodular hyperlattices
+   #:make-orthomodular-hyperlattice #:superposition-hyperlattice #:meet-lattice
    ;; Quantum lattices
    #:make-quantum-lattice #:state-p #:find-state #:mix-states #:estimate-state
    #:make-decoherence-quantum-lattice #:conditional-quasiprobability
-   #:born-lattice #:representing-density-matrix))
+   #:born-lattice #:representing-density-matrix
+   ;; Quantum hyperlattices
+   #:make-quantum-hyperlattice #:make-decoherence-quantum-hyperlattice))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -114,7 +120,10 @@ signals TYPE-ERROR.")
    #:%positive-semidefinite-witness
    ;; Ortholattices
    #:orthocomplement-vector #:%perp #:%orthogonal #:%pair-witness #:%refine
-   #:%atoms #:%maximal-orthogonal-sets #:%join-of))
+   #:%atoms #:%maximal-orthogonal-sets #:%join-of #:%orthocomplement-vector
+   ;; Orthomodular and quantum hyperlattices
+   #:orthocomplements #:state #:state-vector #:lattice-join-table #:%lattice-join
+   #:%rejoin #:%with-joins #:%superposition-joins #:%check-modular #:%hyperproduct))
 
 (defpackage #:hyperlattices/finite-hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
@@ -194,10 +203,19 @@ and DECOHERENCE-LATTICE are their versions on a lattice. The postulate of the
   (:export #:quantum-measure-hyperlattice #:quantum-measure-lattice
            #:decoherence-hyperlattice #:decoherence-lattice))
 
+(defpackage #:hyperlattices/orthomodular-hyperlattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/hyperlattice #:hyperlattices/lattice)
+  (:documentation "ORTHOMODULAR-HYPERLATTICE: a finite strong join hyperlattice whose meet gives
+an orthomodular lattice L, with the join of x and y in L among the elements of
+x join y whenever x <= y'. Part of the 1.5.0 roadmap.")
+  (:export #:orthomodular-hyperlattice))
+
 (defpackage #:hyperlattices/ortholattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
-        #:hyperlattices/lattice)
+        #:hyperlattices/lattice #:hyperlattices/orthomodular-hyperlattice)
   (:documentation "ORTHOLATTICE: a finite lattice with an orthocomplement, an
 order-reversing involution that sends each element to a complement of it.
 ORTHOMODULAR-LATTICE adds the orthomodular law, x <= y implies
@@ -205,10 +223,22 @@ y = x join (x' meet y). HORIZONTAL-LATTICE and PASTED-LATTICE make examples.
 Part of the 1.4.0 roadmap.")
   (:export #:ortholattice #:orthomodular-lattice #:horizontal-lattice #:pasted-lattice))
 
+(defpackage #:hyperlattices/quantum-hyperlattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/orthomodular-hyperlattice #:hyperlattices/ortholattice)
+  (:documentation "QUANTUM-HYPERLATTICE: a finite orthomodular hyperlattice with a state s of the
+lattice L of its meet. DECOHERENCE-QUANTUM-HYPERLATTICE has the state
+s(x) = D(x, x) of a decoherence functional D of L. Both are read at the join
+of L, so they are the states and functionals of L. The postulate of the 1.5.0
+roadmap.")
+  (:export #:quantum-hyperlattice #:decoherence-quantum-hyperlattice))
+
 (defpackage #:hyperlattices/quantum-lattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
-        #:hyperlattices/lattice #:hyperlattices/ortholattice)
+        #:hyperlattices/lattice #:hyperlattices/ortholattice
+        #:hyperlattices/quantum-hyperlattice)
   (:documentation "QUANTUM-LATTICE: a finite orthomodular lattice with a state s:
 s >= 0, s(1) = 1 and s(x join y) = s(x) + s(y) when x <= y'.
 DECOHERENCE-QUANTUM-LATTICE has the state s(x) = D(x, x) of a decoherence
@@ -238,6 +268,11 @@ ORTHOLATTICE is a LATTICE with an orthocomplement, an ORTHOMODULAR-LATTICE one
 that satisfies the orthomodular law, and a QUANTUM-LATTICE an
 ORTHOMODULAR-LATTICE with a state; a DECOHERENCE-QUANTUM-LATTICE takes its
 state from a decoherence functional that is additive on orthogonal elements.
+An ORTHOMODULAR-HYPERLATTICE is a strong HYPERLATTICE whose meet gives an
+orthomodular lattice, a QUANTUM-HYPERLATTICE one with a state of that lattice,
+and a DECOHERENCE-QUANTUM-HYPERLATTICE one with a decoherence functional;
+every ORTHOMODULAR-LATTICE, QUANTUM-LATTICE and DECOHERENCE-QUANTUM-LATTICE is
+one of these with a single-valued join.
 
 This package exports every public symbol of HYPERLATTICES/GENERIC-INTERFACE,
 HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
@@ -268,7 +303,9 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:orthocomplement #:orthocomplementations #:orthogonal-p #:orthomodular-p
                 #:born-lattice #:conditional-quasiprobability #:estimate-state #:find-state
                 #:make-decoherence-quantum-lattice #:make-quantum-lattice #:mix-states
-                #:representing-density-matrix #:state-p)
+                #:representing-density-matrix #:state-p
+                #:make-decoherence-quantum-hyperlattice #:make-orthomodular-hyperlattice
+                #:make-quantum-hyperlattice #:meet-lattice #:superposition-hyperlattice)
   (:import-from #:hyperlattices/conditions
                 #:axiom-violation #:axiom-violation-axiom #:axiom-violation-structure
                 #:axiom-violation-witnesses #:hyperlattice-error #:not-an-element
@@ -291,8 +328,12 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
   (:import-from #:hyperlattices/quantum-measure
                 #:decoherence-hyperlattice #:decoherence-lattice
                 #:quantum-measure-hyperlattice #:quantum-measure-lattice)
+  (:import-from #:hyperlattices/orthomodular-hyperlattice
+                #:orthomodular-hyperlattice)
   (:import-from #:hyperlattices/ortholattice
                 #:horizontal-lattice #:ortholattice #:orthomodular-lattice #:pasted-lattice)
+  (:import-from #:hyperlattices/quantum-hyperlattice
+                #:decoherence-quantum-hyperlattice #:quantum-hyperlattice)
   (:import-from #:hyperlattices/quantum-lattice
                 #:decoherence-quantum-lattice #:quantum-lattice)
   (:export #:axiom-description #:axiom-violation #:axiom-violation-axiom
@@ -329,4 +370,8 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:make-orthomodular-lattice #:make-quantum-lattice #:mix-states
            #:orthocomplement #:orthocomplementations #:ortholattice #:orthogonal-p
            #:orthomodular-lattice #:orthomodular-p #:pasted-lattice #:quantum-lattice
-           #:representing-density-matrix #:state-p))
+           #:representing-density-matrix #:state-p
+           #:decoherence-quantum-hyperlattice #:make-decoherence-quantum-hyperlattice
+           #:make-orthomodular-hyperlattice #:make-quantum-hyperlattice #:meet-lattice
+           #:orthomodular-hyperlattice #:quantum-hyperlattice
+           #:superposition-hyperlattice))

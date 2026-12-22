@@ -29,10 +29,10 @@
 that sends each element to one of its complements. Make instances with
 MAKE-ORTHOLATTICE."))
 
-(defclass orthomodular-lattice (ortholattice)
+(defclass orthomodular-lattice (ortholattice orthomodular-hyperlattice)
   ()
-  (:documentation "An ortholattice in which x <= y implies y = x join (x' meet y). Make
-instances with MAKE-ORTHOMODULAR-LATTICE, HORIZONTAL-LATTICE or
+  (:documentation "An ortholattice in which x <= y implies y = x join (x' meet y). It is also an
+ORTHOMODULAR-HYPERLATTICE, whose join is single-valued. Make instances with MAKE-ORTHOMODULAR-LATTICE, HORIZONTAL-LATTICE or
 PASTED-LATTICE."))
 
 (defmethod required-axioms append ((structure ortholattice))
@@ -44,18 +44,8 @@ laws to a lattice's axioms."
   "An orthomodular lattice adds the orthomodular law to an ortholattice's axioms."
   '(:orthomodular))
 
-;;; Index-level helpers
-
-(declaim (inline %perp %orthogonal))
-
-(defun %perp (structure i)
-  "Index of the orthocomplement of the element with index I."
-  (svref (orthocomplement-vector structure) i))
-
-(defun %orthogonal (structure i j)
-  "True when the element with index I is at or below the orthocomplement of
-the one with index J."
-  (%leq structure i (%perp structure j)))
+;;; Index-level helpers. %PERP and %ORTHOGONAL are in
+;;; orthomodular-hyperlattice.lisp, which is loaded first.
 
 (defun %commutes (structure i j)
   "True when i = (i meet j) join (i meet j')."
@@ -72,7 +62,8 @@ or NIL."
         (unless (funcall predicate i j)
           (return-from %pair-witness (list i j)))))))
 
-;;; Axioms
+;;; Axioms. An orthomodular hyperlattice has them too, so the joins here are
+;;; those of the lattice of the meet: in a lattice, its own.
 
 (defun %involution-witness (s)
   "An element x with x'' /= x, as a one-element list, or NIL."
@@ -93,14 +84,14 @@ one-element list, or NIL."
         (unit (%unit s)))
     (dotimes (i (%cardinality s) nil)
       (unless (and (= zero (%meet s i (%perp s i)))
-                   (= unit (%join s i (%perp s i))))
+                   (= unit (%lattice-join s i (%perp s i))))
         (return (list i))))))
 
 (defun %orthomodular-witness (s)
   "A pair x <= y with y /= x join (x' meet y), or NIL."
   (%pair-witness s (lambda (i j)
                      (or (not (%leq s i j))
-                         (= j (%join s i (%meet s (%perp s i) j)))))))
+                         (= j (%lattice-join s i (%meet s (%perp s i) j)))))))
 
 (setf (gethash :orthocomplement-involution *axioms*)
       (cons "x'' = x" #'%involution-witness)
@@ -144,6 +135,29 @@ to elements."
   (%refine 'orthomodular-lattice lattice
            :orthocomplements (%orthocomplement-vector lattice orthocomplement)
            :check check))
+
+;;; Hyperjoins on an orthomodular lattice
+
+(defmethod %with-joins ((lattice orthomodular-lattice) joins &key extra-axioms check)
+  "With no state, an ORTHOMODULAR-HYPERLATTICE."
+  (%rejoin 'orthomodular-hyperlattice lattice joins :extra-axioms extra-axioms :check check))
+
+(defmethod meet-lattice ((structure orthomodular-lattice))
+  "A lattice is the lattice of its own meet, with its state when it has one."
+  structure)
+
+(defmethod upset-hyperlattice ((lattice orthomodular-lattice) &key (check t))
+  "The hyperlattice keeps the orthocomplement, and the state or the
+decoherence functional of a quantum lattice."
+  (%with-joins lattice (join-table (call-next-method lattice :check nil))
+               :extra-axioms '(:strong :konstantinidou-mittas)
+               :check check))
+
+(defmethod superposition-hyperlattice ((lattice orthomodular-lattice) &key (check t))
+  "The hyperlattice keeps the orthocomplement, and the state or the
+decoherence functional of a quantum lattice."
+  (%check-modular lattice)
+  (%with-joins lattice (%superposition-joins lattice) :check check))
 
 ;;; Operations
 

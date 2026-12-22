@@ -542,7 +542,70 @@ system, which puts back each method and function a break redefined."
     ("a mixture takes the weights the other way round"
      (defun hyperlattices/quantum-lattice::%mixture (first second weight)
        (map 'simple-vector (lambda (a b) (+ (* (- 1 weight) a) (* weight b))) first second))
-     (mixtures states-are-convex))))
+     (mixtures states-are-convex))
+    ;; The orthomodular and quantum hyperlattices of 1.5.0
+    ("the join of orthogonal elements may leave out their least upper bound"
+     (setf (gethash :orthogonal-join *axioms*) (cons "broken" (constantly nil)))
+     (axioms-of-an-orthomodular-hyperlattice))
+    ("an orthomodular hyperlattice need not be strong"
+     (defmethod required-axioms append
+         ((structure hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice))
+       '(:orthocomplement-involution :orthocomplement-order-reversing
+         :orthocomplement-complement :orthomodular :orthogonal-join))
+     (axioms-of-an-orthomodular-hyperlattice the-library-agrees-with-the-postulate the-axioms-in-order))
+    ("the orthomodular law reads the hyperjoin as the earlier condition did"
+     (setf (gethash :orthomodular *axioms*)
+           (cons "broken"
+                 (lambda (s)
+                   (%pair-witness s (lambda (i j)
+                                      (or (not (%leq s i j))
+                                          (logbitp j (%ref (join-table s) (cardinality s)
+                                                           i (%meet s (%perp s i) j)))))))))
+     (axioms-of-an-orthomodular-hyperlattice check-2-upset-hyperlattices))
+    ("the superposition join leaves out the superpositions"
+     (defun %superposition-joins (lattice) (join-table lattice))
+     (the-superposition-join-of-mo2 check-3-the-superposition-join a-superposition-of-outcomes))
+    ("the superposition join is made on any lattice"
+     (defun %check-modular (lattice) (declare (ignore lattice)) nil)
+     (refusals-of-superpositions check-3-the-superposition-join))
+    ("the least upper bound is any upper bound"
+     (defun hyperlattices/orthomodular-hyperlattice::%least-upper-bounds (structure)
+       (let ((unit (bit-singleton (%unit structure))) (n (cardinality structure)))
+         (make-array (* n n) :initial-element unit)))
+     (the-lattice-of-the-meet check-2-upset-hyperlattices))
+    ("a hyperlattice on a quantum lattice loses the state"
+     (defmethod %with-joins ((lattice hyperlattices/quantum-lattice:quantum-lattice) joins
+                             &key extra-axioms check)
+       (%rejoin 'hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice lattice joins
+                :extra-axioms extra-axioms :check check))
+     (constructors-that-keep-a-state a-state-on-a-hyperlattice))
+    ("a state is asked to add at every element of a join"
+     (setf (gethash :state-additive *axioms*)
+           (cons "broken"
+                 (lambda (s)
+                   (%pair-witness s (lambda (i j)
+                                      (or (not (%orthogonal s i j))
+                                          (every (lambda (k)
+                                                   (= (svref (state-vector s) k)
+                                                      (+ (svref (state-vector s) i) (svref (state-vector s) j))))
+                                                 (bitset-indices (%ref (join-table s) (cardinality s) i j)))))))))
+     (a-state-on-a-hyperlattice))
+    ("two hyperjoins are mixed as if they were one"
+     (defmethod mix-states ((first hyperlattices/quantum-hyperlattice:quantum-hyperlattice)
+                            (second hyperlattices/quantum-hyperlattice:quantum-hyperlattice) weight)
+       (%with-joins (mix-states (meet-lattice first) (meet-lattice second) weight) (join-table first)))
+     (refusals-of-mixtures-and-products))
+    ("the weights of a product are exchanged"
+     (defmethod direct-product :around ((first hyperlattices/quantum-lattice:quantum-lattice)
+                                        (second hyperlattices/quantum-lattice:quantum-lattice)
+                                        &key (check t) weight)
+       (call-next-method first second :check check :weight (and weight (- 1 weight))))
+     (products-with-a-weight check-5-the-direct-product-is-no-composite))
+    ("a product of hyperlattices has the join of the lattice"
+     (defun %hyperproduct (first second lattice check)
+       (declare (ignore first second))
+       (%with-joins lattice (join-table lattice) :check check))
+     (products-of-orthomodular-hyperlattices products-with-a-weight))))
 
 (defparameter *part*
   (let ((part (uiop:getenv "BREAKS_PART")))
@@ -567,13 +630,15 @@ system, which puts back each method and function a break redefined."
 
 (defun test-symbol (name)
   "The test NAME names, in the suite of the library, of probabilistic lattices, of
-probabilistic hyperlattices, of quantum measures, of ortholattices or of
-quantum lattices."
+probabilistic hyperlattices, of quantum measures, of ortholattices, of quantum
+lattices, of orthomodular hyperlattices or of quantum hyperlattices."
   (loop for package in '(:hyperlattices-test :hyperlattices/probabilistic-lattice-test
                          :hyperlattices/probabilistic-hyperlattice-test
                          :hyperlattices/quantum-measure-test
                          :hyperlattices/ortholattice-test
-                         :hyperlattices/quantum-lattice-test)
+                         :hyperlattices/quantum-lattice-test
+                         :hyperlattices/orthomodular-hyperlattice-test
+                         :hyperlattices/quantum-hyperlattice-test)
         for symbol = (find-symbol (symbol-name name) package)
         when (and symbol (eq (symbol-package symbol) (find-package package))) return symbol
         finally (error "No test is named ~A." name)))

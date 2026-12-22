@@ -18,7 +18,8 @@
     :hyperlattices/superlattice :hyperlattices/hyperlattice :hyperlattices/lattice
     :hyperlattices/m-hyperlattice :hyperlattices/probabilistic-hyperlattice
     :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure
-    :hyperlattices/ortholattice :hyperlattices/quantum-lattice)
+    :hyperlattices/orthomodular-hyperlattice :hyperlattices/ortholattice
+    :hyperlattices/quantum-hyperlattice :hyperlattices/quantum-lattice)
   "The packages whose external symbols HYPERLATTICES re-exports.")
 
 (defparameter *signatures*
@@ -139,9 +140,9 @@
     (hyperlattices:l-probabilistic-p (lattice)
      (hyperlattices:lattice))
     (hyperlattices:probability (structure x)
-     ((or hyperlattices:probabilistic-hyperlattice hyperlattices:quantum-lattice)))
+     ((or hyperlattices:probabilistic-hyperlattice hyperlattices:quantum-hyperlattice)))
     (hyperlattices:probabilities (structure)
-     ((or hyperlattices:probabilistic-hyperlattice hyperlattices:quantum-lattice)))
+     ((or hyperlattices:probabilistic-hyperlattice hyperlattices:quantum-hyperlattice)))
     (hyperlattices:make-probabilistic-hyperlattice (hyperlattice probability &key reading check)
      (hyperlattices:hyperlattice))
     (hyperlattices:hyper-valuation-p (hyperlattice probability &key reading)
@@ -165,9 +166,9 @@
     (hyperlattices:decoherence-functional-p (hyperlattice functional)
      (hyperlattices:hyperlattice))
     (hyperlattices:decoherence (structure x y)
-     ((or hyperlattices:decoherence-hyperlattice hyperlattices:decoherence-quantum-lattice)))
+     ((or hyperlattices:decoherence-hyperlattice hyperlattices:decoherence-quantum-hyperlattice)))
     (hyperlattices:strongly-positive-p (structure)
-     ((or hyperlattices:decoherence-hyperlattice hyperlattices:decoherence-quantum-lattice)))
+     ((or hyperlattices:decoherence-hyperlattice hyperlattices:decoherence-quantum-hyperlattice)))
     (hyperlattices:make-ortholattice (lattice orthocomplement &key check)
      (hyperlattices:lattice))
     (hyperlattices:make-orthomodular-lattice (lattice orthocomplement &key check)
@@ -175,11 +176,11 @@
     (hyperlattices:orthocomplementations (lattice)
      (hyperlattices:lattice))
     (hyperlattices:orthocomplement (lattice x)
-     (hyperlattices:ortholattice))
+     ((or hyperlattices:ortholattice hyperlattices:orthomodular-hyperlattice)))
     (hyperlattices:orthogonal-p (lattice x y)
-     (hyperlattices:ortholattice))
+     ((or hyperlattices:ortholattice hyperlattices:orthomodular-hyperlattice)))
     (hyperlattices:commutes-p (lattice x y)
-     (hyperlattices:ortholattice))
+     ((or hyperlattices:ortholattice hyperlattices:orthomodular-hyperlattice)))
     (hyperlattices:orthomodular-p (lattice)
      (hyperlattices:ortholattice))
     (hyperlattices:blocks (lattice)
@@ -187,21 +188,31 @@
     (hyperlattices:make-quantum-lattice (lattice state &key check)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:state-p (lattice state)
-     (hyperlattices:orthomodular-lattice))
+     (hyperlattices:orthomodular-hyperlattice))
     (hyperlattices:find-state (lattice)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:mix-states (first second weight)
-     (hyperlattices:quantum-lattice hyperlattices:quantum-lattice))
+     (hyperlattices:quantum-hyperlattice hyperlattices:quantum-hyperlattice))
     (hyperlattices:estimate-state (lattice contexts)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:make-decoherence-quantum-lattice (lattice functional &key check)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:conditional-quasiprobability (structure x given)
-     (hyperlattices:decoherence-quantum-lattice))
+     (hyperlattices:decoherence-quantum-hyperlattice))
     (hyperlattices:born-lattice (lattice projectors density &key check)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:representing-density-matrix (lattice projectors)
-     (hyperlattices:quantum-lattice)))
+     (hyperlattices:quantum-lattice))
+    (hyperlattices:make-orthomodular-hyperlattice (hyperlattice orthocomplement &key check)
+     (hyperlattices:hyperlattice))
+    (hyperlattices:superposition-hyperlattice (lattice &key check)
+     (hyperlattices:lattice))
+    (hyperlattices:meet-lattice (structure)
+     (hyperlattices:orthomodular-hyperlattice))
+    (hyperlattices:make-quantum-hyperlattice (hyperlattice state &key check)
+     (hyperlattices:orthomodular-hyperlattice))
+    (hyperlattices:make-decoherence-quantum-hyperlattice (hyperlattice functional &key check)
+     (hyperlattices:orthomodular-hyperlattice)))
   "Every generic function with a method on T, with its lambda list and the
 types its leading required arguments must have: the interface the tests
 hold the library to.")
@@ -234,6 +245,12 @@ file tests."
     (hyperlattices:ortholattice
      (hyperlattices:make-ortholattice (hyperlattices:chain-lattice 2) '((0 . 1) (1 . 0))))
     (hyperlattices:orthomodular-lattice (hyperlattices:horizontal-lattice 1))
+    (hyperlattices:orthomodular-hyperlattice
+     (hyperlattices:superposition-hyperlattice (hyperlattices:horizontal-lattice 1)))
+    (hyperlattices:quantum-hyperlattice
+     (hyperlattices:upset-hyperlattice (sample-of 'hyperlattices:quantum-lattice)))
+    (hyperlattices:decoherence-quantum-hyperlattice
+     (hyperlattices:upset-hyperlattice (sample-of 'hyperlattices:decoherence-quantum-lattice)))
     (hyperlattices:quantum-lattice
      (hyperlattices:find-state (hyperlattices:horizontal-lattice 1)))
     (hyperlattices:decoherence-quantum-lattice
@@ -256,6 +273,9 @@ FINITE-HYPERSTRUCTURE."
      (hyperlattices:make-quantum-measure-hyperlattice (hyperlattices:chain-lattice 2) '((0 . 0) (1 . 1))))
     (hyperlattices:ortholattice (hyperlattices:chain-lattice 2))
     (hyperlattices:orthomodular-lattice (sample-of 'hyperlattices:ortholattice))
+    (hyperlattices:orthomodular-hyperlattice (sample-of 'hyperlattices:hyperlattice))
+    (hyperlattices:quantum-hyperlattice (sample-of 'hyperlattices:orthomodular-hyperlattice))
+    (hyperlattices:decoherence-quantum-hyperlattice (sample-of 'hyperlattices:quantum-hyperlattice))
     (hyperlattices:quantum-lattice (sample-of 'hyperlattices:orthomodular-lattice))
     (hyperlattices:decoherence-quantum-lattice (sample-of 'hyperlattices:quantum-lattice))))
 

@@ -21,7 +21,9 @@ which need not be monotone, and decoherence functionals, their complex
 form. Version 1.4.0 adds ortholattices, orthomodular lattices and quantum
 lattices: a state on the propositions about a quantum system, estimated from
 samples or given by a density matrix, with a decoherence functional that
-carries its phase.
+carries its phase. Version 1.5.0 adds quantum hyperlattices, whose join may be
+a set: the join of two outcomes of one measurement can hold the events that are
+superpositions of them.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -277,6 +279,35 @@ brute-force checks found.
 density matrix behind a state, if there is one, and the conditional form
 D(x, y) / D(y, y), whose values need not be probabilities.
 
+## Quantum hyperlattices
+
+An *orthomodular hyperlattice* is a strong hyperlattice whose meet gives an
+orthomodular lattice L, with the join of L in x ∨ y whenever x ≤ y⊥. A *quantum
+hyperlattice* adds a state of L, or a decoherence functional. This is a
+postulate of this library, and [ROADMAP.md](./ROADMAP.md) records what its
+brute-force checks found. The states and functionals are exactly those of L:
+the hyperjoin puts no condition on them. What it adds is a record of which
+events belong together. On the superposition join, Nakano's hyperjoin on a
+modular lattice, that is which events are superpositions of the outcomes of a
+measurement.
+
+| a ∨ a⊥ on the superposition join, for a qubit | O₆, left out: no state tells the elements marked alike apart |
+|:-:|:-:|
+| ![Hasse diagram of MO2 with the superposition join of a and a' marked and the probabilities of a qubit: 9/10 and 1/10 for a and a', 1/2 for b and b'](./docs/assets/images/hasse/mo2-superposition-qubit.svg) | ![Hasse diagram of the hexagon O6 with the elements that no state tells apart marked alike: a and b, and b' and a'](./docs/assets/images/hasse/o6-merged.svg) |
+
+```lisp
+;; A qubit measured along two axes, K and -K for the outcomes along axis K.
+(defvar *qubit*
+  (hl:make-quantum-hyperlattice
+   (hl:superposition-hyperlattice (hl:horizontal-lattice 2))
+   '((:bottom . 0) (1 . 9/10) (-1 . 1/10) (2 . 1/2) (-2 . 1/2) (:top . 1))))
+(hl:join-set *qubit* 1 -1)                      ; => (2 -2 :TOP)
+(hl:join (hl:meet-lattice *qubit*) 1 -1)        ; => :TOP
+```
+
+[docs/quantum-hyperlattice.md](./docs/quantum-hyperlattice.md) goes on from
+there.
+
 ## API
 
 The library has a package for each type, a package for its generic
@@ -286,7 +317,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 
 | Package | Exports |
 |---|---|
-| `hyperlattices/generic-interface` | One generic function for each operation, 91 in all |
+| `hyperlattices/generic-interface` | One generic function for each operation, 96 in all |
 | `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` and their readers |
 | `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the class every type specializes; `axiom-description` `operation-from-table` |
 | `hyperlattices/superlattice` | `superlattice` `make-superlattice` |
@@ -298,6 +329,8 @@ one. [docs/](./docs/index.md) has a page for each package.
 | `hyperlattices/quantum-measure` | `quantum-measure-hyperlattice` `quantum-measure-lattice` `decoherence-hyperlattice` `decoherence-lattice` |
 | `hyperlattices/ortholattice` | `ortholattice` `orthomodular-lattice` `horizontal-lattice` `pasted-lattice` |
 | `hyperlattices/quantum-lattice` | `quantum-lattice` `decoherence-quantum-lattice` |
+| `hyperlattices/orthomodular-hyperlattice` | `orthomodular-hyperlattice` |
+| `hyperlattices/quantum-hyperlattice` | `quantum-hyperlattice` `decoherence-quantum-hyperlattice` |
 
 The generic functions, by area:
 
@@ -314,6 +347,7 @@ The generic functions, by area:
 | Quantum measures | `make-quantum-measure-hyperlattice` `quantum-measure-p` `quantum-measure` `quantum-measures` `measure-reading` `interference` `make-decoherence-hyperlattice` `decoherence-functional-p` `decoherence` `strongly-positive-p` |
 | Ortholattices | `make-ortholattice` `make-orthomodular-lattice` `orthocomplementations` `orthocomplement` `orthogonal-p` `commutes-p` `orthomodular-p` `blocks` |
 | Quantum lattices | `make-quantum-lattice` `state-p` `find-state` `estimate-state` `mix-states` `make-decoherence-quantum-lattice` `born-lattice` `conditional-quasiprobability` `representing-density-matrix`, and `probability` `probabilities` `decoherence` `strongly-positive-p` from above |
+| Quantum hyperlattices | `make-orthomodular-hyperlattice` `superposition-hyperlattice` `meet-lattice` `make-quantum-hyperlattice` `make-decoherence-quantum-hyperlattice` |
 | Display | `print-tables` |
 
 Every operation that applies to every type has its method on
@@ -327,8 +361,10 @@ and `interference` on `quantum-measure-hyperlattice`, and `decoherence` and
 `strongly-positive-p` on `decoherence-hyperlattice`. Those of ortholattices
 and quantum lattices have theirs on `lattice`, `ortholattice`,
 `orthomodular-lattice`, `quantum-lattice` and `decoherence-quantum-lattice`,
-the first of these that has what the operation needs. An argument of no type
-a generic function applies to signals `type-error`.
+the first of these that has what the operation needs, and those that depend on
+the meet lattice alone also on `orthomodular-hyperlattice`,
+`quantum-hyperlattice` and `decoherence-quantum-hyperlattice`. An argument of
+no type a generic function applies to signals `type-error`.
 Predicates that can fail return a second value with witnesses.
 
 The order is x ≤ y iff x ∈ x ∧ y. For hyperlattices that means x ∧ y = x,
@@ -399,7 +435,10 @@ rest on Narens' published definition, are in
 decoherence functionals, a postulate after Sorkin's quantum measure theory,
 are in `hyperlattices/quantum-measure` since 1.3.0, and quantum lattices, a
 postulate over orthomodular lattices, in `hyperlattices/quantum-lattice`
-since 1.4.0. [ROADMAP.md](./ROADMAP.md) plans quantum hyperlattices next.
+since 1.4.0. Quantum hyperlattices, for which no published definition was
+found, are a postulate too, in `hyperlattices/quantum-hyperlattice` since
+1.5.0. The composite of two quantum systems is not included; it has a milestone
+of its own in [ROADMAP.md](./ROADMAP.md).
 
 ## Running the Tests
 
@@ -420,21 +459,23 @@ distributive lattice with up to 6 join-irreducibles, and those of
 probabilistic hyperlattices over the upset hyperlattice of every lattice up
 to 6 elements and every join hyperlattice on the meet of a lattice up to 4,
 those of quantum measures over every lattice up to 8 elements and the
-two-time histories of a qubit, and those of quantum lattices over every
-ortholattice up to 12 elements and exact density matrices of size 2 and 3.
+two-time histories of a qubit, and those of quantum lattices and quantum
+hyperlattices over every ortholattice up to 12 elements and exact density
+matrices of size 2 and 3.
 Passing results mean the predictions survived the trials run: they are
 corroborated, not proven.
 
-Seven tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
+Eight tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
 sb-cover, report in `./coverage/`), `deliberate-breaks.lisp` (breaks the
 library on purpose to show that the tests notice), `hasse-diagrams.lisp`
 (writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG),
 `examples.lisp` (checks every example in `docs/` against the library),
 `exports.lisp` (checks that every exported symbol is documented),
 `sum-rules.lisp` (prints where Sorkin's second sum rule fails to entail his
-third, on every lattice up to 8 elements) and `join-readings.lisp` (prints
-how a decoherence functional can read a join that is a set, for the next
-milestone).
+third, on every lattice up to 8 elements), `join-readings.lisp` (prints how a
+decoherence functional can read a join that is a set) and
+`hyperjoin-counts.lisp` (counts the hyperjoins that satisfy the postulate of
+quantum hyperlattices on small lattices).
 [docs/testing.md](./docs/testing.md) says more.
 
 [cl-falsify]: https://github.com/thephoeron/cl-falsify
@@ -453,15 +494,15 @@ cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 129 tests, 4180 trials |
-| Clozure CL | 1.14 (binary release) | passes: 129 tests, 4180 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 129 tests, 4180 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 129 tests, 4180 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 129 tests, 4180 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 129 tests, 4180 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 129 tests, 4180 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 129 tests, 4180 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 129 tests, 4180 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 159 tests, 4210 trials |
+| Clozure CL | 1.14 (binary release) | passes: 159 tests, 4210 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 159 tests, 4210 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 159 tests, 4210 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 159 tests, 4210 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 159 tests, 4210 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 159 tests, 4210 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 159 tests, 4210 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 159 tests, 4210 trials |
 | LispWorks on Windows | 8.1 | not in CI; run by hand with `tests/tools/run-tests-lispworks.ps1` |
 
 The three SBCL jobs decide whether a CI run passes; each of the others shows
@@ -469,7 +510,7 @@ its own pass or fail. On Windows every text file is checked out with CR LF
 line ends, and the tests need cl-falsify 0.1.2 or later, the first version
 that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from the CI run on 2026-12-21, on PR 9.
+Results are from the CI run on 2026-12-22, on PR 10.
 
 ## References
 
@@ -504,6 +545,13 @@ Results are from the CI run on 2026-12-21, on PR 9.
 - D. R. M. Arvidsson-Shukur et al., "Properties and applications of the
   Kirkwood–Dirac distribution", *New J. Phys.* 26 (2024) 121201,
   arXiv:2403.18899: the distribution and its conditional form.
+- N. Cangiotti, A. Linzi, E. Talotti, "L-mosaics and orthomodular lattices",
+  *Ital. J. Pure Appl. Math.* 54 (2025) 39–55, arXiv:2501.14793: the
+  superposition join on ortholattices, after T. Nakano, "Rings and partly
+  ordered systems", *Math. Z.* 99 (1967) 355–376, which was not read.
+- N. Cangiotti, A. Linzi, "Towards a Theory of Quantum Hyperstructures",
+  *Quantum Rep.* 8 (2026) 128: the nearest published type to a quantum
+  hyperlattice.
 - B. D. McKay, N. D. Megill, M. Pavičić, "Algorithms for Greechie Diagrams",
   *Int. J. Theor. Phys.* 39 (2000) 2381–2406, arXiv:quant-ph/0009039: when
   blocks can be pasted into a lattice.
@@ -522,8 +570,8 @@ Release 1.1.0, the probabilistic lattices, the generic interface and the
 organization by type, with their tests and documentation, was likewise
 written by Claude and orchestrated by Colin, and so were release 1.2.0, the
 probabilistic hyperlattices, release 1.3.0, the quantum measures and
-decoherence functionals, and release 1.4.0, the ortholattices and quantum
-lattices.
+decoherence functionals, release 1.4.0, the ortholattices and quantum
+lattices, and release 1.5.0, the quantum hyperlattices.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

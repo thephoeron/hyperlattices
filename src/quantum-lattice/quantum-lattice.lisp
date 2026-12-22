@@ -23,16 +23,20 @@
 
 ;;; The class and its axioms
 
-(defclass quantum-lattice (orthomodular-lattice)
+(defclass quantum-lattice (orthomodular-lattice quantum-hyperlattice)
   ((state :initarg :state :reader state-vector
           :documentation "Simple vector of rationals; entry I is the probability of element I."))
   (:documentation "A finite orthomodular lattice with a state s: s >= 0, s(0) = 0, s(1) = 1 and
-s(x join y) = s(x) + s(y) whenever x <= y'. Make instances with
-MAKE-QUANTUM-LATTICE, FIND-STATE or ESTIMATE-STATE."))
+s(x join y) = s(x) + s(y) whenever x <= y'. It is also a QUANTUM-HYPERLATTICE,
+whose join is single-valued. Make instances with MAKE-QUANTUM-LATTICE,
+FIND-STATE or ESTIMATE-STATE."))
 
 (defmethod required-axioms append ((structure quantum-lattice))
   "A quantum lattice adds the axioms of a state to an orthomodular lattice's."
   '(:state-normalized :state-non-negative :state-additive))
+
+;;; These axioms are a quantum hyperlattice's too, so the joins in them are
+;;; those of the lattice of the meet: in a lattice, its own.
 
 (defun %state-normalized-witness (s)
   "The zero, if its probability is not 0, or else the unit, if its
@@ -54,7 +58,7 @@ probability is not 1, as a one-element list, or NIL."
   (let ((state (state-vector s)))
     (%pair-witness s (lambda (i j)
                        (or (not (%orthogonal s i j))
-                           (= (svref state (%join s i j))
+                           (= (svref state (%lattice-join s i j))
                               (+ (svref state i) (svref state j))))))))
 
 (setf (gethash :state-normalized *axioms*)
@@ -97,6 +101,11 @@ that fails."
     (if violations
         (values nil (first violations))
         (values t nil))))
+
+(defmethod %with-joins ((lattice quantum-lattice) joins &key extra-axioms check)
+  "With a state, a QUANTUM-HYPERLATTICE."
+  (%rejoin 'quantum-hyperlattice lattice joins
+           :state (state-vector lattice) :extra-axioms extra-axioms :check check))
 
 ;;; Readers
 
@@ -201,6 +210,22 @@ the meet, and the same orthocomplement."
   (%check-same-lattice first second)
   (%check-weight weight)
   (%quantum-lattice first (%mixture (state-vector first) (state-vector second) weight)))
+
+;;; Products
+
+(defmethod direct-product ((first quantum-lattice) (second quantum-lattice)
+                           &key (check t) weight)
+  "With WEIGHT, the quantum lattice with the state WEIGHT s1(x) + (1 - WEIGHT)
+s2(y) at (x . y). Without, an orthomodular lattice with no state."
+  (if weight
+      (progn
+        (%check-weight weight)
+        (make-quantum-lattice (call-next-method first second :check nil)
+                              (lambda (pair)
+                                (+ (* weight (probability first (car pair)))
+                                   (* (- 1 weight) (probability second (cdr pair)))))
+                              :check check))
+      (call-next-method first second :check check)))
 
 ;;; States from samples
 
