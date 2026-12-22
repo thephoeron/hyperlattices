@@ -1,14 +1,14 @@
 # HYPERLATTICES documentation
 
-These pages document version 2.0.0. HYPERLATTICES builds posets, multilattices,
+These pages document version 2.1.0. HYPERLATTICES builds posets, multilattices,
 lattices, join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
 lattices, probabilistic hyperlattices, quantum measures, ortholattices,
 quantum lattices and quantum hyperlattices from tables or from functions,
 checks every axiom when it builds one, and reports the elements that break
 an axiom when one fails. It also computes with all projections on a
 finite-dimensional complex space, with their quantum states, and with the
-composites of such systems. It is portable ANSI Common Lisp with no
-dependencies.
+composites of such systems, and applies linear maps to all of them. It is portable ANSI
+Common Lisp with no dependencies.
 
 The library is organized by algebraic data type. Each type has a class and
 a package of its own. One type is under another exactly when its axioms entail the
@@ -43,6 +43,7 @@ so code that uses the library needs only that one.
 | [Orthomodular hyperlattices](orthomodular-hyperlattice.md) | `hyperlattices/orthomodular-hyperlattice` | Strong hyperlattices whose meet gives an orthomodular lattice, and the superposition join. |
 | [Quantum hyperlattices](quantum-hyperlattice.md) | `hyperlattices/quantum-hyperlattice` | Orthomodular hyperlattices with a state or a decoherence functional. |
 | [Projection hyperlattices](projection-hyperlattice.md) | `hyperlattices/projection-hyperlattice` | All projections on a complex space, computed when asked for, with or without a density matrix, composites of such systems, and an index that stores some projections. |
+| [Linear maps](linear-map.md) | `hyperlattices/linear-map` | Linear maps of a tensor product of spaces, applied to projections and states, and the ones that keep every operation. |
 | [Tensor trains](tensor-train.md) | `hyperlattices/tensor-train` | The encoding that keeps a projection, and what another encoding would have to supply. |
 
 [Experiments](experiments.md) has things to try at the REPL, and
@@ -55,9 +56,9 @@ type up to those it is a special case of:
 ![Hasse diagram of every type of the library, the more general ones higher](assets/images/hasse/types.svg)
 
 [Hyperstructures](hyperstructure.md) says how the order of the types was derived.
-Three more classes stand on their own: `projection`, the elements of the projection
-types, `projection-index`, a growing set of them, and `tensor-train`, which keeps
-their bases.
+Four more classes stand on their own: `projection`, the elements of the projection
+types, `projection-index`, a growing set of them, `tensor-train`, which keeps
+their bases, and `linear-map`, which acts on them.
 
 ## Loading
 

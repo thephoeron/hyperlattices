@@ -33,9 +33,10 @@ they lean on, and the brute-force checks that could falsify them. Nothing here
 is a promise of a release date.
 
 2.0.0 derives the order of all the types from their axioms, and puts posets above them.
+2.1.0 adds linear maps, which act on the projections and their states.
 
-**What is left, in order.** Linear maps, machine-checked proofs, ε-machines, papers,
-and a full review of the code at the end. Quantum gates and examples of quantum
+**What is left, in order.** Machine-checked proofs, ε-machines, papers, and a full
+review of the code at the end. Quantum gates and examples of quantum
 states are planned in OPEN-BLACKFIRE.
 
 "Algebraic lattice" here means a lattice read as an algebra (L, ∨, ∧) with
@@ -1169,8 +1170,7 @@ on their proofs.
 **What stays open.** Whether every additive s on the complex rational subspaces
 of dimension 3 or more comes from a density matrix: no other was found, and
 that was not proved. The library doesn't rely on it. Gates, as automorphisms
-from unitary matrices, are planned in OPEN-BLACKFIRE, on the milestone "Linear maps"
-below.
+from unitary matrices, are planned in OPEN-BLACKFIRE, on the linear maps of 2.1.0.
 
 ## 2.0.0: The class hierarchy, from type theory (axiomatic)
 
@@ -1338,9 +1338,9 @@ distributive lattice.
 intersection.** The modular law is an identity for x ≤ z, so it passes to every part closed
 under both operations. The subspaces of a vector space satisfy it, and N₅ doesn't. ∎
 
-## Linear maps
+## 2.1.0: Linear maps
 
-Planned, not built. The image of a vector, an event or a state under a linear map,
+**Status.** Built, for 2.1.0. The image of a vector, an event or a state under a linear map,
 for the projection types. [OPEN-BLACKFIRE](https://github.com/thephoeron/open-blackfire)
 builds quantum gates on it, and this library learns no gate. It only adds names, so it
 is a minor release.
@@ -1357,8 +1357,9 @@ is a minor release.
   the functions are generic, in `hyperlattices/generic-interface`. `transform-basis` has
   a method on `tensor-train`, since only an encoding sees how it keeps its vectors. With
   the functions that 2.0.0 exports, one gate on 12 qubits takes 8 s at a cut of 8,
-  against 0.2 s inside the encoding. `transform` has methods on `projection` and
-  `projection-structure`, and so one for both joins.
+  against 0.2 s inside the encoding. `transform` has a method on `projection` and one
+  on the projection types with a state, whatever their join. A structure with no state
+  has nothing to move, and signals a `type-error`.
 - **A multiple of a unitary is enough**, since an event does not show the factor.
   [[1+i, 1], [−1, 1−i]] has *c* = 3, and no multiple of it with complex rational entries
   is unitary.
@@ -1367,7 +1368,23 @@ is a minor release.
   the superposition join, but not ⊥ unless U\*U = *c*.
 - **`bottom` and `top` of a projection type** return the element without the second
   value that their documentation promises, so `complements` says that the structure is
-  not bounded. This is mended with it.
+  not bounded. 2.1.0 mends this.
+
+**What U\*U = *c* gives.** *Let U be a linear map of a finite-dimensional space with
+U\*U = c for a number c > 0. Then x ↦ Ux keeps order, meet, span, ⊥ and the superposition
+join, and s and D of the state URU\*/c at moved events are the old values.* Written for
+this library, and not machine-checked. U is invertible, so it keeps inclusion,
+intersection and sum of subspaces, and the superposition join is defined by sums. Since
+⟨Ux, Uy⟩ = *c*⟨x, y⟩, it takes the orthocomplement of *x* into that of U*x*, and all of it
+by dimension. For the projection *p* onto *x*, U*p*U\*/*c* is Hermitian and its own square
+and has the range U*x*, so it is the projection onto U*x*. Then
+tr(U*p*U\* · URU\* · U*q*U\*)/*c*³ = tr(*p*R*q*) by U\*U = *c* and by moving U around the
+trace, and *s* is the case *q* = 1. ∎
+
+**How c is found.** *For an orthonormal basis e and v = Σ eᵢ ⊗ eᵢ, U\*U = c exactly when
+(U\*U ⊗ 1)v = cv.* The left side is Σ U\*U*e*ᵢ ⊗ *e*ᵢ, and the *e*ᵢ on the right are
+independent. ∎ The only number *c* it can be is ‖(U ⊗ 1)*v*‖²/‖*v*‖². With the two copies
+of each factor side by side, *v* has small cuts, so the matrix of U is never written out.
 
 *Checks:* order, meet, span, ⊥ and hyperjoin are kept, and *s* and D of the moved
 state at moved events are the old values, on random systems and against matrices

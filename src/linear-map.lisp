@@ -96,7 +96,7 @@ e_i (x) e_i."
           (mapcar (lambda (d)
                     (encode-basis 'hyperlattices/tensor-train:tensor-train (list d d)
                                   (list (loop for i below d
-                                              nconc (loop for j below d
+                                              append (loop for j below d
                                                           collect (if (= i j) 1 0))))))
                   dimensions)))
 
@@ -114,7 +114,7 @@ form loses a number, and two inner products give it back."
 (defun %unitary-factor (map)
   "The c > 0 with U* U = c 1, for the MAP U, or NIL."
   (let* ((terms (linear-map-terms map))
-         (touched (loop for term in terms nconc (mapcar #'car term)))
+         (touched (loop for term in terms append (mapcar #'car term)))
          ;; The factors that no term touches make no difference. One has to stay.
          (positions (or (sort (remove-duplicates touched) #'<) '(0)))
          (dimensions (loop for position in positions

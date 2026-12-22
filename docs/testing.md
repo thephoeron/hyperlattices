@@ -37,9 +37,9 @@ the trials run: they are corroborated, not proven.
 | `hyperlattices/quantum-lattice-test:all` | `tests/quantum-lattice/` | States and decoherence functionals: known answers, refusals, laws on drawn qubits and counts, and checks 1 to 3 and 6 to 8 of milestone 1.4.0, against exact matrices written without the library's. |
 | `hyperlattices/orthomodular-hyperlattice-test:all` | `tests/orthomodular-hyperlattice/` | Orthomodular hyperlattices and the superposition join: known answers, refusals, and checks 2, 3 and 6 of milestone 1.5.0, over every ortholattice of up to 12 elements and every strong hyperjoin on 2², against the postulate written without the library's tables. |
 | `hyperlattices/quantum-hyperlattice-test:all` | `tests/quantum-hyperlattice/` | Quantum hyperlattices: known answers, refusals, and checks 1, 2, 4 and 5 of milestone 1.5.0. |
-| `hyperlattices/projection-hyperlattice-test:all` | `tests/projection-hyperlattice/` | Projection hyperlattices, tensor trains and indexes: known answers, refusals, and the checks of milestone 1.6.0 on drawn subspaces, against echelon forms written on lists without the library's matrices. |
+| `hyperlattices/projection-hyperlattice-test:all` | `tests/projection-hyperlattice/` | Projection hyperlattices, tensor trains and indexes: known answers, refusals, and the checks of milestone 1.6.0 on drawn subspaces, against echelon forms written on lists without the library's matrices. Linear maps: known answers, refusals, and the checks of milestone 2.1.0 on drawn maps, vectors, events and states, against whole matrices multiplied out. |
 
-The run on SBCL 2.6.11 is 218 tests and 6779 trials, in about 24 seconds.
+The run on SBCL 2.6.11 is 229 tests and 7525 trials, in about 27 seconds.
 The enumeration of lattices is checked against OEIS A006966 (1, 1, 1, 2,
 5, 15, 53, 222 lattices of 1 to 8 elements) and the count of modular ones
 against OEIS A006981 and Kohonen's table (1, 1, 1, 2, 4, 8, 16, 34).
@@ -54,8 +54,8 @@ Each tool is a script, run from the repository root with
 
 | Tool | What it does |
 | --- | --- |
-| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 it counts 1052 branches, and 1047 are covered. Four of the others are on an `nconc` in a `loop`, over lists that are never empty here (one in `src/preordered-set.lisp`, two in `src/quantum-measure.lisp`, one in `src/quantum-lattice/quantum-lattice.lisp`). The last is on a `typep` in `src/finite-hyperstructure/structure.lisp` that the tests see return both true and false. |
-| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 132 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
+| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 it counts 1092 branches, and 1087 are covered. Four of the others are on an `nconc` in a `loop`, over lists that are never empty here (one in `src/preordered-set.lisp`, two in `src/quantum-measure.lisp`, one in `src/quantum-lattice/quantum-lattice.lisp`). The last is on a `typep` in `src/finite-hyperstructure/structure.lisp` that the tests see return both true and false. |
+| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 143 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
 | `hasse-diagrams.lisp` | Writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG, from the library's own covering relation. |
 | `class-diagrams.lisp` | Writes the Hasse diagrams of the types in the same place, from the classes themselves. It stops when a type has no place in the diagram or a line crosses a box. |
 | `examples.lisp` | Runs every example in `docs/`, each page in a fresh SBCL, and compares each result with the one on the page. |

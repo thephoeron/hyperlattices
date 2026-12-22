@@ -78,8 +78,8 @@ The number of vectors.
 
 ### `factor-dimensions` *object*
 
-The list of the dimensions of the factors, of a train, a projection or a
-[projection hyperlattice](projection-hyperlattice.md).
+The list of the dimensions of the factors, of a train, a [linear map](linear-map.md), a
+projection or a [projection hyperlattice](projection-hyperlattice.md).
 
 ```lisp
 (basis-size *pair*)                ; => 3
@@ -180,11 +180,17 @@ product of vector *i r* + *k* of the first and vector *k* of the second.
 ;; => (((1 0) (0 1)) ((1 0) (0 1)))
 ```
 
+### `transform-basis` *map basis*
+
+The images of the vectors of *basis* under a linear map. See
+[linear maps](linear-map.md).
+
 ## An encoding of your own
 
 Define a class, and methods for it on `encode-basis`, `encode-product` and
 `read-basis` (on `(eql 'name)` for its name) and on the other functions of this
 page. `cut-sizes` is only for trains. Then
 `(make-projection-hyperlattice factors :encoding 'name)` uses it for every
-operation. Two trains of one span must be told apart from every other by
+operation. [`transform`](linear-map.md) needs a method on `transform-basis` as well. Two
+trains of one span must be told apart from every other by
 `basis-equal-p` after `canonical-form`, and by the octets of `write-basis`.

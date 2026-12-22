@@ -194,6 +194,13 @@ Bloch vector (0, 3/5, 4/5) along z and x.")
   (make-projection-quantum-hyperlattice (index-structure *qubit-projections*) '((1 3 #C(0 4))))
   "The pure state 3/5 |0> + 4i/5 |1>.")
 
+(defparameter *hadamard* (make-linear-map 2 (list (list (cons 0 #2A((1 1) (1 -1))))))
+  "The Hadamard matrix without its root.")
+
+(defun stored-image (index map x)
+  "The position in INDEX of the image of the element at X under MAP."
+  (stored-position index (transform map (stored-element index x))))
+
 (defun stored-join (index a b)
   "The positions in INDEX of the elements of the join of those at A and B."
   (remove-if-not (lambda (z)
@@ -295,6 +302,11 @@ is 0.")
                          :note (lambda (x)
                                  (princ-to-string
                                   (probability *qubit-state* (stored-element *qubit-projections* x)))))
+                   (list "qubit-hadamard" *qubit-projections*
+                         (lambda (x) (nth x *qubit-names*))
+                         "Hasse diagram of the projections of a qubit along three axes, each with its image under Hadamard beside it: |0> and |+> change places, so do |1> and |->, and |+i> and |-i>, while 0 and 1 stay"
+                         :note (lambda (x)
+                                 (nth (stored-image *qubit-projections* *hadamard* x) *qubit-names*)))
                    (list "two-qubits" *pair-projections*
                          (lambda (x) (nth x *pair-names*))
                          "Hasse diagram of events of two qubits with their probabilities in the Bell state (|00> + |11>)/sqrt 2, with those in the join of |00> and |11> marked: the Bell events P+ and P- and the event E that both bits are equal"

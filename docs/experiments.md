@@ -567,6 +567,29 @@ on:
 The states are the same but for the order of the qubits, and one key is 19 times
 as long. Try a random order, or a GHZ state, which doesn't care.
 
+## Looking half way
+
+Hadamard twice brings |0⟩ back, though it is as likely 0 as 1 half way. Look half way,
+keep both outcomes, and the way back is gone. The [linear maps](linear-map.md) for 0
+and 1 are the outcomes, and `transform` gives the weight of each:
+
+```lisp
+(defparameter *one-qubit* (make-projection-hyperlattice 2))
+(defparameter *is-0* (projection-onto *one-qubit* '((1 0))))
+(defparameter *h* (make-linear-map 2 (list (list (cons 0 #2A((1 1) (1 -1)))))))
+(defparameter *half-way* (transform *h* (make-projection-quantum-hyperlattice *one-qubit* '((1 1 0)))))
+(probability *half-way* *is-0*)                  ; => 1/2
+(probability (transform *h* *half-way*) *is-0*)  ; => 1
+(loop for look in '(#2A((1 0) (0 0)) #2A((0 0) (0 1)))
+      sum (multiple-value-bind (state weight)
+              (transform (make-linear-map 2 (list (list (cons 0 look)))) *half-way*)
+            (* weight (probability (transform *h* state) *is-0*))))
+;; => 1/2
+```
+
+Try to look along another axis, with the matrix of its projection. Along one of them
+nothing is lost.
+
 ## A superposition or a mixture
 
 The Bell state and an even mixture of |00⟩ and |11⟩ give the same results when
