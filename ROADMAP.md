@@ -1332,6 +1332,9 @@ right model of a process; check 2 below only measures how it behaves.
 
 ## The class hierarchy, from type theory (axiomatic)
 
+**Status.** In planning, ahead of the milestones above. No library code is
+written for this milestone until the maintainer has approved a plan.
+
 The class hierarchy is to be restructured strictly according to type
 theory, and derived axiomatically rather than guessed. In the present one
 `lattice` is a subclass of `hyperlattice`, and `hyperlattice` of
