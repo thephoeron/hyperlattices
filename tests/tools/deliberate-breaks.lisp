@@ -15,14 +15,21 @@
 
 (defpackage #:hyperlattices/deliberate-breaks
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals
-        #:hyperlattices/conditions #:hyperlattices/finite-hyperstructure #:hyperlattices/superlattice
-        #:hyperlattices/hyperlattice #:hyperlattices/lattice #:hyperlattices/m-hyperlattice
+        #:hyperlattices/conditions #:hyperlattices/hyperstructure
+        #:hyperlattices/bit-vectors #:hyperlattices/hyperjoin #:hyperlattices/state-vectors
+        #:hyperlattices/finite-hyperstructure #:hyperlattices/preordered-set #:hyperlattices/poset
+        #:hyperlattices/generalized-lattice #:hyperlattices/superlattice
+        #:hyperlattices/hyperlattice #:hyperlattices/strong-hyperlattice
+        #:hyperlattices/lattice #:hyperlattices/m-hyperlattice
         #:hyperlattices/probabilistic-lattice #:hyperlattices/probabilistic-hyperlattice))
 (in-package #:hyperlattices/deliberate-breaks)
 
 (defun generic-functions ()
-  "Every generic function of the library, with REQUIRED-AXIOMS."
-  (cons 'required-axioms
+  "Every generic function of the interface, with REQUIRED-AXIOMS and those that an
+encoding answers."
+  (append '(required-axioms operation-set operation-index operation-member-p related-p
+            encoded-leq encoded-in-join-p encoded-join-set encoded-meet-set encoded-join
+            encoded-meet %with-joins lattice-join-operation)
         (loop for s being the external-symbols of :hyperlattices/generic-interface
               when (typep (and (fboundp s) (fdefinition s)) 'generic-function) collect s)))
 
@@ -50,62 +57,62 @@ system, which puts back each method and function a break redefined."
      (setf (gethash :absorption *axioms*)
            (cons "broken"
                  (lambda (s)
-                   (let ((n (cardinality s)) (jt (join-table s)) (mt (meet-table s)))
+                   (let ((n (cardinality s)) (joins (join-operation s)) (meets (meet-operation s)))
                      (block check
                        (dotimes (i n nil)
                          (dotimes (j n)
-                           (unless (logbitp i (%extend mt n (bit-singleton i) (%ref jt n i j)))
+                           (unless (logbitp i (%extend meets (bit-singleton i) (operation-set joins i j)))
                              (return-from check (list i j))))))))))
      (axioms-match-definitions constructors-check-their-axioms))
     ("strong reads x in x join y, as KM does"
      (setf (gethash :strong *axioms*)
            (cons "broken"
                  (lambda (s)
-                   (let ((n (cardinality s)) (jt (join-table s)) (mt (meet-table s)))
+                   (let ((n (cardinality s)) (joins (join-operation s)) (meets (meet-operation s)))
                      (block check
                        (dotimes (i n nil)
                          (dotimes (j n)
-                           (when (and (logbitp i (%ref jt n i j))
-                                      (/= (%ref mt n i j) (bit-singleton i)))
+                           (when (and (logbitp i (operation-set joins i j))
+                                      (/= (operation-set meets i j) (bit-singleton j)))
                              (return-from check (list i j))))))))))
      (strong-is-konstantinidou-mittas strong-and-km-by-symmetry axioms-match-definitions))
     ("associativity never looks at z"
-     (defun hyperlattices/finite-hyperstructure::%associativity-witness (table n)
-       (dotimes (i n nil)
-         (dotimes (j n)
-           (unless (= (%extend table n (%ref table n i j) (bit-singleton j))
-                      (%extend table n (bit-singleton i) (%ref table n j j)))
-             (return-from hyperlattices/finite-hyperstructure::%associativity-witness (list i j j))))))
+     (defun hyperlattices/finite-hyperstructure::%associativity-witness (structure operation)
+       (%pair-witness structure
+                      (lambda (i j)
+                        (= (%extend operation (operation-set operation i j) (bit-singleton j))
+                           (%extend operation (bit-singleton i) (operation-set operation j j))))))
      (axioms-match-definitions))
     ("commutativity compares a row with itself"
      (setf (gethash :join-commutative *axioms*) (cons "broken" (constantly nil)))
      (axioms-match-definitions constructors-check-their-axioms))
     ("LEQ reads the order backwards"
-     (defmethod leq ((structure finite-hyperstructure) a b) (%leq structure (element-index structure b) (element-index structure a)))
+     (defmethod leq ((structure encoded-set) a b)
+       (%leq structure (element-index structure b) (element-index structure a)))
      (lattice-operations-match-spec hyperlattice-order-is-partial order))
     ("set extension intersects where it should unite"
-     (defun %extend (table n a b)
+     (defun %extend (operation a b)
        (let ((result -1))
          (dolist (i (bitset-indices a) (if (= result -1) 0 result))
-           (dolist (j (bitset-indices b)) (setf result (logand result (%ref table n i j)))))))
+           (dolist (j (bitset-indices b)) (setf result (logand result (operation-set operation i j)))))))
      (set-operations-match-model distributivity-matches-model))
     ("distributivity compares a side with itself"
-     (defmethod distributive-p ((structure finite-hyperstructure)) (declare (ignore structure)) (values t nil))
+     (defmethod distributive-p ((structure hyperstructure)) (declare (ignore structure)) (values t nil))
      (distributivity-matches-model distributivity))
     ("complements ignore the zero"
-     (defmethod complements ((structure finite-hyperstructure) x)
+     (defmethod complements ((structure hyperstructure) x)
        (let ((n (cardinality structure)) (i (element-index structure x))
              (u (element-index structure (top structure))))
-         (loop for j below n when (logbitp u (%ref (join-table structure) n i j))
+         (loop for j below n when (operation-member-p (join-operation structure) u i j)
                collect (index-element structure j))))
      (complements-match-model complements))
     ("prime ideals need not be proper"
-     (defmethod prime-ideal-p ((structure finite-hyperstructure) subset)
+     (defmethod prime-ideal-p ((structure hyperstructure) subset)
        (let ((set (elements-bitset structure subset)) (n (cardinality structure)))
          (and (ideal-p structure subset)
               (dotimes (i n t)
                 (dotimes (j n)
-                  (when (and (plusp (logand set (%ref (meet-table structure) n i j)))
+                  (when (and (plusp (logand set (operation-set (meet-operation structure) i j)))
                              (not (logbitp i set)) (not (logbitp j set)))
                     (return-from prime-ideal-p nil)))))))
      (subsets-match-model ideals-and-filters))
@@ -113,7 +120,7 @@ system, which puts back each method and function a break redefined."
      (defun hyperlattices/finite-hyperstructure::%down-closed-p (structure set) (declare (ignore structure set)) t)
      (subsets-match-model ideals-and-filters))
     ("congruences checked on join only"
-     (defmethod congruence-p ((structure finite-hyperstructure) classes)
+     (defmethod congruence-p ((structure hyperstructure) classes)
        (let* ((n (cardinality structure)) (ids (make-array n)))
          (loop for class in classes for c from 0
                do (dolist (x class) (setf (svref ids (element-index structure x)) c)))
@@ -122,34 +129,33 @@ system, which puts back each method and function a break redefined."
              (dotimes (j n)
                (when (= (svref ids i) (svref ids j))
                  (dotimes (k n)
-                   (unless (= (cls (%ref (join-table structure) n i k)) (cls (%ref (join-table structure) n j k)))
+                   (unless (= (cls (operation-set (join-operation structure) i k))
+                              (cls (operation-set (join-operation structure) j k)))
                      (return-from congruence-p
                        (values nil (list (index-element structure i) (index-element structure j)
                                          (index-element structure k))))))))))))
      (congruences-match-model congruences))
     ("weak homomorphisms checked as strong"
-     (defmethod homomorphism-p :around ((source finite-hyperstructure) (target finite-hyperstructure) function
+     (defmethod homomorphism-p :around ((source hyperstructure) (target hyperstructure) function
                                 &key (mode :strong))
        (declare (ignore mode))
        (call-next-method source target function :mode :strong))
      (homomorphisms-match-model))
     ("isomorphism search compares only the join table"
-     (defmethod isomorphism :around ((source finite-hyperstructure) (target finite-hyperstructure))
-       (let ((s (make-instance (class-of source) :elements (elements-vector source) :index (index-table source)
-                               :test (carrier-test source) :join-table (join-table source)
-                               :meet-table (join-table source)))
-             (u (make-instance (class-of target) :elements (elements-vector target) :index (index-table target)
-                               :test (carrier-test target) :join-table (join-table target)
-                               :meet-table (join-table target))))
-         (call-next-method s u)))
+     (defmethod isomorphism :around ((source hyperstructure) (target hyperstructure))
+       (flet ((joins-twice (structure)
+                (flet ((joins (a b) (join-set structure a b)))
+                  (make-superlattice (elements structure) #'joins #'joins
+                                     :test (carrier-test structure) :ordered nil :check nil))))
+         (call-next-method (joins-twice source) (joins-twice target))))
      (isomorphism-by-brute-force morphisms))
     ("maximum antichain takes the vertex cover's side"
-     (defmethod maximum-antichain :around ((structure finite-hyperstructure))
+     (defmethod maximum-antichain :around ((structure encoded-set))
        (let ((good (call-next-method)))
          (or (remove-if (lambda (x) (member x good :test #'equal)) (elements structure)) good)))
      (width-and-height-by-brute-force order))
     ("height counts elements, not steps"
-     (defmethod height ((structure finite-hyperstructure)) (length (longest-chain structure)))
+     (defmethod height ((structure encoded-set)) (length (longest-chain structure)))
      (width-and-height-by-brute-force order))
     ("duplicates keep their last occurrence"
      (let ((real #'%carrier))
@@ -171,28 +177,22 @@ system, which puts back each method and function a break redefined."
                   while (consp tail) finally (return (< k 1000)))))
      (operations-that-return-strangers malformed-arguments))
     ("upset hyperlattice joins go down"
-     (defmethod upset-hyperlattice ((lattice lattice) &key (check t))
-       (make-hyperlattice (elements lattice)
-                          (lambda (a b) (principal-ideal lattice (join lattice a b)))
-                          (lambda (a b) (meet lattice a b))
-                          :test (carrier-test lattice) :check check))
+     (defun %upset-joins (lattice)
+       (let ((n (cardinality lattice)))
+         (%store n (lambda (i j)
+                     (loop for z below n
+                           when (%leq lattice z (%join lattice i j)) sum (bit-singleton z))))))
      (upset-hyperlattice-properties upset-hyperlattice))
     ("Morgado joins are every upper bound"
-     (defun make-m-hyperlattice (elements preorder &key (test 'equal) (check t))
-       (multiple-value-bind (vector index) (%carrier elements test)
-         (let* ((up (%relation-rows vector preorder)) (down (%transpose-rows up)))
-           (flet ((bounds (rows a b)
-                    (bitset-elements-of vector (logand (svref rows (gethash a index)) (svref rows (gethash b index))))))
-             (%make 'm-hyperlattice (coerce vector 'list)
-                    (lambda (a b) (bounds up a b)) t (lambda (a b) (bounds down a b)) t
-                    :test test :check check :initargs (list :preorder-table up))))))
+     (defun hyperlattices/m-hyperlattice::%least-bounds-in (rows i j)
+       (logand (svref rows i) (svref rows j)))
      (m-hyperlattice-recovers-preorder morgado))
     ("products meet with the join"
-     (defmethod direct-product :around ((first finite-hyperstructure) (second finite-hyperstructure) &key (check t))
+     (defmethod direct-product :around ((first hyperstructure) (second hyperstructure) &key (check t))
        (let ((p (call-next-method first second :check nil)))
-         (setf (slot-value p 'hyperlattices/finite-hyperstructure::meet-table) (join-table p))
-         (when check (check-axioms p))
-         p))
+         (make-instance (class-of p)
+                        :encoding (%changed-encoding (encoding p) :meets (join-operation p))
+                        :check check)))
      (direct-products-are-componentwise products))
     ("unknown extra axioms are accepted"
      (defun axiom-description (axiom) (car (gethash axiom *axioms* (list "unknown"))))
@@ -202,14 +202,14 @@ system, which puts back each method and function a break redefined."
      (defmethod modular-p ((lattice t)) (values t nil))
      (wrong-types-signal-type-error))
     ("a lattice property applies to every hyperstructure"
-     (defmethod modular-p ((lattice finite-hyperstructure)) (values t nil))
+     (defmethod modular-p ((lattice hyperstructure)) (values t nil))
      (wrong-types-signal-type-error))
     ("hyperlattices multiply as superlattices"
      (defmethod direct-product ((first hyperlattice) (second hyperlattice) &key (check t))
        (%direct-product 'superlattice first second check))
      (most-specific-methods))
     ("REQUIRED-AXIOMS keeps only the most specific class's axioms"
-     (defmethod required-axioms :around ((structure finite-hyperstructure))
+     (defmethod required-axioms :around ((structure encoded-set))
        (last (call-next-method)))
      (most-specific-methods))
     ;; Probabilistic lattices and the lattice properties.
@@ -217,7 +217,7 @@ system, which puts back each method and function a break redefined."
      (setf (gethash :probability-strictly-monotone *axioms*)
            (cons "broken"
                  (lambda (s)
-                   (let ((p (probability-vector s)) (n (cardinality s)))
+                   (let ((p (values-vector s)) (n (cardinality s)))
                      (block check
                        (dotimes (i n nil)
                          (dotimes (j n)
@@ -231,7 +231,7 @@ system, which puts back each method and function a break redefined."
      (setf (gethash :probability-normalized *axioms*)
            (cons "broken"
                  (lambda (s)
-                   (unless (zerop (svref (probability-vector s) (%zero s)))
+                   (unless (zerop (svref (values-vector s) (%zero s)))
                      (list (%zero s))))))
      (constructing-probabilities refusals))
     ("monotonicity is never checked"
@@ -302,12 +302,12 @@ system, which puts back each method and function a break redefined."
            (cons "broken" (let ((real (cdr (gethash :hyper-valuation *axioms*))))
                             (lambda (s)
                               (if (eq (probability-reading s) :least)
-                                  (let ((p (probability-vector s)) (n (cardinality s)) (jt (join-table s)))
+                                  (let ((p (values-vector s)) (n (cardinality s)) (joins (join-operation s)))
                                     (block check (dotimes (i n nil)
                                       (dotimes (j n)
                                         (unless (= (+ (svref p i) (svref p j))
                                                    (+ (svref p (%meet s i j))
-                                                      (loop for z below n when (logbitp z (%ref jt n i j))
+                                                      (loop for z below n when (logbitp z (operation-set joins i j))
                                                             maximize (svref p z))))
                                           (return-from check (list i j)))))))
                                   (funcall real s))))))
@@ -327,11 +327,11 @@ system, which puts back each method and function a break redefined."
            (cons "broken" (let ((real (cdr (gethash :hyper-valuation *axioms*))))
                             (lambda (s)
                               (if (eq (probability-reading s) :bound)
-                                  (let ((p (probability-vector s)) (n (cardinality s)) (jt (join-table s)))
+                                  (let ((p (values-vector s)) (n (cardinality s)) (joins (join-operation s)))
                                     (block check (dotimes (i n nil)
                                       (dotimes (j n)
                                         (unless (loop for z below n
-                                                      never (and (logbitp z (%ref jt n i j))
+                                                      never (and (logbitp z (operation-set joins i j))
                                                                  (< (+ (svref p i) (svref p j))
                                                                     (+ (svref p (%meet s i j)) (svref p z)))))
                                           (return-from check (list i j)))))))
@@ -423,8 +423,7 @@ system, which puts back each method and function a break redefined."
      (a-part-can-measure-more-than-the-whole check-1-probabilistic-lattices-on-distributive-lattices))
     ("decoherence takes its arguments in the wrong order"
      (defmethod decoherence ((structure hyperlattices/quantum-measure:decoherence-hyperlattice) x y)
-       (%ref (hyperlattices/quantum-measure::decoherence-matrix structure) (cardinality structure)
-             (element-index structure y) (element-index structure x)))
+       (%decoherence structure (element-index structure y) (element-index structure x)))
      (weakly-but-not-strongly-positive check-4-phases-that-probabilities-miss))
     ;; Ortholattices and quantum lattices (roadmap 1.4.0)
     ("the orthocomplement need not be an involution"
@@ -517,8 +516,7 @@ system, which puts back each method and function a break redefined."
      (conditional-values-outside-0-and-1 check-8-the-conditional-form))
     ("the Born functional forgets the phase"
      (defmethod decoherence ((structure hyperlattices/quantum-lattice:decoherence-quantum-lattice) x y)
-       (realpart (%ref (decoherence-matrix structure) (cardinality structure)
-                       (element-index structure x) (element-index structure y))))
+       (realpart (%decoherence structure (element-index structure x) (element-index structure y))))
      (born-values-of-a-qubit check-6-decoherence-functionals-from-matrices
       check-7-two-states-that-only-d-tells-apart))
     ("projectors are not checked against the order"
@@ -548,10 +546,9 @@ system, which puts back each method and function a break redefined."
      (setf (gethash :orthogonal-join *axioms*) (cons "broken" (constantly nil)))
      (axioms-of-an-orthomodular-hyperlattice))
     ("an orthomodular hyperlattice need not be strong"
-     (defmethod required-axioms append
+     (defmethod required-axioms :around
          ((structure hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice))
-       '(:orthocomplement-involution :orthocomplement-order-reversing
-         :orthocomplement-complement :orthomodular :orthogonal-join))
+       (remove :strong (call-next-method)))
      (axioms-of-an-orthomodular-hyperlattice the-library-agrees-with-the-postulate the-axioms-in-order))
     ("the orthomodular law reads the hyperjoin as the earlier condition did"
      (setf (gethash :orthomodular *axioms*)
@@ -559,19 +556,19 @@ system, which puts back each method and function a break redefined."
                  (lambda (s)
                    (%pair-witness s (lambda (i j)
                                       (or (not (%leq s i j))
-                                          (logbitp j (%ref (join-table s) (cardinality s)
-                                                           i (%meet s (%perp s i) j)))))))))
+                                          (operation-member-p (join-operation s) j
+                                                              i (%meet s (%perp s i) j))))))))
      (axioms-of-an-orthomodular-hyperlattice check-2-upset-hyperlattices))
     ("the superposition join leaves out the superpositions"
-     (defun %superposition-joins (lattice) (join-table lattice))
+     (defun %superposition-joins (lattice) (join-operation lattice))
      (the-superposition-join-of-mo2 check-3-the-superposition-join a-superposition-of-outcomes))
     ("the superposition join is made on any lattice"
      (defun %check-modular (lattice) (declare (ignore lattice)) nil)
      (refusals-of-superpositions check-3-the-superposition-join))
     ("the least upper bound is any upper bound"
-     (defun hyperlattices/orthomodular-hyperlattice::%least-upper-bounds (structure)
-       (let ((unit (bit-singleton (%unit structure))) (n (cardinality structure)))
-         (make-array (* n n) :initial-element unit)))
+     (defmethod lattice-join-operation
+         ((structure hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice))
+       (%store-elements (cardinality structure) (constantly (%unit structure))))
      (the-lattice-of-the-meet check-2-upset-hyperlattices))
     ("a hyperlattice on a quantum lattice loses the state"
      (defmethod %with-joins ((lattice hyperlattices/quantum-lattice:quantum-lattice) joins
@@ -588,12 +585,12 @@ system, which puts back each method and function a break redefined."
                                           (every (lambda (k)
                                                    (= (svref (state-vector s) k)
                                                       (+ (svref (state-vector s) i) (svref (state-vector s) j))))
-                                                 (bitset-indices (%ref (join-table s) (cardinality s) i j)))))))))
+                                                 (bitset-indices (operation-set (join-operation s) i j)))))))))
      (a-state-on-a-hyperlattice))
     ("two hyperjoins are mixed as if they were one"
      (defmethod mix-states ((first hyperlattices/quantum-hyperlattice:quantum-hyperlattice)
                             (second hyperlattices/quantum-hyperlattice:quantum-hyperlattice) weight)
-       (%with-joins (mix-states (meet-lattice first) (meet-lattice second) weight) (join-table first)))
+       (%with-joins (mix-states (meet-lattice first) (meet-lattice second) weight) (join-operation first)))
      (refusals-of-mixtures-and-products))
     ("the weights of a product are exchanged"
      (defmethod direct-product :around ((first hyperlattices/quantum-lattice:quantum-lattice)
@@ -604,7 +601,7 @@ system, which puts back each method and function a break redefined."
     ("a product of hyperlattices has the join of the lattice"
      (defun %hyperproduct (first second lattice check)
        (declare (ignore first second))
-       (%with-joins lattice (join-table lattice) :check check))
+       (%with-joins lattice (join-operation lattice) :check check))
      (products-of-orthomodular-hyperlattices products-with-a-weight))
     ("the hyperjoin of projections asks for one of its two spans"
      (defmethod in-join-p ((structure hyperlattices/projection-hyperlattice:projection-hyperlattice) z x y)
@@ -692,13 +689,12 @@ system, which puts back each method and function a break redefined."
          ((structure hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice) given)
        (let ((after (call-next-method))
              (weight (probability structure given)))
-         (make-instance (class-of after)
-                        :factors (factor-dimensions after)
-                        :encoding 'hyperlattices/tensor-train:tensor-train
-                        :support (hyperlattices/projection-hyperlattice::%support after)
-                        :weights (hyperlattices/matrices:%product
-                                  (make-array '(1 1) :initial-element weight)
-                                  (hyperlattices/projection-hyperlattice::%weights after)))))
+         (hyperlattices/projection-hyperlattice::%with-space
+          (class-of after) after
+          (hyperlattices/projection-hyperlattice::%support after)
+          (hyperlattices/matrices:%product
+           (make-array '(1 1) :initial-element weight)
+           (hyperlattices/projection-hyperlattice::%weights after)))))
      (a-qubit-in-a-state check-3-after-an-event))
     ("a matrix with a negative eigenvalue makes a state"
      (defun hyperlattices/projection-hyperlattice::%check-density-matrix (matrix dimension)
@@ -746,7 +742,76 @@ system, which puts back each method and function a break redefined."
        (if (< 4 (projection-rank object))
            (call-next-method)
            (cut-sizes (hyperlattices/projection-hyperlattice::%range-basis object))))
-     (refusals-of-composites))))
+     (refusals-of-composites))
+    ;; The encodings of 2.0.0
+    ("every element is an irreducible but the first"
+     (defun hyperlattices/bit-vectors::%irreducibles (towards away representatives)
+       (declare (ignore towards away))
+       (rest representatives))
+     (orders-on-tables every-small-relation))
+    ("the last irreducible has no bit"
+     (defun hyperlattices/bit-vectors::%selected-bits (rows chosen)
+       (map 'simple-vector
+            (lambda (row)
+              (loop for place in (butlast chosen)
+                    for k from 0
+                    when (logbitp place row) sum (bit-singleton k)))
+            rows))
+     (lattices-on-tables orders-on-tables))
+    ("the nearest bounds are all bounds"
+     (defmethod operation-set ((operation nearest-bounds) i j)
+       (call-next-method))
+     (multilattices-match-the-model the-crown))
+    ("membership in an upset join reads its bits the other way round"
+     (defmethod operation-member-p ((operation all-bounds) k i j)
+       (bitset-subset-p (%shared-bits operation i j) (svref (bound-bits operation) k)))
+     (lattices-on-tables))
+    ("membership in a superposition join asks for one of two joins"
+     (defmethod operation-member-p ((operation superposition-operation) k i j)
+       (= (%shared-bits operation i j) (%shared-bits operation i k)))
+     (lattices-on-tables the-superposition-join-of-mo2))
+    ("stored sets are looked up with the indices exchanged"
+     (defmethod operation-set ((operation stored-operation) i j)
+       (svref (hyperlattices/hyperjoin::stored-sets operation)
+              (aref (hyperlattices/hyperjoin::stored-numbers operation)
+                    (+ (* j (hyperlattices/hyperjoin::stored-size operation)) i))))
+     (unlawful-operations-on-tables))
+    ("an operation is taken for a rule that agrees on the diagonal only"
+     (defun %same-operation-p (first second n)
+       (dotimes (i n t)
+         (unless (= (operation-set first i i) (operation-set second i i)) (return nil))))
+     (unlawful-operations-on-tables what-each-structure-keeps))
+    ("no rule is recognized"
+     (defun %recognized (operation candidates n)
+       (declare (ignore candidates n))
+       operation)
+     (what-each-structure-keeps))
+    ("a functional is conjugated in its first argument"
+     (defun state-value (states i j)
+       (svref (state-entries states)
+              (+ (* j (array-dimension (hyperlattices/state-vectors::state-rows states) 0)) i)))
+     (a-functional-is-kept-as-vectors))
+    ("an infinite structure is asked for its elements"
+     (defun hyperlattices/finite-hyperstructure::%finite-encoding (structure) (encoding structure))
+     (what-answers-for-infinite-types))
+    ;; The class hierarchy of 2.0.0
+    ("a multilattice is only a poset"
+     (defclass hyperlattices/multilattice:multilattice (poset) ())
+     (every-pair-of-types))
+    ("a strong hyperlattice is no ordered superlattice"
+     (defclass strong-hyperlattice (hyperlattice) ())
+     (every-pair-of-types))
+    ("a strong hyperlattice need not be strong"
+     (defmethod required-axioms :around ((structure strong-hyperlattice))
+       (set-difference (call-next-method) '(:strong :order)))
+     (constructors-take-what-the-axioms-say))
+    ("a poset need not be antisymmetric"
+     (defmethod required-axioms :around ((structure poset))
+       (remove :antisymmetric (call-next-method)))
+     (constructors-take-what-the-axioms-say each-axiom-of-an-order-fails))
+    ("a zero and a unit are never asked for"
+     (setf (gethash :bounded *axioms*) (cons "broken" (constantly nil)))
+     (a-zero-and-a-unit))))
 
 (defparameter *part*
   (let ((part (uiop:getenv "BREAKS_PART")))
@@ -765,15 +830,11 @@ system, which puts back each method and function a break redefined."
         nconc (loop for b in others
                     when (%orthogonal structure a b) collect (list a b))))
 
-(defun bitset-elements-of (vector set)
-  "The elements of VECTOR at the member indices of the bitset SET."
-  (mapcar (lambda (i) (svref vector i)) (bitset-indices set)))
-
 (defun test-symbol (name)
   "The test NAME names, in the suite of the library, of probabilistic lattices, of
 probabilistic hyperlattices, of quantum measures, of ortholattices, of quantum
-lattices, of orthomodular hyperlattices, of quantum hyperlattices or of
-projection hyperlattices."
+lattices, of orthomodular hyperlattices, of quantum hyperlattices, of
+projection hyperlattices, or of orders, encodings or the class hierarchy."
   (loop for package in '(:hyperlattices-test :hyperlattices/probabilistic-lattice-test
                          :hyperlattices/probabilistic-hyperlattice-test
                          :hyperlattices/quantum-measure-test
@@ -781,7 +842,10 @@ projection hyperlattices."
                          :hyperlattices/quantum-lattice-test
                          :hyperlattices/orthomodular-hyperlattice-test
                          :hyperlattices/quantum-hyperlattice-test
-                         :hyperlattices/projection-hyperlattice-test)
+                         :hyperlattices/projection-hyperlattice-test
+                         :hyperlattices/poset-test
+                         :hyperlattices/encodings-test
+                         :hyperlattices/hierarchy-test)
         for symbol = (find-symbol (symbol-name name) package)
         when (and symbol (eq (symbol-package symbol) (find-package package))) return symbol
         finally (error "No test is named ~A." name)))

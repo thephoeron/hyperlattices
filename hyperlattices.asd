@@ -160,6 +160,13 @@ literature."
                 :components ((:file "package")
                              (:file "tables")
                              (:file "samples")
+                             (:file "checks")
+                             (:file "infinite")))
+               (:module "hierarchy"
+                :serial t
+                :components ((:file "package")
+                             (:file "definitions")
+                             (:file "samples")
                              (:file "checks"))))
   :perform (test-op (op c)
              (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))

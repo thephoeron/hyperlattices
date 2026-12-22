@@ -10,7 +10,9 @@
   (:import-from #:hyperlattices/internals
                 #:encoded-set #:encoding #:extra-axioms #:finite-encoding #:encoded-order
                 #:operation-set #:join-operation #:meet-operation #:%ref
-                #:%changed-encoding #:bitset-indices)
+                #:%changed-encoding
+                #:structure-encoding #:encoded-element-p #:encoded-equal-p #:encoded-leq
+                #:encoded-in-join-p #:encoded-join-set #:encoded-meet-set)
   (:import-from #:hyperlattices/bit-vectors
                 #:relation-rows #:bit-order #:partial-order-p #:order-joins #:order-meets
                 #:all-bounds #:nearest-bounds)
