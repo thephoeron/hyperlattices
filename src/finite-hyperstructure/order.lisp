@@ -6,8 +6,8 @@
 ;;;; The order is x <= y iff x is in (x meet y). For hyperlattices this is
 ;;;; x meet y = x, a partial order because (L, meet) is a semilattice. For an
 ;;;; m-hyperlattice it recovers the given preorder (Morgado). For a general
-;;;; superlattice it need not be a partial order; the chain and antichain
-;;;; functions assume it is.
+;;;; superlattice it need not be transitive; the functions on covers, chains
+;;;; and antichains signal an error when it isn't.
 
 (in-package #:hyperlattices/finite-hyperstructure)
 
@@ -29,7 +29,38 @@
   (logbitp (element-index structure b)
            (%op structure (join-table structure) a b)))
 
+(defun %upper-rows (structure)
+  "Simple vector; entry I is the bitset of the J with I <= J."
+  (let* ((n (%cardinality structure))
+         (rows (make-array n :initial-element 0)))
+    (dotimes (i n rows)
+      (dotimes (j n)
+        (when (%leq structure i j)
+          (setf (svref rows i) (logior (svref rows i) (bit-singleton j))))))))
+
+(defun %row-preorder-witness (up)
+  "An index at which the relation with the bitset rows UP is not reflexive, as a
+one-element list, or a pair (i j) with i <= j through which it is not
+transitive, or NIL."
+  (dotimes (i (length up) nil)
+    (unless (logbitp i (svref up i))
+      (return (list i)))
+    (dolist (j (bitset-indices (svref up i)))
+      (unless (bitset-subset-p (svref up j) (svref up i))
+        (return-from %row-preorder-witness (list i j))))))
+
+(defun %require-order (structure)
+  "Signal HYPERLATTICE-ERROR unless <= is reflexive and transitive on STRUCTURE,
+so that < has no cycles."
+  (let ((witness (%row-preorder-witness (%upper-rows structure))))
+    (when witness
+      (hl-error "~S has no order: <= is not ~:[reflexive at ~S~;transitive through ~S <= ~S~]."
+                structure (rest witness)
+                (index-element structure (first witness))
+                (index-element structure (first (last witness)))))))
+
 (defmethod covers ((structure finite-hyperstructure))
+  (%require-order structure)
   (let ((n (%cardinality structure))
         (result '()))
     (dotimes (i n (nreverse result))
@@ -70,6 +101,7 @@
 ;;; Chains
 
 (defmethod longest-chain ((structure finite-hyperstructure))
+  (%require-order structure)
   (let* ((n (%cardinality structure))
          ;; Sorting by the number of elements strictly below is a linear
          ;; extension: x < y implies x has strictly fewer elements below it.
@@ -124,6 +156,7 @@ vectors MATCH-LEFT (left i -> right j) and MATCH-RIGHT (right j -> left i)."
     (values match-left match-right)))
 
 (defmethod maximum-antichain ((structure finite-hyperstructure))
+  (%require-order structure)
   (let* ((n (%cardinality structure))
          (successors (%strict-successors structure)))
     (multiple-value-bind (match-left match-right) (%maximum-matching n successors)

@@ -4,6 +4,16 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - UNRELEASED
+
+Roadmap milestone "The class hierarchy, from type theory".
+
+### Fixed
+
+- `longest-chain`, `height`, `covers`, `maximum-antichain` and `width` signal a
+  `hyperlattice-error` on a superlattice whose relation is not reflexive and
+  transitive. `longest-chain` and `height` could fail to return on one.
+
 ## [1.6.0] - UNRELEASED
 
 Roadmap milestone 1.6.0: projection hyperlattices, a postulate of this library

@@ -1168,11 +1168,9 @@ from unitary matrices, are not built, and have no milestone yet.
 
 ## The class hierarchy, from type theory (axiomatic)
 
-**Status.** Next, and planned: the plan waits for the maintainer's approval, and no
-library code is written before that. The numbers below come from scripts run on
-1.6.0 and on a prototype. Three points are settled: posets come
+**Status.** In progress, for 2.0.0, with the plan approved by the maintainer. Posets come
 back, strong hyperlattices are the default with an opt-out, and finite tables give way
-to bit vectors.
+to bit vectors. The numbers below come from scripts run on 1.6.0 and on a prototype.
 
 The class hierarchy is to be restructured strictly according to type
 theory, and derived axiomatically rather than guessed. In the present one
