@@ -4,6 +4,62 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - UNRELEASED
+
+Roadmap milestone 1.5.0: orthomodular and quantum hyperlattices, a postulate
+of this library. Every symbol 1.4.0 exported is still exported, with the same
+lambda list, and the class hierarchy of 1.4.0 is kept, with three classes
+added to it.
+
+### Added
+
+- `orthomodular-hyperlattice`, a strong hyperlattice whose meet gives an
+  orthomodular lattice L, with the join of L in x ∨ y whenever x ≤ y⊥, in the
+  package `hyperlattices/orthomodular-hyperlattice`.
+- `quantum-hyperlattice`, one with a state of L, and
+  `decoherence-quantum-hyperlattice`, one with a decoherence functional of L,
+  in the package `hyperlattices/quantum-hyperlattice`.
+- Five generic functions: `make-orthomodular-hyperlattice`,
+  `superposition-hyperlattice` (Nakano's hyperjoin on a modular lattice),
+  `meet-lattice`, `make-quantum-hyperlattice` and
+  `make-decoherence-quantum-hyperlattice`, each with a method on `t` that
+  signals `type-error`.
+- Methods for the new classes on `orthocomplement`, `orthogonal-p`,
+  `commutes-p`, `probability`, `probabilities`, `state-p`, `mix-states`,
+  `decoherence`, `conditional-quasiprobability`, `strongly-positive-p` and
+  `direct-product`.
+- The keyword `:weight` of `direct-product` when both factors are quantum
+  lattices or hyperlattices: it gives the product the weighted state, or
+  functional, of the two. Without it such a product has no state, as before.
+- The axiom `:orthogonal-join`.
+- Tests of the new types, and the six checks of [ROADMAP.md](ROADMAP.md), with
+  what they found recorded there; 11 deliberate breaks.
+- `tests/tools/hyperjoin-counts.lisp`, which counts the hyperjoins that
+  satisfy the postulate on small lattices.
+- Documentation: a page for each new package, four Hasse diagrams, and two
+  experiments.
+
+### Changed
+
+- `orthomodular-lattice`, `quantum-lattice` and `decoherence-quantum-lattice`
+  each have a second superclass: the hyperlattice of the same kind. No
+  superclass is removed or reordered. `structure-axioms` of these lattices
+  names `:strong` and `:orthogonal-join` too, which every lattice satisfies.
+- `upset-hyperlattice` of an `orthomodular-lattice` returns an
+  `orthomodular-hyperlattice` with the same orthocomplement, and that of a
+  quantum lattice a quantum hyperlattice with the same state or functional.
+  All are still hyperlattices with the joins they had.
+- The `type-error` that `probability`, `probabilities`, `orthocomplement`,
+  `orthogonal-p`, `commutes-p`, `state-p`, `mix-states`, `decoherence`,
+  `conditional-quasiprobability` and `strongly-positive-p` signal names the
+  wider types they apply to now.
+- ROADMAP.md: the postulate of 1.5.0 asks for an orthomodular meet lattice.
+  The condition it had before holds on the upset hyperlattice of every
+  ortholattice, O₆ included. Composites of quantum systems have a milestone of
+  their own.
+- `tests/tools/join-readings.lisp` takes the definitions it shares with the new
+  search from the tests. What it prints is the same.
+
 ## [1.4.0] - UNRELEASED
 
 Roadmap milestone 1.4.0: ortholattices, orthomodular lattices and quantum
