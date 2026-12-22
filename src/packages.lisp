@@ -34,9 +34,17 @@
 ;;;;   hyperlattices/projection-hyperlattice  all projections on a complex space
 ;;;;   hyperlattices                        all of the above
 ;;;;
-;;;; HYPERLATTICES/INTERNALS names the helpers the type packages share, and
-;;;; HYPERLATTICES/MATRICES the exact matrices under the encodings. They are
-;;;; not part of the API.
+;;;; A type says which axioms hold, and an encoding keeps the carrier and computes
+;;;; the operations. Each way to keep something has a package of its own, which is
+;;;; not part of the API:
+;;;;
+;;;;   hyperlattices/bit-vectors            finite orders, and the bounds in them
+;;;;   hyperlattices/hyperjoin              hyperoperations by a rule on an order, or as sets
+;;;;   hyperlattices/state-vectors          decoherence functionals of finite types
+;;;;
+;;;; HYPERLATTICES/MATRICES has the exact matrices under the encodings, and
+;;;; HYPERLATTICES/INTERNALS names the helpers that the packages share. They are
+;;;; not part of the API either.
 
 (in-package :cl-user)
 
@@ -137,11 +145,11 @@ signals TYPE-ERROR.")
    #:encoded-element-p #:encoded-equal-p #:encoded-leq #:encoded-in-join-p
    #:encoded-join-set #:encoded-meet-set #:encoded-join #:encoded-meet
    ;; Finite carriers
-   #:finite-encoding #:finite-structure-p #:relation-rows #:related-p
+   #:finite-encoding #:finite-structure-p #:encoded-order
    #:elements-vector #:index-table #:carrier-test #:join-operation #:meet-operation
    #:orthocomplement-vector #:values-vector #:decoherence-matrix
    #:operation-set #:operation-index #:operation-member-p #:%same-operation-p
-   #:table-operation #:%tabulate #:%changed-encoding #:%derive
+   #:%changed-encoding #:%derive #:%decoherence
    #:%test-name #:%product-test
    #:%cardinality #:%ref #:element-index #:index-element #:bitset-elements #:elements-bitset
    #:proper-list-p #:*carrier-tests* #:%carrier #:%make
@@ -149,9 +157,11 @@ signals TYPE-ERROR.")
    #:%join #:%meet #:%zero #:%unit #:%index-elements #:%greatest #:%direct-product
    ;; Axioms
    #:*axioms* #:required-axioms
-   ;; Orders and tables
+   ;; Relations as rows of bits
+   #:%rows #:%relation-rows #:%transpose-rows
+   ;; Orders
    #:%ordered-encoding #:%product-order #:%preorder-witness #:%antisymmetry-witness
-   #:%relation-rows #:%transpose-rows #:%check-partial-order
+   #:%check-partial-order
    ;; Probabilities
    #:%probability-vector
    ;; Quantum measures and quantum lattices
@@ -162,7 +172,7 @@ signals TYPE-ERROR.")
    #:%atoms #:%maximal-orthogonal-sets #:%join-of #:%orthocomplement-vector
    ;; Orthomodular and quantum hyperlattices
    #:lattice-join-operation #:%lattice-join
-   #:%rejoin #:%with-joins #:%superposition-joins #:%check-modular #:%hyperproduct
+   #:%rejoin #:%with-joins #:%upset-joins #:%superposition-joins #:%rule-or-stored #:%check-modular #:%hyperproduct
    ;; Encodings
    #:%factors-name #:%check-numbers))
 
@@ -173,9 +183,44 @@ signals TYPE-ERROR.")
 a meet: a carrier with two hyperoperations, which its encoding computes.")
   (:export #:hyperstructure))
 
+(defpackage #:hyperlattices/bit-vectors
+  (:use #:common-lisp #:hyperlattices/internals)
+  (:documentation "BIT-ORDER: a finite order as the sets, in bits, of the irreducible elements
+below and above each element, with its bounds read from the bits. Not part of the
+API.")
+  (:export #:relation-rows #:upper-rows #:row-joins #:related-p #:%relation
+           #:bit-order #:make-bit-order #:partial-order-p
+           #:order-joins #:order-meets #:order-members
+           #:bound-operation #:bound-bits #:all-bounds #:nearest-bounds
+           #:%shared-bits #:%same-side #:missing-bound))
+
+(defpackage #:hyperlattices/hyperjoin
+  (:use #:common-lisp #:hyperlattices/internals #:hyperlattices/bit-vectors)
+  (:documentation "The hyperoperations on a finite order that the order does not fix: the upset
+and the superposition join, by a rule on its bits, and any other as its sets, each
+kept once. Not part of the API.")
+  (:export #:upset-operation #:nearest-operations #:superposition-operation
+           #:stored-operation #:%store #:%store-elements #:%stored #:%recognized))
+
+(defpackage #:hyperlattices/matrices
+  (:use #:common-lisp)
+  (:documentation "Exact matrices of rationals and complex rationals, for the encodings of
+HYPERLATTICES. Not part of the API.")
+  (:export #:%matrix #:%product #:%adjoint #:%columns #:%zero-matrix-p
+           #:%echelon #:%null-vectors #:%solve))
+
+(defpackage #:hyperlattices/state-vectors
+  (:use #:common-lisp #:hyperlattices/matrices)
+  (:documentation "STATE-VECTORS: a functional of two elements of a finite carrier, as a vector
+for each element and one matrix. Not part of the API.")
+  (:export #:state-vectors #:make-state-vectors #:state-value #:state-entries))
+
 (defpackage #:hyperlattices/finite-hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/hyperstructure)
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/bit-vectors
+        #:hyperlattices/hyperjoin
+        #:hyperlattices/state-vectors)
   (:documentation "FINITE-HYPERSTRUCTURE, the type of the hyperstructures whose elements can be
 listed. The methods here go through a whole carrier.")
   (:export #:finite-hyperstructure #:axiom-description #:operation-from-table))
@@ -183,7 +228,8 @@ listed. The methods here go through a whole carrier.")
 (defpackage #:hyperlattices/preordered-set
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/hyperstructure
-        #:hyperlattices/finite-hyperstructure)
+        #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/bit-vectors)
   (:documentation "PREORDERED-SET: a carrier with a reflexive and transitive relation. It has
 no join or meet of its own.")
   (:export #:preordered-set #:make-preordered-set))
@@ -208,7 +254,9 @@ and multilattices.")
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure #:hyperlattices/poset
-        #:hyperlattices/generalized-lattice)
+        #:hyperlattices/generalized-lattice
+        #:hyperlattices/bit-vectors
+        #:hyperlattices/hyperjoin)
   (:documentation "MULTILATTICE: a poset with the minimal upper bounds for its join and the
 maximal lower bounds for its meet (Benado, 1955), also called a generalised
 lattice.")
@@ -253,7 +301,9 @@ x <= y (Rasouli and Davvaz, 2010).")
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure #:hyperlattices/preordered-set
-        #:hyperlattices/superlattice)
+        #:hyperlattices/superlattice
+        #:hyperlattices/bit-vectors
+        #:hyperlattices/hyperjoin)
   (:documentation "M-HYPERLATTICE: Morgado's hyperlattice of a preorder.")
   (:export #:m-hyperlattice #:make-m-hyperlattice))
 
@@ -262,7 +312,9 @@ x <= y (Rasouli and Davvaz, 2010).")
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure #:hyperlattices/multilattice
         #:hyperlattices/superlattice #:hyperlattices/hyperlattice
-        #:hyperlattices/strong-hyperlattice #:hyperlattices/m-hyperlattice)
+        #:hyperlattices/strong-hyperlattice #:hyperlattices/m-hyperlattice
+        #:hyperlattices/bit-vectors
+        #:hyperlattices/hyperjoin)
   (:documentation "LATTICE: join and meet both single-valued. Its methods add the lattice
 properties: modularity, unique complementation, pseudocomplements, Heyting
 implication, the refutation lattice and Stone lattices.")
@@ -299,7 +351,8 @@ P(x join y) + P(x meet y) = P(x) + P(y) for all x and y.")
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure
         #:hyperlattices/hyperlattice #:hyperlattices/strong-hyperlattice
-        #:hyperlattices/lattice)
+        #:hyperlattices/lattice
+        #:hyperlattices/state-vectors)
   (:documentation "QUANTUM-MEASURE-HYPERLATTICE: a finite bounded join hyperlattice with a
 quantum measure mu in the sense of Sorkin (Mod. Phys. Lett. A 9 (1994)):
 mu(0) = 0, mu(1) = 1, mu >= 0 and the third sum rule I3 = 0 on every triple
@@ -318,7 +371,9 @@ and DECOHERENCE-LATTICE are their versions on a lattice. The postulate of the
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure
         #:hyperlattices/hyperlattice #:hyperlattices/strong-hyperlattice
-        #:hyperlattices/lattice)
+        #:hyperlattices/lattice
+        #:hyperlattices/bit-vectors
+        #:hyperlattices/hyperjoin)
   (:documentation "ORTHOMODULAR-HYPERLATTICE: a finite strong join hyperlattice whose meet gives
 an orthomodular lattice L, with the join of x and y in L among the elements of
 x join y whenever x <= y'. Part of the 1.5.0 roadmap.")
@@ -353,7 +408,8 @@ roadmap.")
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure
         #:hyperlattices/lattice #:hyperlattices/ortholattice
-        #:hyperlattices/quantum-hyperlattice)
+        #:hyperlattices/quantum-hyperlattice
+        #:hyperlattices/state-vectors)
   (:documentation "QUANTUM-LATTICE: a finite orthomodular lattice with a state s:
 s >= 0, s(1) = 1 and s(x join y) = s(x) + s(y) when x <= y'.
 DECOHERENCE-QUANTUM-LATTICE has the state s(x) = D(x, x) of a decoherence
@@ -361,13 +417,6 @@ functional D that is Hermitian, additive on orthogonal pairs, 0 on them and
 strongly positive. Exact in rationals and complex rationals. The postulate of
 the 1.4.0 roadmap.")
   (:export #:quantum-lattice #:decoherence-quantum-lattice))
-
-(defpackage #:hyperlattices/matrices
-  (:use #:common-lisp)
-  (:documentation "Exact matrices of rationals and complex rationals, for the encodings of
-HYPERLATTICES. Not part of the API.")
-  (:export #:%matrix #:%product #:%adjoint #:%columns #:%zero-matrix-p
-           #:%echelon #:%null-vectors #:%solve))
 
 (defpackage #:hyperlattices/tensor-train
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals

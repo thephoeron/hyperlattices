@@ -33,8 +33,7 @@ and with no join or meet."
                    :carrier vector
                    :index index
                    :test (%test-name test)
-                   :order (make-instance 'relation-rows
-                                         :rows (%relation-rows vector relation)))))
+                   :order (%relation (%relation-rows vector relation)))))
 
 (defun make-preordered-set (elements leq &key (test 'equal) (check t))
   "Make a PREORDERED-SET of ELEMENTS from LEQ, a predicate that is true of two

@@ -91,7 +91,8 @@ with the set that OPERATION gives at i, j and with i and j, is false, or NIL."
 
 (defun %associativity-witness (structure operation)
   "A triple (i j k) with (i * j) * k /= i * (j * k) under OPERATION, or NIL."
-  (let ((n (%cardinality structure)))
+  (let* ((n (%cardinality structure))
+         (operation (%stored operation n)))
     (dotimes (i n nil)
       (let ((x (bit-singleton i)))
         (dotimes (j n)
@@ -143,8 +144,9 @@ with the set that OPERATION gives at i, j and with i and j, is false, or NIL."
 (defun %absorption-witness (s)
   "A pair (x y) with x not in x meet (x join y) or not in x join (x meet y),
 or NIL."
-  (let ((joins (join-operation s))
-        (meets (meet-operation s)))
+  (let* ((n (%cardinality s))
+         (joins (%stored (join-operation s) n))
+         (meets (%stored (meet-operation s) n)))
     (%every-pair-witness s joins
                          (lambda (join i j)
                            (let ((x (bit-singleton i)))
@@ -183,27 +185,64 @@ or NIL."
 (defmethod required-axioms append ((structure encoded-set))
   '())
 
+(defparameter *order-laws*
+  '((:partial :preorder :antisymmetric)
+    (:meet-bounds :meet-nonempty :meet-single-valued :meet-idempotent :meet-commutative
+     :meet-associative)
+    (:lattice :join-nonempty :join-single-valued :join-idempotent :join-commutative
+     :join-associative :absorption :konstantinidou-mittas :strong :order :bounds
+     :minimal-bounds))
+  "The axioms that hold when a finite structure has a partial order, when its meets
+are moreover the greatest lower bounds of every pair, and when its joins are
+moreover the least upper bounds (P13 and P15 of ROADMAP.md).")
+
+(defun %laws-of-order (structure)
+  "The axioms that STRUCTURE satisfies because of its order. Its operations are read
+as bounds only where they were found to be bounds, so what is left to ask is that
+every pair has them. That takes a step for each pair, where the laws of a lattice
+taken one by one take a step for each triple."
+  (let* ((encoding (encoding structure))
+         (order (encoded-order encoding)))
+    (when (partial-order-p order)
+      (let* ((meets (and (eq (encoded-meets encoding) (order-meets order))
+                         (null (missing-bound (order-meets order)))))
+             (joins (and meets
+                         (eq (encoded-joins encoding) (order-joins order))
+                         (null (missing-bound (order-joins order))))))
+        (append (rest (assoc :partial *order-laws*))
+                (and meets (rest (assoc :meet-bounds *order-laws*)))
+                (and joins (rest (assoc :lattice *order-laws*))))))))
+
 (defmethod structure-axioms ((structure encoded-set))
   (remove-duplicates (append (required-axioms structure) (extra-axioms structure))
                      :from-end t))
 
+(defun %axiom-violation (structure axiom laws)
+  "The violation of AXIOM in STRUCTURE, a cons of the axiom and its witnesses, or
+NIL. An axiom in LAWS is known to hold."
+  (let ((entry (or (gethash axiom *axioms*) (hl-error "Unknown axiom ~S." axiom))))
+    (unless (member axiom laws)
+      (let ((witness (funcall (cdr entry) structure)))
+        (and witness
+             (cons axiom (mapcar (lambda (i) (index-element structure i)) witness)))))))
+
 (defmethod axiom-violations ((structure encoded-set) &key (axioms (structure-axioms structure)))
-  (loop for axiom in axioms
-        for entry = (or (gethash axiom *axioms*) (hl-error "Unknown axiom ~S." axiom))
-        for witness = (funcall (cdr entry) structure)
-        when witness
-          collect (cons axiom (mapcar (lambda (i) (index-element structure i)) witness))))
+  (let ((laws (%laws-of-order structure)))
+    (loop for axiom in axioms
+          for violation = (%axiom-violation structure axiom laws)
+          when violation collect violation)))
 
 (defmethod valid-p ((structure encoded-set) &key (axioms (structure-axioms structure)))
   (null (axiom-violations structure :axioms axioms)))
 
 (defmethod check-axioms ((structure encoded-set) &key (axioms (structure-axioms structure)))
-  (dolist (axiom axioms structure)
-    (let ((violation (first (axiom-violations structure :axioms (list axiom)))))
-      (when violation
-        (error 'axiom-violation :axiom (car violation)
-                                :witnesses (cdr violation)
-                                :structure structure)))))
+  (let ((laws (%laws-of-order structure)))
+    (dolist (axiom axioms structure)
+      (let ((violation (%axiom-violation structure axiom laws)))
+        (when violation
+          (error 'axiom-violation :axiom (car violation)
+                                  :witnesses (cdr violation)
+                                  :structure structure))))))
 
 (defmethod strong-p ((structure hyperstructure))
   (valid-p structure :axioms '(:strong)))

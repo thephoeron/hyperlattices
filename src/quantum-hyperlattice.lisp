@@ -98,9 +98,8 @@ additivity on them and strong positivity to the axioms of its state."
   (map 'list #'cons (elements-vector structure) (values-vector structure)))
 
 (defmethod decoherence ((structure decoherence-quantum-hyperlattice) x y)
-  "D(X, Y), from the decoherence matrix."
-  (%ref (decoherence-matrix structure) (%cardinality structure)
-        (element-index structure x) (element-index structure y)))
+  "D(X, Y), from the state vectors."
+  (%decoherence structure (element-index structure x) (element-index structure y)))
 
 (defmethod conditional-quasiprobability ((structure decoherence-quantum-hyperlattice) x given)
   "D(X, GIVEN) / D(GIVEN, GIVEN), from the lattice of the meet."

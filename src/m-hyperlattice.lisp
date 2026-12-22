@@ -14,7 +14,7 @@ required to be non-empty (Morgado, Introducao a Teoria dos Reticulados). It is a
 lattice in which each element is replaced by a non-empty set of elements each
 below the others (P3 of ROADMAP.md)."))
 
-(defun %least-bounds (rows i j)
+(defun %least-bounds-in (rows i j)
   "The bitset of the bounds of I and J in ROWS that have all of those bounds in
 their own row."
   (let ((bounds (logand (svref rows i) (svref rows j)))
@@ -33,8 +33,8 @@ not that of its greatest lower bounds, or NIL."
          (n (length up)))
     (dotimes (i n nil)
       (dotimes (j n)
-        (unless (and (= (operation-set joins i j) (%least-bounds up i j))
-                     (= (operation-set meets i j) (%least-bounds down i j)))
+        (unless (and (= (operation-set joins i j) (%least-bounds-in up i j))
+                     (= (operation-set meets i j) (%least-bounds-in down i j)))
           (return-from %bounds-witness (list i j)))))))
 
 (setf (gethash :bounds *axioms*)
@@ -45,18 +45,26 @@ not that of its greatest lower bounds, or NIL."
   "The laws of a superlattice follow from these two (P3 of ROADMAP.md)."
   '(:preorder :bounds))
 
+(defun %least-bound-operations (ordered)
+  "The operations of the least upper and of the greatest lower bounds in ORDERED, as
+two values. They are kept as sets when, for want of a check, it has no preorder."
+  (let ((order (encoded-order (encoding ordered))))
+    (if (typep order 'bit-order)
+        (values (order-joins order) (order-meets order))
+        (let* ((up (%upper-rows ordered))
+               (down (%transpose-rows up))
+               (n (length up)))
+          (values (%store n (lambda (i j) (%least-bounds-in up i j)))
+                  (%store n (lambda (i j) (%least-bounds-in down i j))))))))
+
 (defun make-m-hyperlattice (elements preorder &key (test 'equal) (check t))
   "Make Morgado's M-HYPERLATTICE from the preorder PREORDER on ELEMENTS:
 x join y is the set of least upper bounds of {x, y} and x meet y the set of
 greatest lower bounds, where in a preorder there may be several equivalent
 ones. CHECK verifies that PREORDER is a preorder and no join or meet is empty."
   (let* ((ordered (make-preordered-set elements preorder :test test :check nil))
-         (up (%upper-rows ordered))
-         (down (%transpose-rows up))
-         (n (length up))
-         (structure (%derive 'm-hyperlattice ordered
-                             (list :joins (%tabulate n (lambda (i j) (%least-bounds up i j)))
-                                   :meets (%tabulate n (lambda (i j) (%least-bounds down i j)))))))
+         (structure (multiple-value-bind (joins meets) (%least-bound-operations ordered)
+                      (%derive 'm-hyperlattice ordered (list :joins joins :meets meets)))))
     (when check
       ;; What is wrong with the operations follows from what is with the relation.
       (check-axioms structure :axioms '(:preorder))

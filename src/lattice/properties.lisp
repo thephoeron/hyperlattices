@@ -15,7 +15,7 @@
 ;;;;     where the refutation join is meant; see ROADMAP.md.
 ;;;;
 ;;;; Every method here is specialized on LATTICE (single-valued join and meet) and
-;;;; works on the index tables. Predicates that can fail return a second
+;;;; works on indices. Predicates that can fail return a second
 ;;;; value: the witnesses.
 
 (in-package #:hyperlattices/lattice)

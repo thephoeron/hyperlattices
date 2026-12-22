@@ -39,16 +39,18 @@
                                 (index-element structure k))))))))))
 
 (defmethod distributive-p ((structure hyperstructure))
-  (let ((joins (join-operation structure))
-        (meets (meet-operation structure)))
+  (let* ((n (%cardinality structure))
+         (joins (%stored (join-operation structure) n))
+         (meets (%stored (meet-operation structure) n)))
     (%identity-holds structure
                      (lambda (x y z) (%extend meets (bit-singleton x) (operation-set joins y z)))
                      (lambda (x y z)
                        (%extend joins (operation-set meets x y) (operation-set meets x z))))))
 
 (defmethod s-distributive-p ((structure hyperstructure))
-  (let ((joins (join-operation structure))
-        (meets (meet-operation structure)))
+  (let* ((n (%cardinality structure))
+         (joins (%stored (join-operation structure) n))
+         (meets (%stored (meet-operation structure) n)))
     (%identity-holds structure
                      (lambda (x y z) (%extend joins (bit-singleton x) (operation-set meets y z)))
                      (lambda (x y z)
@@ -107,8 +109,8 @@
 
 (defmethod congruence-p ((structure hyperstructure) classes)
   (let* ((n (%cardinality structure))
-         (joins (join-operation structure))
-         (meets (meet-operation structure))
+         (joins (%stored (join-operation structure) n))
+         (meets (%stored (meet-operation structure) n))
          (class-ids (make-array n :initial-element nil)))
     (loop for class in classes
           for c from 0

@@ -22,30 +22,48 @@ equality: EQ, EQL, EQUAL (default) or EQUALP."
   "Make the LATTICE whose order is the partial order LEQ on ELEMENTS. Signals
 an error if LEQ is not a partial order or some pair lacks a join or meet."
   (multiple-value-bind (vector index) (%carrier elements test)
-    (let* ((up (%relation-rows vector leq))
-           (down (%transpose-rows up)))
+    (let ((up (%relation-rows vector leq)))
       (%check-partial-order vector up)
-      (flet ((extremal (rows a b what)
-               ;; The member of the bounds that lies below (or above) them all.
-               (let ((bounds (logand (svref rows (gethash a index))
-                                     (svref rows (gethash b index)))))
-                 (dolist (k (bitset-indices bounds) (hl-error "~S and ~S have no ~A." a b what))
-                   (when (bitset-subset-p bounds (svref rows k))
-                     (return (svref vector k)))))))
-        (make-lattice (coerce vector 'list)
-                      (lambda (a b) (extremal up a b "least upper bound"))
-                      (lambda (a b) (extremal down a b "greatest lower bound"))
-                      :test test :check check)))))
+      (let* ((order (make-bit-order up))
+             (joins (order-joins order))
+             (meets (order-meets order)))
+        (loop for (operation name) in (list (list joins "least upper bound")
+                                            (list meets "greatest lower bound"))
+              for missing = (missing-bound operation)
+              do (when missing
+                   (hl-error "~S and ~S have no ~A." (svref vector (first missing))
+                             (svref vector (second missing)) name)))
+        (make-instance 'lattice
+                       :encoding (make-instance 'finite-encoding
+                                                :carrier vector :index index :test (%test-name test)
+                                                :order order :joins joins :meets meets)
+                       :check check)))))
 
+(defun %rule-or-stored (lattice rule set)
+  "The operation that the function RULE makes from the order of LATTICE. When, for
+want of a check, the joins of LATTICE are not the least upper bounds in it, the
+operation is made from SET, a function of two indices to a bitset."
+  (let ((order (encoded-order (encoding lattice))))
+    (if (and (partial-order-p order)
+             (eq (join-operation lattice) (order-joins order)))
+        (funcall rule order)
+        (%store (%cardinality lattice) set))))
+
+(defun %upset-joins (lattice)
+  "The operation of the elements at or above the join of two of LATTICE."
+  (let ((n (%cardinality lattice)))
+    (%rule-or-stored lattice #'upset-operation
+                     (lambda (i j)
+                       (let ((k (%join lattice i j)))
+                         (loop for z below n
+                               when (%leq lattice k z) sum (bit-singleton z)))))))
 
 (defmethod upset-hyperlattice ((lattice lattice) &key (check t))
-  (make-hyperlattice (elements lattice)
-                     (lambda (a b) (principal-filter lattice (join lattice a b)))
-                     (lambda (a b) (meet lattice a b))
-                     :test (carrier-test lattice)
-                     :check check
-                     :extra-axioms '(:konstantinidou-mittas)))
-
+  "Make a STRONG-HYPERLATTICE."
+  (%derive 'strong-hyperlattice lattice
+           (list :joins (%upset-joins lattice))
+           :extra-axioms '(:konstantinidou-mittas)
+           :check check))
 
 (defmethod direct-product ((first lattice) (second lattice) &key (check t))
   (%direct-product 'lattice first second check))

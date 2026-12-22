@@ -1,4 +1,4 @@
-;;;; finite-hyperstructure/tables.lisp -- operations from tables, relations as bitsets
+;;;; finite-hyperstructure/tables.lisp -- operations from tables, and whether a relation is a partial order
 
 ;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
@@ -34,22 +34,6 @@ are elements, or lists of elements for a hyperoperation."
       (lambda (a b)
         (aref (aref table (position-of a)) (position-of b))))))
 
-(defun %relation-rows (vector relation)
-  "Row I is the bitset of J with (RELATION x_i x_j)."
-  (let* ((n (length vector))
-         (rows (make-array n :initial-element 0)))
-    (dotimes (i n rows)
-      (dotimes (j n)
-        (when (funcall relation (svref vector i) (svref vector j))
-          (setf (svref rows i) (logior (svref rows i) (bit-singleton j))))))))
-
-(defun %transpose-rows (rows)
-  (let* ((n (length rows))
-         (result (make-array n :initial-element 0)))
-    (dotimes (i n result)
-      (dolist (j (bitset-indices (svref rows i)))
-        (setf (svref result j) (logior (svref result j) (bit-singleton i)))))))
-
 (defun %check-partial-order (vector up)
   (let ((n (length vector)))
     (dotimes (i n)
@@ -62,4 +46,3 @@ are elements, or lists of elements for a hyperoperation."
         (unless (bitset-subset-p (svref up j) (svref up i))
           (hl-error "The order is not transitive through ~S <= ~S."
                     (svref vector i) (svref vector j)))))))
-

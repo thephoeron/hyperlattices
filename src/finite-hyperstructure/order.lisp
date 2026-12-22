@@ -23,23 +23,7 @@
 
 (defun %upper-rows (structure)
   "Simple vector; entry I is the bitset of the J with I <= J."
-  (let* ((n (%cardinality structure))
-         (rows (make-array n :initial-element 0)))
-    (dotimes (i n rows)
-      (dotimes (j n)
-        (when (%leq structure i j)
-          (setf (svref rows i) (logior (svref rows i) (bit-singleton j))))))))
-
-(defun %row-preorder-witness (up)
-  "An index at which the relation with the bitset rows UP is not reflexive, as a
-one-element list, or a pair (i j) with i <= j through which it is not
-transitive, or NIL."
-  (dotimes (i (length up) nil)
-    (unless (logbitp i (svref up i))
-      (return (list i)))
-    (dolist (j (bitset-indices (svref up i)))
-      (unless (bitset-subset-p (svref up j) (svref up i))
-        (return-from %row-preorder-witness (list i j))))))
+  (%rows (%cardinality structure) (lambda (i j) (%leq structure i j))))
 
 (defun %require-order (structure)
   "Signal HYPERLATTICE-ERROR unless <= is reflexive and transitive on STRUCTURE,

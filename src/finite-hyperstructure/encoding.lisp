@@ -12,8 +12,9 @@
           :documentation "Hash table mapping each element to its index.")
    (test :initarg :test :reader encoded-test
          :documentation "Equality test of the carrier: EQ, EQL, EQUAL or EQUALP.")
-   (order :initarg :order :initform nil :reader encoded-order
-          :documentation "The relation <= on the indices, or NIL when it is read from the meet.")
+   (order :initarg :order :reader encoded-order
+          :documentation "The relation <= on the indices: a BIT-ORDER, or RELATION-ROWS when it is
+no preorder.")
    (joins :initarg :joins :initform nil :reader encoded-joins
           :documentation "The operation that gives the join of two indices, or NIL.")
    (meets :initarg :meets :initform nil :reader encoded-meets
@@ -25,8 +26,8 @@ element I. NIL when there is none.")
            :documentation "Simple vector of rationals; entry I is the value of the probability, the
 quantum measure or the state at element I. NIL when there is none.")
    (functional :initarg :functional :initform nil :reader encoded-functional
-               :documentation "Simple vector of complex rationals; entry I*N+J is D(i, j). NIL when
-there is no decoherence functional."))
+               :documentation "The STATE-VECTORS of the decoherence functional D on the indices, or
+NIL when there is none."))
   (:documentation "A finite carrier in a vector, with operations on the indices."))
 
 (defmethod write-carrier-size ((encoding finite-encoding) stream)
@@ -48,24 +49,6 @@ share what they have in common."
                        :values (encoded-values encoding)
                        :functional (encoded-functional encoding)))))
 
-;;; Relations on the indices
-
-(defgeneric related-p (relation i j)
-  (:documentation "True when the index I is below or equal to J in RELATION."))
-
-(defclass relation-rows ()
-  ((rows :initarg :rows :reader upper-rows
-         :documentation "Simple vector; entry I is the bitset of the J with I <= J."))
-  (:documentation "Any relation on the indices of a finite carrier."))
-
-(defmethod related-p ((relation relation-rows) i j)
-  "Read one bit."
-  (logbitp j (svref (upper-rows relation) i)))
-
 (defun %below-p (encoding i j)
-  "True when the index I is below or equal to J, in the order that ENCODING keeps
-or else as I in I meet J."
-  (let ((order (encoded-order encoding)))
-    (if order
-        (related-p order i j)
-        (operation-member-p (encoded-meets encoding) i i j))))
+  "True when the index I is below or equal to J."
+  (related-p (encoded-order encoding) i j))

@@ -50,19 +50,27 @@ says the same."
       '()
       '(:minimal-bounds)))
 
+(defun %minimal-bound-operations (poset)
+  "The operations of the minimal upper and of the maximal lower bounds in POSET, as
+two values. They are kept as sets when, for want of a check, POSET has no partial
+order."
+  (let ((order (encoded-order (encoding poset))))
+    (if (partial-order-p order)
+        (nearest-operations order)
+        (let* ((up (%upper-rows poset))
+               (down (%transpose-rows up))
+               (n (length up)))
+          (values (%store n (lambda (i j) (%minimal-bounds up down i j)))
+                  (%store n (lambda (i j) (%minimal-bounds down up i j))))))))
+
 (defun make-multilattice (elements leq &key (test 'equal) (check t))
   "Make the MULTILATTICE of the partial order LEQ on ELEMENTS, a predicate that is
 true of two elements when the first is below or equal to the second. CHECK
 verifies that it is a partial order and that no join or meet is empty. See
 MAKE-LATTICE for TEST."
-  (let* ((poset (make-poset elements leq :test test :check check))
-         (up (%upper-rows poset))
-         (down (%transpose-rows up))
-         (n (length up)))
-    (%derive 'multilattice poset
-             (list :joins (%tabulate n (lambda (i j) (%minimal-bounds up down i j)))
-                   :meets (%tabulate n (lambda (i j) (%minimal-bounds down up i j))))
-             :check check)))
+  (let ((poset (make-poset elements leq :test test :check check)))
+    (multiple-value-bind (joins meets) (%minimal-bound-operations poset)
+      (%derive 'multilattice poset (list :joins joins :meets meets) :check check))))
 
 (defmethod direct-product ((first multilattice) (second multilattice) &key (check t))
   "The minimal bounds of two pairs are the pairs of minimal bounds."

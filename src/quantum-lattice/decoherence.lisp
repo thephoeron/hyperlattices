@@ -88,7 +88,7 @@ row VECTOR of D, whose state is the real part of the diagonal."
     (%derive 'decoherence-quantum-lattice lattice
              (list :orthocomplements (orthocomplement-vector lattice)
                    :values state
-                   :functional vector)
+                   :functional (make-state-vectors n vector))
              :check check)))
 
 (defmethod make-decoherence-quantum-lattice ((lattice orthomodular-lattice) functional
@@ -130,9 +130,8 @@ decoherence functionals is one, and its state is the mixture of theirs."
 ;;; Readers
 
 (defmethod decoherence ((structure decoherence-quantum-lattice) x y)
-  "D(X, Y), from the decoherence matrix."
-  (%ref (decoherence-matrix structure) (%cardinality structure)
-        (element-index structure x) (element-index structure y)))
+  "D(X, Y), from the state vectors."
+  (%decoherence structure (element-index structure x) (element-index structure y)))
 
 (defmethod strongly-positive-p ((structure decoherence-quantum-lattice))
   "True unless STRUCTURE was made with no check, since it is an axiom here."

@@ -21,7 +21,7 @@ HYPERSTRUCTURE."
 ;;; Carrier access
 
 (declaim (inline elements-vector index-table carrier-test %cardinality
-                 orthocomplement-vector values-vector decoherence-matrix))
+                 orthocomplement-vector values-vector))
 
 (defun elements-vector (structure)
   "Simple vector of the elements of STRUCTURE, in index order."
@@ -49,8 +49,19 @@ quantum measure."
   (encoded-values (encoding structure)))
 
 (defun decoherence-matrix (structure)
-  "Simple vector of complex rationals; entry I*N+J is D(i, j)."
-  (encoded-functional (encoding structure)))
+  "Simple vector of complex rationals; entry I*N+J is D(i, j). It is computed, for
+a loop over every pair."
+  (state-entries (encoded-functional (encoding structure))))
+
+(defun %decoherence (structure i j)
+  "D of the elements with indices I and J."
+  (state-value (encoded-functional (encoding structure)) i j))
+
+(declaim (inline %ref))
+
+(defun %ref (table n i j)
+  "Entry I, J of the row-major N*N TABLE."
+  (svref table (+ (* i n) j)))
 
 (defmethod cardinality ((structure encoded-set))
   "The length of the carrier."
@@ -136,38 +147,67 @@ called once for each pair. NAME is used in error messages."
            (multiple-value-bind (k found) (gethash x index)
              (unless found
                (hl-error "The ~A of ~S and ~S yields ~S, which is not an element." name a b x))
-             (bit-singleton k))))
-    (%tabulate (length vector)
-               (lambda (i j)
-                 (let* ((a (svref vector i))
-                        (b (svref vector j))
-                        (result (funcall function a b)))
-                   (cond ((not multi-valued-p) (lookup result a b))
-                         ((proper-list-p result)
-                          (reduce #'logior result :key (lambda (x) (lookup x a b))
-                                                  :initial-value 0))
-                         (t (hl-error "The ~A of ~S and ~S must be a list of elements, not ~S."
-                                      name a b result))))))))
+             k)))
+    (if multi-valued-p
+        (%store (length vector)
+                (lambda (i j)
+                  (let* ((a (svref vector i))
+                         (b (svref vector j))
+                         (result (funcall function a b)))
+                    (unless (proper-list-p result)
+                      (hl-error "The ~A of ~S and ~S must be a list of elements, not ~S."
+                                name a b result))
+                    (let ((set 0))
+                      (dolist (x result set)
+                        (setf set (logior set (bit-singleton (lookup x a b)))))))))
+        (%store-elements (length vector)
+                         (lambda (i j)
+                           (let ((a (svref vector i))
+                                 (b (svref vector j)))
+                             (lookup (funcall function a b) a b)))))))
+
+(defun %meet-relation (meets n multi-valued-p)
+  "The relation x <= y when x is in x meet y, on the indices below N. A meet that
+gives one element for each pair is kept with bits only when they tell any two
+elements apart."
+  (let* ((rows (%rows n (lambda (i j) (operation-member-p meets i i j))))
+         (order (make-bit-order rows)))
+    (if (and order (or multi-valued-p (partial-order-p order)))
+        order
+        (make-instance 'relation-rows :rows rows))))
+
+(defun %encode (vector index test joins meets multi-valued-p)
+  "The FINITE-ENCODING of the carrier VECTOR with its INDEX and TEST and with the
+operations JOINS and MEETS, each kept as a rule on the bits of the order when it
+is one: the nearest bounds, or the minimal and the maximal ones. MULTI-VALUED-P
+says whether a meet may be a set."
+  (let* ((n (length vector))
+         (order (%meet-relation meets n multi-valued-p)))
+    (when (typep order 'bit-order)
+      (multiple-value-bind (minimal maximal)
+          (if (and multi-valued-p (partial-order-p order))
+              (nearest-operations order)
+              (values nil nil))
+        (setf joins (%recognized joins (remove nil (list (order-joins order) minimal)) n)
+              meets (%recognized meets (remove nil (list (order-meets order) maximal)) n))))
+    (make-instance 'finite-encoding
+                   :carrier vector :index index :test (%test-name test)
+                   :order order :joins joins :meets meets)))
 
 (defun %make (class elements join join-multi-p meet meet-multi-p
-              &key (test 'equal) (check t) extra-axioms order)
+              &key (test 'equal) (check t) extra-axioms)
   "An instance of CLASS on ELEMENTS with the functions JOIN and MEET, which
-return lists of elements when JOIN-MULTI-P and MEET-MULTI-P. ORDER is the
-relation on the indices, when it is not to be read from the meet."
+return lists of elements when JOIN-MULTI-P and MEET-MULTI-P."
   (unless (proper-list-p extra-axioms)
     (hl-error "EXTRA-AXIOMS must be a list of axiom names, not ~S." extra-axioms))
   (dolist (axiom extra-axioms)
     (axiom-description axiom))  ; signals for an unknown axiom
   (multiple-value-bind (vector index) (%carrier elements test)
     (make-instance class
-                   :encoding (make-instance
-                              'finite-encoding
-                              :carrier vector
-                              :index index
-                              :test (%test-name test)
-                              :order order
-                              :joins (%index-operation vector index join join-multi-p "join")
-                              :meets (%index-operation vector index meet meet-multi-p "meet"))
+                   :encoding (%encode vector index test
+                                      (%index-operation vector index join join-multi-p "join")
+                                      (%index-operation vector index meet meet-multi-p "meet")
+                                      meet-multi-p)
                    :extra-axioms extra-axioms
                    :check check)))
 

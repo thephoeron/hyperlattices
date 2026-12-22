@@ -23,10 +23,14 @@ literature."
                (:file "generic-interface")
                (:file "conditions")
                (:file "hyperstructure")
+               (:file "matrices")
                (:module "finite-hyperstructure"
                 :serial t
                 :components ((:file "bitset")
                              (:file "operations")
+                             (:file "bit-vectors")
+                             (:file "hyperjoin")
+                             (:file "state-vectors")
                              (:file "encoding")
                              (:file "structure")
                              (:file "axioms")
@@ -59,7 +63,6 @@ literature."
                 :components ((:file "linear")
                              (:file "quantum-lattice")
                              (:file "decoherence")))
-               (:file "matrices")
                (:file "tensor-train")
                (:module "projection-hyperlattice"
                 :serial t
@@ -151,6 +154,12 @@ literature."
                              (:file "states")
                              (:file "composites")
                              (:file "theorems")
-                             (:file "hardening"))))
+                             (:file "hardening")))
+               (:module "encodings"
+                :serial t
+                :components ((:file "package")
+                             (:file "tables")
+                             (:file "samples")
+                             (:file "checks"))))
   :perform (test-op (op c)
              (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))

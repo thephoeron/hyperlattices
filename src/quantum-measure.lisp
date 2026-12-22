@@ -337,7 +337,7 @@ measures are the real parts of the diagonal of D."
     (dotimes (i n)
       (setf (svref mu i) (realpart (%ref d n i i))))
     (%derive (%decoherence-class hyperlattice) hyperlattice
-             (list :functional d :values mu)
+             (list :functional (make-state-vectors n d) :values mu)
              :reading :every)))
 
 (defmethod make-decoherence-hyperlattice ((hyperlattice hyperlattice) functional &key (check t))
@@ -388,9 +388,8 @@ on an unchecked instance, and name the first axiom that fails."
       (values least every))))
 
 (defmethod decoherence ((structure decoherence-hyperlattice) x y)
-  "D(X, Y), from the decoherence matrix."
-  (%ref (decoherence-matrix structure) (%cardinality structure)
-        (element-index structure x) (element-index structure y)))
+  "D(X, Y), from the state vectors."
+  (%decoherence structure (element-index structure x) (element-index structure y)))
 
 ;;; Strong positivity (Martin, O'Connor and Sorkin 2005, Definition 1)
 

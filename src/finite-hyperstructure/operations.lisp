@@ -4,8 +4,9 @@
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 ;;;;
 ;;;; An operation takes two indices of a carrier of N elements to a set of them,
-;;;; as a bitset. The functions here are what the finite encodings ask of the
-;;;; object that keeps one.
+;;;; as a bitset. The functions here are what the methods for finite carriers ask
+;;;; of the object that keeps one. How it is kept is in bit-vectors.lisp and in
+;;;; hyperjoin.lisp.
 
 (in-package #:hyperlattices/finite-hyperstructure)
 
@@ -37,29 +38,3 @@
         (dotimes (j n)
           (unless (= (operation-set first i j) (operation-set second i j))
             (return-from %same-operation-p nil))))))
-
-;;; Tables
-
-(defclass table-operation ()
-  ((size :initarg :size :reader operation-size
-         :documentation "The number N of elements of the carrier.")
-   (entries :initarg :entries :reader operation-entries
-            :documentation "Simple vector; entry I*N+J is the bitset of I * J."))
-  (:documentation "An operation kept as a table with an entry for each pair."))
-
-(declaim (inline %ref))
-
-(defun %ref (table n i j)
-  "Entry I, J of the row-major N*N TABLE."
-  (svref table (+ (* i n) j)))
-
-(defmethod operation-set ((operation table-operation) i j)
-  "Read the table."
-  (%ref (operation-entries operation) (operation-size operation) i j))
-
-(defun %tabulate (n function)
-  "The TABLE-OPERATION of FUNCTION, from two indices below N to a bitset."
-  (let ((entries (make-array (* n n))))
-    (dotimes (i n (make-instance 'table-operation :size n :entries entries))
-      (dotimes (j n)
-        (setf (svref entries (+ (* i n) j)) (funcall function i j))))))

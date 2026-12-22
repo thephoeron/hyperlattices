@@ -137,7 +137,7 @@ to elements."
 (defmethod upset-hyperlattice ((lattice orthomodular-lattice) &key (check t))
   "The hyperlattice keeps the orthocomplement, and the state or the
 decoherence functional of a quantum lattice."
-  (%with-joins lattice (join-operation (call-next-method lattice :check nil))
+  (%with-joins lattice (%upset-joins lattice)
                :extra-axioms '(:konstantinidou-mittas)
                :check check))
 
@@ -154,11 +154,11 @@ decoherence functional of a quantum lattice."
   (index-element structure (%perp structure (element-index structure x))))
 
 (defmethod orthogonal-p ((structure ortholattice) x y)
-  "Check X <= Y' on the tables."
+  "Check X <= Y' on the indices."
   (%orthogonal structure (element-index structure x) (element-index structure y)))
 
 (defmethod commutes-p ((structure ortholattice) x y)
-  "Check X = (X meet Y) join (X meet Y') on the tables."
+  "Check X = (X meet Y) join (X meet Y') on the indices."
   (%commutes structure (element-index structure x) (element-index structure y)))
 
 (defmethod orthomodular-p ((structure ortholattice))

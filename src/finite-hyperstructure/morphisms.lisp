@@ -46,8 +46,10 @@
                           (dotimes (i n v) (setf (svref v i) (%signature source i)))))
           (signatures-2 (let ((v (make-array n)))
                           (dotimes (i n v) (setf (svref v i) (%signature target i)))))
-          (operations (list (cons (join-operation source) (join-operation target))
-                            (cons (meet-operation source) (meet-operation target)))))
+          (operations (list (cons (%stored (join-operation source) n)
+                                  (%stored (join-operation target) n))
+                            (cons (%stored (meet-operation source) n)
+                                  (%stored (meet-operation target) n)))))
       (labels ((agrees-p (a b c)
                  ;; c in a*b exactly when f(c) in f(a)*f(b), for both operations.
                  (loop for (first . second) in operations

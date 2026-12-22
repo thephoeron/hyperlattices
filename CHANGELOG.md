@@ -33,6 +33,18 @@ Roadmap milestone "The class hierarchy, from type theory".
   the operations. The slots with tables and with the vectors for orthocomplements,
   probabilities, measures, states and decoherence functionals have left the
   classes. None of them was exported.
+- Finite tables have left the library. An order is kept as two sets of bits for each
+  element, the irreducible elements below it and those above it. A join or a meet
+  that the order gives is read from the bits, and so are the upset and the
+  superposition join. Any other hyperoperation is kept as its different sets, each
+  once. The Boolean lattice of 256 elements takes about 20 kB, where its tables took
+  4 MB.
+- The axioms of a lattice are checked through its order, with a step for each pair
+  of elements where there was one for each triple. When the check fails, the axioms
+  are checked one by one, so the condition names the same axiom as before.
+- A decoherence functional of rank *r* on a finite type is kept as a vector of *r*
+  numbers for each element and one matrix of size *r*. `decoherence` computes a value
+  when it is asked for, which takes a few times as long as reading a table.
 - **`make-hyperlattice` asks for a strong hyperlattice**, and returns a
   `strong-hyperlattice`. With the new keyword `:strong nil` it takes any join
   hyperlattice, as before, and returns a `hyperlattice`.
