@@ -6,7 +6,38 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 
 ## [2.0.0] - UNRELEASED
 
-Roadmap milestone "The class hierarchy, from type theory".
+Roadmap milestone "The class hierarchy, from type theory". One type is now under
+another exactly when its axioms entail the other's, for operations that mean the same.
+Of the 870 pairs of types, counting the readings of a law as types, 246 have a proof in
+[ROADMAP.md](ROADMAP.md) and the other 624 a counterexample in the tests. No exported
+name is gone. What changes for code that uses them:
+
+### Moving from 1.6.0
+
+1. **`make-hyperlattice` signals `axiom-violation` for `:strong`** on a hyperlattice that
+   isn't strong. Add `:strong nil` to take any hyperlattice, as before. With
+   `:check nil` it returns a `strong-hyperlattice`, and `valid-p` then asks for
+   `:strong` too.
+2. **`make-superlattice` signals `axiom-violation` for `:order`** when its operations
+   don't give one partial order. Add `:ordered nil` to take any superlattice.
+3. **A method or a subclass on `finite-hyperstructure`** must name `hyperstructure`,
+   since a method can't specialize on a type. `typep`, `check-type` and `typecase` need
+   no change.
+4. **A test for the exact class**, such as `(eq (type-of x) 'hyperlattice)`, may now find
+   `strong-hyperlattice` or `ordered-superlattice`. `(typep x 'hyperlattice)` holds as
+   before.
+5. **A method on `projection-hyperlattice` that should also run for a
+   `projection-lattice`** must name `projection-structure`. In a `typecase` with a
+   projection type and a finite one, put the projection type first, since it is now a
+   subtype.
+6. **An operation on a projection type that lists its elements**, such as `elements`,
+   signals `not-enumerable` in place of a plain `type-error`. It is still a `type-error`,
+   with the structure for its datum.
+7. **`structure-axioms`** returns longer lists, so code that compares one with a constant
+   needs the new one.
+8. **`make-probabilistic-hyperlattice`** returns a `probabilistic-lattice` for reading
+   `:every`, and takes some lattices with reading `:bound` that it refused.
+9. **`direct-product`** of an `m-hyperlattice` and a lattice has a value. It was an error.
 
 ### Added
 
@@ -94,6 +125,17 @@ Roadmap milestone "The class hierarchy, from type theory".
 - `longest-chain`, `height`, `covers`, `maximum-antichain` and `width` signal a
   `hyperlattice-error` on a superlattice whose relation is not reflexive and
   transitive. `longest-chain` and `height` could fail to return on one.
+
+### Documentation and tests
+
+- A page for each new package, and [docs/hyperstructure.md](docs/hyperstructure.md) with
+  the hierarchy and how a structure is kept. The diagrams of the types are drawn from the
+  classes by the new tool `tests/tools/class-diagrams.lisp`.
+- The pages say that the `superlattice` of this library is wider than the one of the
+  literature, and that its `generalized-lattice` is wider than what the literature calls
+  by that name.
+- Tests of the hierarchy, against axioms written without the library, for every pair of
+  types; and of the bits against finite tables, for every function on every finite type.
 
 ## [1.6.0] - UNRELEASED
 

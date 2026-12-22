@@ -25,7 +25,7 @@
     (expect-signals type-error (meet-lattice (upset-hyperlattice (boolean-lattice 2))))
     (expect-signals type-error (blocks h))))
 
-(deftest meets-with-no-lattice (:suite hardening :claim "Asking for the lattice of a meet in which two elements have no least upper bound signals HYPERLATTICE-ERROR and names them")
+(deftest meets-with-no-lattice (:suite hardening :claim "Asking for the lattice of a meet in which two elements have no least upper bound signals HYPERLATTICE-ERROR and names them, also where the meet gives no order")
   ;; 0 < a, b < c, d < 1 with a and b both below c and d.
   (let* ((above '((0 0 a b c d 1) (a a c d 1) (b b c d 1) (c c 1) (d d 1) (1 1)))
          (h (make-orthomodular-hyperlattice
@@ -37,7 +37,17 @@
                                 :check nil)
              '((0 . 1) (a . d) (b . c) (c . b) (d . a) (1 . 0))
              :check nil)))
-    (expect (refused-with-p "have no least upper bound" (lambda () (meet-lattice h))))))
+    (expect (refused-with-p "have no least upper bound" (lambda () (meet-lattice h)))))
+  ;; 0 < 2 < 3 < 4 < 1, except that 2 <= 4 fails, so <= isn't transitive.
+  (let ((h (make-orthomodular-hyperlattice
+            (make-hyperlattice '(0 2 3 4 1) (constantly '(1))
+                               (lambda (x y)
+                                 (if (subsetp '(2 4) (list x y))
+                                     0
+                                     (find-if (lambda (z) (member z (list x y))) '(0 2 3 4 1))))
+                               :check nil)
+            #'identity :check nil)))
+    (expect (refused-with-p "2 and 3 have no least upper bound" (lambda () (meet-lattice h))))))
 
 (deftest refusals-of-superpositions (:suite hardening :claim "SUPERPOSITION-HYPERLATTICE refuses a lattice that is not modular, checked or not, and names a triple; N5 and two unrelated blocks of three atoms are such lattices")
   (dolist (l (list (pentagon-lattice) (pasted-lattice '((a b c) (d e f)))))

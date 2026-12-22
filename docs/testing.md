@@ -15,7 +15,7 @@ or `(cl-falsify:run 'hyperlattices-test:all)` for a report at the REPL.
 Each test states the prediction it could falsify and records its seed, so
 that any failure can be replayed. Property tests compare the library with
 reference models written from the definitions, on plain lists, without
-the library's bitset tables. A pass means that the predictions survived
+the library's encodings. A pass means that the predictions survived
 the trials run: they are corroborated, not proven.
 
 ## Suites
@@ -27,6 +27,9 @@ the trials run: they are corroborated, not proven.
 | `properties` | `tests/properties.lisp` | Claims tested on drawn structures against the reference models. |
 | `hardening` | `tests/hardening.lisp` | Malformed input, the conditions and their reports. |
 | `generic-interface` | `tests/generic-interface.lisp` | Every exported generic function has a method on `t`; a wrong type signals `type-error` naming the argument and the type; the most specific method runs; `hyperlattices` exports exactly its component packages' symbols. |
+| `hyperlattices/poset-test:all` | `tests/poset/` | Preordered sets, posets, generalized lattices and multilattices: known answers, refusals, every relation on 1, 2 or 3 elements, and drawn orders against models on lists of pairs. |
+| `hyperlattices/hierarchy-test:all` | `tests/hierarchy/` | The class hierarchy: the axioms of 30 types, counting the readings of a law as types, are written again without the library. For each of the 870 pairs, one class is under the other exactly when the axioms entail, with a counterexample among 15 small structures for each of the 624 pairs that don't. Each constructor takes exactly the structures that satisfy its axioms. |
+| `hyperlattices/encodings-test:all` | `tests/encodings/` | The bits against finite tables: every generic function on every finite type gives the same answers and the same errors on both, on lattices, orders and operations that satisfy no law. What each structure keeps, how small a functional is kept, and what every function answers for structures whose elements can't be listed, the projections and the divisibility of the natural numbers. |
 | `hyperlattices/probabilistic-lattice-test:all` | `tests/probabilistic-lattice/` | Probabilistic lattices and the lattice properties: known answers, refusals, and the brute-force checks of [ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md) over every lattice of up to 8 elements and every distributive lattice of the down-sets of an order of up to 6 points. |
 | `hyperlattices/probabilistic-hyperlattice-test:all` | `tests/probabilistic-hyperlattice/` | Probabilistic hyperlattices and the three readings: known answers, refusals, and the brute-force checks of ROADMAP.md over every lattice of up to 8 elements, the upset hyperlattice of every lattice of up to 6, and every join hyperlattice on the meet of a lattice of up to 4. |
 | `hyperlattices/quantum-measure-test:all` | `tests/quantum-measure/` | Quantum measures and decoherence functionals: known answers, refusals, and the four brute-force checks of ROADMAP.md, over every lattice of up to 8 elements and the histories of a qubit. |
@@ -36,7 +39,7 @@ the trials run: they are corroborated, not proven.
 | `hyperlattices/quantum-hyperlattice-test:all` | `tests/quantum-hyperlattice/` | Quantum hyperlattices: known answers, refusals, and checks 1, 2, 4 and 5 of milestone 1.5.0. |
 | `hyperlattices/projection-hyperlattice-test:all` | `tests/projection-hyperlattice/` | Projection hyperlattices, tensor trains and indexes: known answers, refusals, and the checks of milestone 1.6.0 on drawn subspaces, against echelon forms written on lists without the library's matrices. |
 
-The run on SBCL 2.6.11 is 195 tests and 6301 trials, in about 22 seconds.
+The run on SBCL 2.6.11 is 218 tests and 6779 trials, in about 24 seconds.
 The enumeration of lattices is checked against OEIS A006966 (1, 1, 1, 2,
 5, 15, 53, 222 lattices of 1 to 8 elements) and the count of modular ones
 against OEIS A006981 and Kohonen's table (1, 1, 1, 2, 4, 8, 16, 34).
@@ -51,9 +54,10 @@ Each tool is a script, run from the repository root with
 
 | Tool | What it does |
 | --- | --- |
-| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 every branch of the library is covered except four that no line of the source accounts for: three that sb-cover counts in `src/quantum-measure.lisp` (87 of its 90) but marks nowhere, and one that it marks on a function call in a `loop` in `src/quantum-lattice/quantum-lattice.lisp` (45 of its 46). |
-| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 117 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
+| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 it counts 1052 branches, and 1047 are covered. Four of the others are on an `nconc` in a `loop`, over lists that are never empty here (one in `src/preordered-set.lisp`, two in `src/quantum-measure.lisp`, one in `src/quantum-lattice/quantum-lattice.lisp`). The last is on a `typep` in `src/finite-hyperstructure/structure.lisp` that the tests see return both true and false. |
+| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 132 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
 | `hasse-diagrams.lisp` | Writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG, from the library's own covering relation. |
+| `class-diagrams.lisp` | Writes the Hasse diagrams of the types in the same place, from the classes themselves. It stops when a type has no place in the diagram or a line crosses a box. |
 | `examples.lisp` | Runs every example in `docs/`, each page in a fresh SBCL, and compares each result with the one on the page. |
 | `sum-rules.lisp` | Prints check 2 of milestone 1.3.0: on every lattice of up to 8 elements, whether Sorkin's second sum rule entails his third, by exact linear algebra, with a witness for every lattice where it does not. The suite `hyperlattices/quantum-measure-test:all` checks the same search. |
 | `join-readings.lisp` | Prints the search at the end of milestone 1.4.0: on small orthomodular hyperlattices, whether a decoherence functional can tell apart two elements of one join, under three readings of a join that is a set. No test repeats it. |

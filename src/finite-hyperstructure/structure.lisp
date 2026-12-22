@@ -31,10 +31,6 @@ HYPERSTRUCTURE."
   "Simple vector of the elements of STRUCTURE, in index order."
   (encoded-carrier (%finite-encoding structure)))
 
-(defun index-table (structure)
-  "Hash table from each element of STRUCTURE to its index."
-  (encoded-index (%finite-encoding structure)))
-
 (defun carrier-test (structure)
   "The equality test of the carrier of STRUCTURE."
   (encoded-test (%finite-encoding structure)))

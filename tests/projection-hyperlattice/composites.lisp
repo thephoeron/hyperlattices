@@ -248,9 +248,12 @@ lists of a cosine and a sine, in the STATE of two qubits."
                             (reduced-state (conditional-state ghz (tensor-product x x))
                                            (loop for k from 32 below 64 collect k))))))
 
+(defclass other-train (tensor-train) ()
+  (:documentation "A tensor train under another name, for projections in two encodings."))
+
 (deftest refusals-of-composites
     (:suite hardening
-     :claim "A state with none, two kinds of join, a projection with a structure, and positions that are no increasing list of factors signal errors, and so does a Schmidt rank of anything but a ray")
+     :claim "A state with none, two kinds of join, two encodings, a projection with a structure, and positions that are no increasing list of factors signal errors, and so does a Schmidt rank of anything but a ray")
   (let ((h (make-projection-hyperlattice 2))
         (l (make-projection-lattice 2)))
     (expect-signals hyperlattice-error (tensor-product h l))
@@ -258,6 +261,10 @@ lists of a cosine and a sine, in the STATE of two qubits."
     (expect-signals hyperlattice-error (tensor-product *two-qubits* *bell*))
     (expect-signals hyperlattice-error (tensor-product *bell* (meet-lattice *bell*)))
     (expect-signals error (tensor-product h (top h)))
+    (let ((x (projection-onto l '((1 0))))
+          (y (projection-onto l '((1 0)))))
+      (change-class (slot-value y 'hyperlattices/projection-hyperlattice::basis) 'other-train)
+      (expect-signals hyperlattice-error (tensor-product x y)))
     (dolist (positions '(() (2) (-1) (1 0) (0 0) (0 . 1) 0 (a)))
       (expect-signals hyperlattice-error (reduced-state *bell* positions)))
     (expect-signals type-error (reduced-state *two-qubits* '(0)))

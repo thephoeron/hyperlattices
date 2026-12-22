@@ -166,7 +166,7 @@ system, which puts back each method and function a break redefined."
      (construction))
     ("a stranger is taken as the first element"
      (defun element-index (structure object)
-       (multiple-value-bind (index found) (gethash object (index-table structure))
+       (multiple-value-bind (index found) (gethash object (hyperlattices/finite-hyperstructure::encoded-index (encoding structure)))
          (if found index 0)))
      (strangers-are-not-elements operations))
     ("a hyperoperation may return a dotted list"

@@ -147,7 +147,7 @@ signals TYPE-ERROR.")
    #:encoded-join-set #:encoded-meet-set #:encoded-join #:encoded-meet
    ;; Finite carriers
    #:finite-encoding #:finite-structure-p #:encoded-order
-   #:elements-vector #:index-table #:carrier-test #:join-operation #:meet-operation
+   #:elements-vector #:carrier-test #:join-operation #:meet-operation
    #:orthocomplement-vector #:values-vector #:decoherence-matrix
    #:operation-set #:operation-index #:operation-member-p #:%same-operation-p
    #:%changed-encoding #:%derive #:%decoherence
@@ -328,7 +328,7 @@ implication, the refutation lattice and Stone lattices.")
         #:hyperlattices/finite-hyperstructure
         #:hyperlattices/hyperlattice #:hyperlattices/strong-hyperlattice
         #:hyperlattices/lattice)
-  (:documentation "PROBABILISTIC-HYPERLATTICE: a finite bounded join hyperlattice with a
+  (:documentation "PROBABILISTIC-HYPERLATTICE: a bounded join hyperlattice with a
 probability P into the rationals, ordered by its meet, with P(0) = 0,
 P(1) = 1, x < y implies P(x) < P(y), and a hyper-valuation law that says
 which elements of x join y it speaks of: the least value of P on x join y
@@ -341,7 +341,7 @@ The postulate of the 1.2.0 roadmap.")
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure
         #:hyperlattices/lattice #:hyperlattices/probabilistic-hyperlattice)
-  (:documentation "PROBABILISTIC-LATTICE: a finite lattice with an L-probability function
+  (:documentation "PROBABILISTIC-LATTICE: a lattice with an L-probability function
 (L. Narens, Probabilistic Lattices, World Scientific 2015, Def. 4.8): a map P
 into the rationals with P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and
 P(x join y) + P(x meet y) = P(x) + P(y) for all x and y.")
@@ -354,7 +354,7 @@ P(x join y) + P(x meet y) = P(x) + P(y) for all x and y.")
         #:hyperlattices/hyperlattice #:hyperlattices/strong-hyperlattice
         #:hyperlattices/lattice
         #:hyperlattices/state-vectors)
-  (:documentation "QUANTUM-MEASURE-HYPERLATTICE: a finite bounded join hyperlattice with a
+  (:documentation "QUANTUM-MEASURE-HYPERLATTICE: a bounded join hyperlattice with a
 quantum measure mu in the sense of Sorkin (Mod. Phys. Lett. A 9 (1994)):
 mu(0) = 0, mu(1) = 1, mu >= 0 and the third sum rule I3 = 0 on every triple
 of non-zero elements with pairwise meets 0, the join of a join set read as
@@ -375,7 +375,7 @@ and DECOHERENCE-LATTICE are their versions on a lattice. The postulate of the
         #:hyperlattices/lattice
         #:hyperlattices/bit-vectors
         #:hyperlattices/hyperjoin)
-  (:documentation "ORTHOMODULAR-HYPERLATTICE: a finite strong join hyperlattice whose meet gives
+  (:documentation "ORTHOMODULAR-HYPERLATTICE: a strong join hyperlattice whose meet gives
 an orthomodular lattice L, with the join of x and y in L among the elements of
 x join y whenever x <= y'. Part of the 1.5.0 roadmap.")
   (:export #:orthomodular-hyperlattice))
@@ -385,7 +385,7 @@ x join y whenever x <= y'. Part of the 1.5.0 roadmap.")
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure
         #:hyperlattices/lattice #:hyperlattices/orthomodular-hyperlattice)
-  (:documentation "ORTHOLATTICE: a finite lattice with an orthocomplement, an
+  (:documentation "ORTHOLATTICE: a lattice with an orthocomplement, an
 order-reversing involution that sends each element to a complement of it.
 ORTHOMODULAR-LATTICE adds the orthomodular law, x <= y implies
 y = x join (x' meet y). HORIZONTAL-LATTICE and PASTED-LATTICE make examples.
@@ -397,7 +397,7 @@ Part of the 1.4.0 roadmap.")
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure
         #:hyperlattices/orthomodular-hyperlattice #:hyperlattices/ortholattice)
-  (:documentation "QUANTUM-HYPERLATTICE: a finite orthomodular hyperlattice with a state s of the
+  (:documentation "QUANTUM-HYPERLATTICE: an orthomodular hyperlattice with a state s of the
 lattice L of its meet. DECOHERENCE-QUANTUM-HYPERLATTICE has the state
 s(x) = D(x, x) of a decoherence functional D of L. Both are read at the join
 of L, so they are the states and functionals of L. The postulate of the 1.5.0
@@ -411,7 +411,7 @@ roadmap.")
         #:hyperlattices/lattice #:hyperlattices/ortholattice
         #:hyperlattices/quantum-hyperlattice
         #:hyperlattices/state-vectors)
-  (:documentation "QUANTUM-LATTICE: a finite orthomodular lattice with a state s:
+  (:documentation "QUANTUM-LATTICE: an orthomodular lattice with a state s:
 s >= 0, s(1) = 1 and s(x join y) = s(x) + s(y) when x <= y'.
 DECOHERENCE-QUANTUM-LATTICE has the state s(x) = D(x, x) of a decoherence
 functional D that is Hermitian, additive on orthogonal pairs, 0 on them and
@@ -450,17 +450,21 @@ roadmap.")
 
 (defpackage #:hyperlattices
   (:use)
-  (:documentation "Finite lattices and their multi-valued generalizations, organized by
-algebraic data type.
+  (:documentation "Lattices and their multi-valued generalizations, organized by algebraic data
+type. One type is under another exactly when its axioms entail the other's, for
+operations that mean the same.
 
 A HYPERLATTICE here is a join hyperlattice in the sense of Konstantinidou and
 Mittas (1977): a set with a multi-valued join (a hyperoperation into the
 non-empty subsets) and a single-valued meet. A SUPERLATTICE makes both
 operations multi-valued, and an M-HYPERLATTICE is Morgado's structure built
 from a preorder. Every LATTICE is a HYPERLATTICE, and every HYPERLATTICE is a
-SUPERLATTICE; the class hierarchy follows that inclusion. A
+SUPERLATTICE. A PREORDERED-SET and a POSET have an order alone. In a
+GENERALIZED-LATTICE a multi-valued join and meet agree with a partial order. A
+MULTILATTICE is one with the nearest bounds, an ORDERED-SUPERLATTICE one that is
+a SUPERLATTICE, and a STRONG-HYPERLATTICE one that is a HYPERLATTICE. A
 PROBABILISTIC-LATTICE is a LATTICE with an L-probability function, and a
-PROBABILISTIC-HYPERLATTICE a bounded HYPERLATTICE with a probability; every
+PROBABILISTIC-HYPERLATTICE a bounded STRONG-HYPERLATTICE with a probability; every
 PROBABILISTIC-LATTICE is a PROBABILISTIC-HYPERLATTICE. A
 QUANTUM-MEASURE-HYPERLATTICE is a bounded HYPERLATTICE with a quantum measure,
 which need not be monotone, so it is not a probabilistic type; a
@@ -469,18 +473,18 @@ ORTHOLATTICE is a LATTICE with an orthocomplement, an ORTHOMODULAR-LATTICE one
 that satisfies the orthomodular law, and a QUANTUM-LATTICE an
 ORTHOMODULAR-LATTICE with a state; a DECOHERENCE-QUANTUM-LATTICE takes its
 state from a decoherence functional that is additive on orthogonal elements.
-An ORTHOMODULAR-HYPERLATTICE is a strong HYPERLATTICE whose meet gives an
+An ORTHOMODULAR-HYPERLATTICE is a STRONG-HYPERLATTICE whose meet gives an
 orthomodular lattice, a QUANTUM-HYPERLATTICE one with a state of that lattice,
 and a DECOHERENCE-QUANTUM-HYPERLATTICE one with a decoherence functional;
 every ORTHOMODULAR-LATTICE, QUANTUM-LATTICE and DECOHERENCE-QUANTUM-LATTICE is
 one of these with a single-valued join.
 
-Those types are finite. A PROJECTION-HYPERLATTICE holds all projections on a
-finite-dimensional complex space, with the superposition join, and a
-PROJECTION-LATTICE the same projections with the span for a single-valued join.
-They compute an operation when it is asked for, keep a PROJECTION as a
-TENSOR-TRAIN, and answer the same generic functions, but they are not subclasses
-of the finite types. A PROJECTION-INDEX stores projections under unique keys. A
+A type may be infinite, and a FINITE-HYPERSTRUCTURE is one whose elements can be
+listed. A PROJECTION-HYPERLATTICE holds all projections on a finite-dimensional
+complex space, with the superposition join. It is an ORTHOMODULAR-HYPERLATTICE, and a
+PROJECTION-LATTICE, the same projections with the span for a single-valued join, is an
+ORTHOMODULAR-LATTICE. They compute an operation when it is asked for, and keep a
+PROJECTION as a TENSOR-TRAIN. A PROJECTION-INDEX stores projections under unique keys. A
 PROJECTION-QUANTUM-HYPERLATTICE and a PROJECTION-QUANTUM-LATTICE have a density
 matrix, which gives them a state and a decoherence functional. TENSOR-PRODUCT
 makes the composite of two systems, whose events include the entangled ones.

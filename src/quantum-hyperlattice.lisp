@@ -21,7 +21,7 @@
 
 (defclass quantum-hyperlattice (orthomodular-hyperlattice)
   ()
-  (:documentation "A finite orthomodular hyperlattice with a state s of the lattice of its
+  (:documentation "An orthomodular hyperlattice with a state s of the lattice of its
 meet: s >= 0, s(0) = 0, s(1) = 1 and s(x u y) = s(x) + s(y) whenever x <= y',
 for the join x u y of that lattice. Make instances with
 MAKE-QUANTUM-HYPERLATTICE."))

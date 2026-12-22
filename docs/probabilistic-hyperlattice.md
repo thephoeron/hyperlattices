@@ -26,29 +26,29 @@ structure records the one it satisfies:
 | `:every` (B) | P(*x*) + P(*y*) = P(*x* ∧ *y*) + P(*z*) for every *z* ∈ *x* ∨ *y* |
 | `:bound` (C) | P(*x*) + P(*y*) ≤ P(*x* ∧ *y*) + P(*z*) for every *z* ∈ *x* ∨ *y* |
 
-(A) implies (C). On a lattice every join is one element, so (A) and (B)
-are the valuation law, and (C) is only its inequality. Every axiom is
+(B) implies (A), and (A) implies (C). On a lattice every join is one element, so (A)
+and (B) are the valuation law, and (C) is only its inequality. A probabilistic
+hyperlattice with reading (B), of any size, is a probabilistic lattice (P9 of the
+roadmap): the law leaves room for one element in each join. Every axiom is
 checked exactly, in rational arithmetic, and a failure names its
 witnesses, as for the other types.
 
 The class `probabilistic-hyperlattice` is a subclass of
-[`hyperlattice`](hyperlattice.md), so every hyperlattice operation applies
-to it, and it is a superclass of
+[`strong-hyperlattice`](strong-hyperlattice.md): under each reading the laws make the
+join strong (P5 of the roadmap). It is a superclass of
 [`probabilistic-lattice`](probabilistic-lattice.md), which also has
 [`lattice`](lattice.md) as a superclass. The package exports the class.
 The generic functions on this page are in
 [the generic interface](generic-interface.md): two have their methods on
 `hyperlattice`, with a second method of `make-probabilistic-hyperlattice`
-on `lattice`, and three on `probabilistic-hyperlattice`. The package uses
-`common-lisp`, `hyperlattices/generic-interface` and
-`hyperlattices/conditions`.
+on `lattice`, and three on `probabilistic-hyperlattice`.
 
 ## The class
 
 ### `probabilistic-hyperlattice`
 
 A finite bounded join hyperlattice with a probability. Its required
-axioms are a hyperlattice's and `:probability-normalized`,
+axioms are a strong hyperlattice's and `:bounded`, `:probability-normalized`,
 `:probability-strictly-monotone` and `:hyper-valuation` (see
 [the axioms](finite-hyperstructure.md#axioms)). A probabilistic lattice
 requires all of these and the valuation law as well.
@@ -63,7 +63,8 @@ an unknown reading or a value that is not a rational signals
 [`hyperlattice-error`](conditions.md). With *check* (the default) the
 hyperlattice axioms and the three probability axioms are checked, and the
 first that fails signals [`axiom-violation`](conditions.md) with
-witnesses.
+witnesses. *hyperlattice* need not have been checked for being strong. With *check* and
+reading `:every` it returns a `probabilistic-lattice`.
 
 The upset hyperlattice of the chain 0 < 1 < 2 joins *x* and *y* to every
 element at or above both. With P = 0, 1/2, 1, reading (A) holds, and
@@ -89,16 +90,20 @@ probability:
 ```
 
 Given a [`lattice`](lattice.md), `make-probabilistic-hyperlattice`
-returns a `probabilistic-lattice` with the reading it was given. A
-probabilistic lattice asks the valuation law of Narens whatever its
-reading, so a lattice that satisfies (C) and not the valuation law is
-refused here, though `hyper-valuation-p` below accepts it.
+returns a `probabilistic-lattice` with the reading it was given, which asks the
+valuation law of Narens whatever its reading. With reading `:bound` and a probability
+for which that law fails, it returns a `probabilistic-hyperlattice` on the lattice.
 
 ```lisp
 (class-name (class-of (make-probabilistic-hyperlattice (chain-lattice 3)
                                                        '((0 . 0) (1 . 1/2) (2 . 1))
                                                        :reading :bound)))
 ;; => PROBABILISTIC-LATTICE
+(type-of (make-probabilistic-hyperlattice
+          (pentagon-lattice)
+          '((:bottom . 0) (:a . 1/3) (:b . 2/3) (:c . 1/3) (:top . 1))
+          :reading :bound))
+;; => PROBABILISTIC-HYPERLATTICE
 ```
 
 ### `hyper-valuation-p` *hyperlattice probability* `&key` *reading*

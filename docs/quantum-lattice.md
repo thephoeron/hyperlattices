@@ -5,7 +5,7 @@ Package: `hyperlattices/quantum-lattice`, also exported from
 
 A **quantum lattice** is the postulate of milestone 1.4.0 of
 [ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md):
-a finite [orthomodular lattice](ortholattice.md) with a **state**, a map *s*
+an [orthomodular lattice](ortholattice.md) with a **state**, a map *s*
 into the rationals with
 
 - *s*(0) = 0 and *s*(1) = 1;

@@ -1,7 +1,7 @@
 # HYPERLATTICES documentation
 
-These pages document version 1.6.0. HYPERLATTICES builds finite lattices,
-join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
+These pages document version 2.0.0. HYPERLATTICES builds posets, multilattices,
+lattices, join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
 lattices, probabilistic hyperlattices, quantum measures, ortholattices,
 quantum lattices and quantum hyperlattices from tables or from functions,
 checks every axiom when it builds one, and reports the elements that break
@@ -11,9 +11,10 @@ composites of such systems. It is portable ANSI Common Lisp with no
 dependencies.
 
 The library is organized by algebraic data type. Each type has a class and
-a package of its own, and every operation on the types is a generic
-function in one package, `hyperlattices/generic-interface`. Each type
-package specializes those generic functions on its class, so that a call
+a package of its own. One type is under another exactly when its axioms entail the
+other's, for operations that mean the same, and how the elements are kept is no part
+of a type. Every operation on the types is a generic function in one package,
+`hyperlattices/generic-interface`. Each type package specializes those generic functions on its class, so that a call
 runs the method of the most specific class its arguments share. The
 top-level package `hyperlattices` exports every symbol the others export,
 so code that uses the library needs only that one.
@@ -22,9 +23,16 @@ so code that uses the library needs only that one.
 | --- | --- | --- |
 | [The generic interface](generic-interface.md) | `hyperlattices/generic-interface` | Every generic function, with the classes it has methods for. |
 | [Conditions](conditions.md) | `hyperlattices/conditions` | The errors the library signals, and their readers. |
-| [Finite hyperstructures](finite-hyperstructure.md) | `hyperlattices/finite-hyperstructure` | The class every type specializes: a finite carrier, two hyperoperations stored as tables, and the named axioms. |
-| [Superlattices](superlattice.md) | `hyperlattices/superlattice` | Both operations multi-valued. |
+| [Hyperstructures](hyperstructure.md) | `hyperlattices/hyperstructure` | The class of every type with a join and a meet, the hierarchy, and how a structure is kept. |
+| [Finite hyperstructures](finite-hyperstructure.md) | `hyperlattices/finite-hyperstructure` | Those whose elements can be listed, with every function that applies to all types, and the named axioms. |
+| [Preordered sets](preordered-set.md) | `hyperlattices/preordered-set` | A reflexive and transitive relation, with no join or meet. |
+| [Posets](poset.md) | `hyperlattices/poset` | A partial order, with no join or meet. |
+| [Generalized lattices](generalized-lattice.md) | `hyperlattices/generalized-lattice` | A partial order that a join and a meet, both multi-valued, agree with. |
+| [Multilattices](multilattice.md) | `hyperlattices/multilattice` | A poset with its minimal upper and maximal lower bounds. |
+| [Superlattices](superlattice.md) | `hyperlattices/superlattice` | Both operations multi-valued and associative. |
+| [Ordered superlattices](ordered-superlattice.md) | `hyperlattices/ordered-superlattice` | Superlattices whose operations give one partial order, as in the literature. |
 | [Hyperlattices](hyperlattice.md) | `hyperlattices/hyperlattice` | Join hyperlattices: a multi-valued join and a single-valued meet. |
+| [Strong hyperlattices](strong-hyperlattice.md) | `hyperlattices/strong-hyperlattice` | Hyperlattices whose join agrees with their order, the default. |
 | [Lattices](lattice.md) | `hyperlattices/lattice` | Ordinary lattices, the example lattices, and the properties of lattices: modularity, complements, pseudocomplements, Heyting implication and the refutation lattice. |
 | [Morgado hyperlattices](m-hyperlattice.md) | `hyperlattices/m-hyperlattice` | Hyperlattices built from a preorder. |
 | [Probabilistic hyperlattices](probabilistic-hyperlattice.md) | `hyperlattices/probabilistic-hyperlattice` | Bounded hyperlattices with a probability, under one of three readings of the valuation law. |
@@ -41,60 +49,15 @@ so code that uses the library needs only that one.
 [Testing](testing.md) says how the library is tested and what the tools in
 `tests/tools/` do.
 
-The classes follow the inclusion of the structures they model.
-`probabilistic-lattice` has two superclasses, `lattice` and
-`probabilistic-hyperlattice`, so it appears under both, and so do
-`quantum-measure-lattice` (under `lattice` and
-`quantum-measure-hyperlattice`) and `decoherence-lattice` (under
-`quantum-measure-lattice` and `decoherence-hyperlattice`). In the same way
-`orthomodular-lattice`, `quantum-lattice` and `decoherence-quantum-lattice`
-are also under the hyperlattices of their kind:
+The classes follow the inclusion of the structures they model. A line leads from each
+type up to those it is a special case of:
 
-```
-finite-hyperstructure
-├── superlattice
-│   └── hyperlattice
-│       ├── lattice
-│       │   ├── probabilistic-lattice
-│       │   ├── quantum-measure-lattice
-│       │   │   └── decoherence-lattice
-│       │   └── ortholattice
-│       │       └── orthomodular-lattice
-│       │           └── quantum-lattice
-│       │               └── decoherence-quantum-lattice
-│       ├── probabilistic-hyperlattice
-│       │   └── probabilistic-lattice
-│       ├── quantum-measure-hyperlattice
-│       │   ├── quantum-measure-lattice
-│       │   │   └── decoherence-lattice
-│       │   └── decoherence-hyperlattice
-│       │       └── decoherence-lattice
-│       └── orthomodular-hyperlattice
-│           ├── orthomodular-lattice
-│           │   └── quantum-lattice
-│           │       └── decoherence-quantum-lattice
-│           └── quantum-hyperlattice
-│               ├── quantum-lattice
-│               │   └── decoherence-quantum-lattice
-│               └── decoherence-quantum-hyperlattice
-│                   └── decoherence-quantum-lattice
-└── m-hyperlattice
-```
+![Hasse diagram of every type of the library, the more general ones higher](assets/images/hasse/types.svg)
 
-The types above are finite. The projections on a complex space are infinitely
-many, so their types hold no tables and stand beside `finite-hyperstructure`,
-with methods on the same generic functions:
-
-```
-projection-hyperlattice
-├── projection-lattice
-│   └── projection-quantum-lattice
-└── projection-quantum-hyperlattice
-    └── projection-quantum-lattice
-projection
-projection-index
-tensor-train
-```
+[Hyperstructures](hyperstructure.md) says how the order of the types was derived.
+Three more classes stand on their own: `projection`, the elements of the projection
+types, `projection-index`, a growing set of them, and `tensor-train`, which keeps
+their bases.
 
 ## Loading
 
@@ -131,6 +94,16 @@ A lattice from a partial order, and a few of its properties:
 (modular-p *n5*)                   ; => NIL, (:A :C :B)
 ```
 
+A poset, which needs no join or meet, and the multilattice of the same order, whose
+join is the set of the nearest upper bounds:
+
+```lisp
+(defun crown-leq (x y)
+  (or (eql x y) (eql x 0) (eql y 1) (and (member x '(a b)) (member y '(c d)) t)))
+(width (make-poset '(0 a b c d 1) #'crown-leq))            ; => 2
+(join-set (make-multilattice '(0 a b c d 1) #'crown-leq) 'a 'b)  ; => (C D)
+```
+
 A hyperlattice, whose join may be a set of elements:
 
 ```lisp
@@ -163,7 +136,7 @@ class:
 ;; => #<STANDARD-CLASS HYPERLATTICES/HYPERLATTICE:HYPERLATTICE>
 (handler-case (modular-p (lashkenari-davvaz-hyperlattice))
   (type-error (c) (type-error-expected-type c)))
-;; => (OR LATTICE PROJECTION-LATTICE)
+;; => LATTICE
 ```
 
 A probabilistic lattice:

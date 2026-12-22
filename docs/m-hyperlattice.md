@@ -11,19 +11,24 @@ The m-hyperlattice takes *x* ∨ *y* to be the set of least upper bounds of
 {*x*, *y*}, and *x* ∧ *y* the set of greatest lower bounds, and requires
 both to be non-empty.
 
-The class `m-hyperlattice` is a subclass of
-[`finite-hyperstructure`](finite-hyperstructure.md), beside the
-superlattices rather than below them. The package exports the class and
-its constructor. It uses `common-lisp`,
-`hyperlattices/generic-interface` and `hyperlattices/conditions`.
+It satisfies every law of a [superlattice](superlattice.md) (P3 of
+[ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md)): call
+two elements equivalent when each is below the other. The classes of equivalent
+elements form a lattice, and *x* ∨ *y* and *x* ∧ *y* are whole classes. So an
+m-hyperlattice is a lattice in which each element is replaced by a non-empty set.
+
+The class `m-hyperlattice` is a subclass of [`superlattice`](superlattice.md) and of
+[`preordered-set`](preordered-set.md), and a superclass of [`lattice`](lattice.md),
+the case in which no two elements are equivalent. The package exports the class and
+its constructor.
 
 ## The class
 
 ### `m-hyperlattice`
 
-A finite Morgado hyperlattice. It keeps the preorder it was built from,
-and its required axioms are `:preorder`, `:join-nonempty` and
-`:meet-nonempty`.
+A Morgado hyperlattice. Its required axioms are a superlattice's, `:preorder` and
+`:bounds`, which says that joins and meets are the sets of least upper and greatest
+lower bounds.
 
 ### `make-m-hyperlattice` *elements preorder* `&key` *test check*
 
@@ -69,21 +74,24 @@ upper bound, is refused:
 
 ## Methods
 
-### `leq` *structure a b*
+### `direct-product` *first second* `&key` *check*
 
-The method on `m-hyperlattice` reads the preorder the structure was
-built from. For an m-hyperlattice it gives the same answer as the
-method on [`finite-hyperstructure`](finite-hyperstructure.md), which
-asks whether *a* ∈ *a* ∧ *b*, but without the meet.
+The method on two m-hyperlattices, or on one and a [lattice](lattice.md). The least
+bounds of two pairs are the pairs of least bounds, so the product is an
+m-hyperlattice.
+
+```lisp
+(type-of (direct-product *m* (chain-lattice 2)))  ; => M-HYPERLATTICE
+```
+
+The order is the preorder it was built from, which [`leq`](finite-hyperstructure.md)
+answers, as for every type:
 
 ```lisp
 (leq *m* 'c 'b)                    ; => T
 (leq *m* 'b 'c)                    ; => T
 (leq *m* 'd 'b)                    ; => NIL
 ```
-
-`direct-product` has no method for m-hyperlattices, so it signals
-[`hyperlattice-error`](conditions.md) for one.
 
 ## Sources
 

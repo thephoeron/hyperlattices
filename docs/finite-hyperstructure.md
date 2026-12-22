@@ -3,17 +3,14 @@
 Package: `hyperlattices/finite-hyperstructure`, also exported from
 `hyperlattices`.
 
-`finite-hyperstructure` is the class every type of the library
-specializes. It holds a finite carrier and two hyperoperations, join (∨)
-and meet (∧), each stored as a table. Every generic function of
-[the generic interface](generic-interface.md) that makes sense for all the
-types has its method here, on `finite-hyperstructure`, and this page
-documents those methods. The subclasses add their own constructors, their
-own axioms and, where a type needs it, a more specific method.
+A **finite hyperstructure** is a [hyperstructure](hyperstructure.md) whose elements
+can be listed. That is a property of how it is kept and not of its axioms, so
+`finite-hyperstructure` is a type and not a class. This page documents every function
+of [the generic interface](generic-interface.md) that applies to all types, infinite
+ones included, since most of them go through a whole carrier. The type pages add their
+own constructors, their own axioms and, where a type needs it, a more specific method.
 
-The package exports the class, `axiom-description` and
-`operation-from-table`. It uses `common-lisp`,
-`hyperlattices/generic-interface` and `hyperlattices/conditions`.
+The package exports the type, `axiom-description` and `operation-from-table`.
 
 The examples use the pentagon lattice N₅ and Example 3 of Soltani
 Lashkenari and Davvaz (2017), a join hyperlattice on three elements:
@@ -26,24 +23,38 @@ Lashkenari and Davvaz (2017), a join hyperlattice on three elements:
 
 ![Hasse diagram of the pentagon lattice N5](assets/images/hasse/n5.svg)
 
-## The class
+## The type
 
 ### `finite-hyperstructure`
 
-A finite set with two hyperoperations. You don't make one directly: the
-constructors of the subclasses ([`make-superlattice`](superlattice.md),
-[`make-hyperlattice`](hyperlattice.md), [`make-lattice`](lattice.md),
-[`make-m-hyperlattice`](m-hyperlattice.md)) call your operations on every
-pair of elements, store the results, and check the axioms of their class.
+The [`hyperstructure`](hyperstructure.md)s whose elements can be listed. Use it with
+`typep`, `check-type` or `typecase`. A method specializes on a class, so there name
+`hyperstructure`, or a type under it.
+
+You don't make a finite hyperstructure directly: the constructors of the types
+([`make-superlattice`](superlattice.md), [`make-hyperlattice`](hyperlattice.md),
+[`make-lattice`](lattice.md), [`make-m-hyperlattice`](m-hyperlattice.md) and the
+others) call your operations on every pair of elements, keep what they give, and
+check the axioms of their class.
+
+```lisp
+(typep *n5* 'finite-hyperstructure)  ; => T
+(typep (make-projection-lattice 2) 'finite-hyperstructure)  ; => NIL
+```
 
 The carrier is a simple vector, in the order you gave the elements, with
 duplicates (under the carrier test) keeping their first occurrence. The
 carrier test is `eq`, `eql`, `equal` (the default) or `equalp`, given as
-a symbol or a function. Each operation is an *N*×*N* table of bitsets:
-integers whose bit *i* means that the *i*th element is in the result.
+a symbol or a function. The order and the operations are kept as
+[bits](hyperstructure.md#how-a-structure-is-kept).
+
+A [preordered set](preordered-set.md) or a [poset](poset.md) has no operations, so it
+is no hyperstructure. The functions below on the carrier, on axioms and on the order
+apply to it as well.
 
 A structure prints with its class, its size and its identity, as
-`#<HYPERLATTICE 3 elements {1202DB32D3}>`.
+`#<HYPERLATTICE 3 elements {1202DB32D3}>`. One whose elements can't be listed prints
+what it is made on instead.
 
 A hyperoperation applied to sets of elements is the union of its results
 on each pair: for sets *A* and *B*, *A* ∨ *B* is the union of *a* ∨ *b*
@@ -54,7 +65,9 @@ extension.
 
 ### `elements` *structure*
 
-A fresh list of the elements, in carrier order.
+A fresh list of the elements, in carrier order. On a structure whose elements can't be
+listed, this and every function that goes through a whole carrier signals
+[`not-enumerable`](conditions.md).
 
 ### `cardinality` *structure*
 
@@ -167,7 +180,12 @@ it fails.
 | `:absorption` | *x* ∈ *x* ∧ (*x* ∨ *y*) and *x* ∈ *x* ∨ (*x* ∧ *y*) |
 | `:strong` | if *y* ∈ *x* ∨ *y*, then *x* ∧ *y* = *x* (Rasouli and Davvaz, 2010) |
 | `:konstantinidou-mittas` | if *x* ∈ *x* ∨ *y*, then *x* ∧ *y* = *y* (Konstantinidou and Mittas, 1977) |
-| `:preorder` | the relation an m-hyperlattice was built from is reflexive and transitive |
+| `:preorder` | ≤ is reflexive and transitive |
+| `:antisymmetric` | *x* ≤ *y* and *y* ≤ *x* give *x* = *y* |
+| `:order` | *x* ≤ *y*, *y* ∈ *x* ∨ *y* and *x* ∈ *x* ∧ *y* say the same, and ≤ is a partial order |
+| `:minimal-bounds` | *x* ∨ *y* is the set of the minimal upper bounds, and *x* ∧ *y* that of the maximal lower bounds |
+| `:bounds` | *x* ∨ *y* is the set of the least upper bounds, and *x* ∧ *y* that of the greatest lower bounds |
+| `:bounded` | there is a zero below every element and a unit above every element |
 | `:probability-normalized` | P(0) = 0 and P(1) = 1 |
 | `:probability-monotone` | *x* ≤ *y* implies P(*x*) ≤ P(*y*) |
 | `:probability-strictly-monotone` | *x* < *y* implies P(*x*) < P(*y*) |
@@ -189,32 +207,39 @@ it fails.
 | `:decoherence-orthogonal-additive` | D(*x* ∨ *y*, *z*) = D(*x*, *z*) + D(*y*, *z*) when *x* ≤ *y*⊥ |
 | `:decoherence-strongly-positive` | the matrix of all the values of D is positive semidefinite |
 
-Each class requires the axioms of its superclasses and its own. A
-superlattice requires the non-empty, idempotent, commutative and
-associative axioms of both operations and `:absorption`; a hyperlattice
-adds `:meet-single-valued`; a lattice adds `:join-single-valued`; a
-probabilistic lattice adds `:probability-normalized`,
-`:probability-strictly-monotone` and `:probability-valuation`. A quantum
-measure structure adds `:measure-normalized`, `:measure-non-negative` and
-`:third-sum-rule` to a hyperlattice's, and a decoherence structure adds
-`:decoherence-hermitian` and `:decoherence-additive` to those. An
-ortholattice adds the three `:orthocomplement-` axioms to a lattice's, an
-orthomodular lattice `:orthomodular` to those, a quantum lattice the three
-`:state-` axioms, and one with a decoherence functional
-`:decoherence-hermitian`, `:decoherence-orthogonal-zero`,
-`:decoherence-orthogonal-additive` and `:decoherence-strongly-positive`. An
-m-hyperlattice requires `:preorder` and the two non-empty axioms.
+Each class requires the axioms of its superclasses and its own, and
+[`structure-axioms`](#structure-axioms-structure) lists them:
 
-An [orthomodular hyperlattice](orthomodular-hyperlattice.md) adds `:strong`,
-the four axioms of an orthomodular lattice and `:orthogonal-join` to a
-hyperlattice's, and a [quantum hyperlattice](quantum-hyperlattice.md) those of
-a state or a decoherence functional. In all of these but `:strong` the join ∨
-is ⊔, the join of the lattice that the meet gives. On a lattice that is its
-own join, so an orthomodular lattice requires both `:strong` and
-`:orthogonal-join`, which every lattice satisfies. The
-class's list is computed by an internal generic function with the
+| Type | Axioms of its own |
+| --- | --- |
+| [`preordered-set`](preordered-set.md) | `:preorder` |
+| [`poset`](poset.md) | `:antisymmetric` |
+| [`generalized-lattice`](generalized-lattice.md) | the non-empty and the commutative axioms of both operations, and `:order` |
+| [`multilattice`](multilattice.md) | `:minimal-bounds` |
+| [`superlattice`](superlattice.md) | the non-empty, idempotent, commutative and associative axioms of both operations, and `:absorption` |
+| [`ordered-superlattice`](ordered-superlattice.md) | none: those of a generalized lattice and of a superlattice |
+| [`m-hyperlattice`](m-hyperlattice.md) | `:preorder`, `:bounds` |
+| [`hyperlattice`](hyperlattice.md) | `:meet-single-valued` |
+| [`strong-hyperlattice`](strong-hyperlattice.md) | `:strong` |
+| [`lattice`](lattice.md) | `:join-single-valued` |
+| [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) | `:bounded`, `:probability-normalized`, `:probability-strictly-monotone`, `:hyper-valuation` |
+| [`probabilistic-lattice`](probabilistic-lattice.md) | `:probability-valuation` |
+| [`quantum-measure-hyperlattice`](quantum-measure.md) | `:bounded`, `:measure-normalized`, `:measure-non-negative`, `:third-sum-rule` |
+| [`decoherence-hyperlattice`](quantum-measure.md) | `:decoherence-hermitian`, `:decoherence-additive` |
+| [`ortholattice`](ortholattice.md) | `:bounded` and the three `:orthocomplement-` axioms |
+| [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md) | `:bounded`, the three `:orthocomplement-` axioms, `:orthomodular`, `:orthogonal-join` |
+| [`quantum-hyperlattice`](quantum-hyperlattice.md) | the three `:state-` axioms |
+| [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md) | `:decoherence-hermitian`, `:decoherence-orthogonal-zero`, `:decoherence-orthogonal-additive`, `:decoherence-strongly-positive` |
+
+An axiom that follows from others is not listed twice: a hyperlattice is a poset, but
+its meet's laws give the order, so neither `:preorder` nor `:antisymmetric` is in its
+list. In the axioms of an orthomodular hyperlattice and of a state the join ∨ is ⊔,
+the join of the lattice that the meet gives.
+
+The class's list is computed by an internal generic function with the
 `append` method combination, so a subclass adds its axioms without
-restating its superclasses'.
+restating its superclasses'. The axioms of a structure whose elements can't be listed
+hold by theorem, and checking them signals [`not-enumerable`](conditions.md).
 
 ### `axiom-description` *axiom*
 
@@ -232,7 +257,8 @@ given to its constructor.
 
 ```lisp
 (structure-axioms (make-m-hyperlattice '(0 1) #'<=))
-;; => (:PREORDER :JOIN-NONEMPTY :MEET-NONEMPTY)
+;; => (:JOIN-NONEMPTY :MEET-NONEMPTY :JOIN-IDEMPOTENT :MEET-IDEMPOTENT :JOIN-COMMUTATIVE
+;;     :MEET-COMMUTATIVE :JOIN-ASSOCIATIVE :MEET-ASSOCIATIVE :ABSORPTION :PREORDER :BOUNDS)
 ```
 
 ### `axiom-violations` *structure* `&key` *axioms*
@@ -267,8 +293,9 @@ join and meet are commutative the two are the same condition with *x* and
 *y* renamed, so on every valid structure they agree; both names are kept
 because the literature uses both. Kehayopulu (2019) recommends treating
 the Konstantinidou–Mittas condition as an extra property rather than part
-of the definition of a hyperlattice, and the library does so: a
-constructor requires it only when `:extra-axioms` names it.
+of the definition of a hyperlattice, and the library does so: the class
+`hyperlattice` doesn't require it, and [`strong-hyperlattice`](strong-hyperlattice.md)
+does.
 
 ```lisp
 (strong-p *h*)                     ; => NIL
@@ -279,17 +306,17 @@ constructor requires it only when `:extra-axioms` names it.
 
 The order of a structure is *x* ≤ *y* when *x* ∈ *x* ∧ *y*. On a
 hyperlattice that means *x* ∧ *y* = *x*, a partial order. On a Morgado
-hyperlattice it is the preorder it was built from. On a general
-superlattice it need not be a partial order, and the functions on chains
-and antichains assume that it is.
+hyperlattice it is the preorder it was built from. On a
+[preordered set](preordered-set.md) or a [poset](poset.md) it is the relation you
+gave. On a superlattice made with `:ordered nil` it need not be reflexive or
+transitive. `covers`, `longest-chain`, `height`, `maximum-antichain` and `width` have
+no meaning there, and signal [`hyperlattice-error`](conditions.md).
 
 ### `leq` *structure a b*
 
 ### `lt` *structure a b*
 
 *a* ≤ *b*, and *a* < *b* (*a* ≤ *b* and not *b* ≤ *a*).
-[`m-hyperlattice`](m-hyperlattice.md) has a method of its own for `leq`,
-which reads the preorder directly.
 
 ### `join-leq` *structure a b*
 
@@ -478,13 +505,17 @@ True when *source* and *target* are isomorphic.
 
 ### `direct-product` *first second* `&key` *check*
 
-The method on `finite-hyperstructure` × `finite-hyperstructure` signals
-[`hyperlattice-error`](conditions.md): no direct product is defined for
-two structures that share no class with a product. The subclasses define
-it; see [superlattices](superlattice.md).
+The product by pairs, of the most specific type that both factors share; see
+[superlattices](superlattice.md). When they share an order and no more, the product is
+an order without a join or meet. When they share neither an order nor the laws of a
+superlattice, it signals [`hyperlattice-error`](conditions.md).
 
 ```lisp
-(handler-case (direct-product (make-m-hyperlattice '(0 1) #'<=) *n5*)
+(type-of (direct-product (make-m-hyperlattice '(0 1) #'<=) *n5*))  ; => M-HYPERLATTICE
+(type-of (direct-product (make-poset '(0 1) #'<=) *n5*))           ; => POSET
+(handler-case (direct-product (make-poset '(0 1) #'<=)
+                              (make-superlattice '(0 1) (constantly '(0 1)) (constantly '(0 1))
+                                                 :ordered nil))
   (hyperlattice-error () :no-product))
 ;; => :NO-PRODUCT
 ```

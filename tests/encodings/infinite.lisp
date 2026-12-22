@@ -155,8 +155,11 @@ TYPE-ERROR for a class that STRUCTURE is not of."
 
 (deftest not-enumerable-says-what-it-is
     (:suite encodings
-     :claim "NOT-ENUMERABLE is a HYPERLATTICE-ERROR and a TYPE-ERROR, whose datum is the structure and whose expected type is FINITE-HYPERSTRUCTURE")
+     :claim "NOT-ENUMERABLE is a HYPERLATTICE-ERROR and a TYPE-ERROR, whose datum is the structure and whose expected type is FINITE-HYPERSTRUCTURE, which the structure is not")
   (let ((lattice (make-projection-lattice 2)))
+    (expect (typep lattice 'hyperstructure))
+    (expect (not (typep lattice 'finite-hyperstructure)))
+    (expect (not (typep (make-poset '(0 1) #'<=) 'finite-hyperstructure)))
     (handler-case (progn (elements lattice)
                          (expect nil "ELEMENTS signals"))
       (not-enumerable (condition)

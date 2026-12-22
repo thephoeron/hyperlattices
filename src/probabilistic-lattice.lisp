@@ -25,7 +25,7 @@
 
 (defclass probabilistic-lattice (lattice probabilistic-hyperlattice)
   ()
-  (:documentation "A finite lattice with an L-probability function P (Narens, Def. 4.8):
+  (:documentation "A lattice with an L-probability function P (Narens, Def. 4.8):
 P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and
 P(x join y) + P(x meet y) = P(x) + P(y). Make instances with
 MAKE-PROBABILISTIC-LATTICE or HEIGHT-PROBABILITY. It is also a

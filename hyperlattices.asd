@@ -4,11 +4,11 @@
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 
 (defsystem "hyperlattices"
-  :description "Finite lattices, hyperlattices, superlattices, Morgado hyperlattices,
-probabilistic lattices and hyperlattices, quantum measures, ortholattices,
-quantum lattices and quantum hyperlattices, organized by algebraic data type
-behind one generic interface, following the axioms of the published
-literature."
+  :description "Posets, lattices, hyperlattices, superlattices, Morgado hyperlattices,
+multilattices, probabilistic lattices and hyperlattices, quantum measures,
+ortholattices, quantum lattices and quantum hyperlattices, finite or computed on
+demand, organized by algebraic data type in a class hierarchy that follows from
+the axioms, behind one generic interface."
   :author "\"the Phoeron\" Colin J.E. Lupton"
   :mailto "thephoeron@protonmail.com"
   :license "MIT"

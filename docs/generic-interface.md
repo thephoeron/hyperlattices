@@ -13,10 +13,12 @@ can implement it with `defmethod`.
 
 Each generic function has three kinds of method:
 
-- **The methods of the types.** Every operation that makes sense for
-  every type has its method on
-  [`finite-hyperstructure`](finite-hyperstructure.md), the class every
-  type specializes. The properties that are defined only for lattices
+- **The methods of the types.** An operation that needs a join or a meet has its
+  method on [`hyperstructure`](hyperstructure.md), the class of every type that has
+  them, and one that needs only the elements or their order has it on
+  [`preordered-set`](preordered-set.md) as well. They are documented on
+  [finite hyperstructures](finite-hyperstructure.md). The properties that are defined
+  only for lattices
   have their methods on [`lattice`](lattice.md), the probabilities
   theirs on [`hyperlattice`](hyperlattice.md), [`lattice`](lattice.md)
   and [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), and
@@ -28,15 +30,15 @@ Each generic function has three kinds of method:
   [`quantum-lattice`](quantum-lattice.md) and
   [`decoherence-quantum-lattice`](quantum-lattice.md). A
   subclass adds a method where it has something more specific to do:
-  [`m-hyperlattice`](m-hyperlattice.md) reads its preorder for `leq`,
-  and [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md)
+  [`projection-lattice`](projection-hyperlattice.md) knows without a search that it is
+  modular, and [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md)
   and [`lattice`](lattice.md) each make the `direct-product` of their
   own class.
 - **A method on `t`** for the structure arguments, which signals
   `type-error` when one of them is of no type the function applies to,
-  naming the argument and the type it should have. For the four functions
-  that apply to two unrelated classes, such as `probability`, that type is
-  `(or probabilistic-hyperlattice quantum-lattice)`. A lattice property
+  naming the argument and the type it should have. For a function that applies to
+  unrelated classes, such as `probability`, that type is
+  `(or probabilistic-hyperlattice quantum-hyperlattice)`. A lattice property
   called on a hyperlattice that is not a lattice signals `type-error`,
   as does any operation called on something that is not a structure.
 - **Method combination where it helps.** The axioms each class requires
@@ -45,17 +47,21 @@ Each generic function has three kinds of method:
   without restating them, and every constructor checks them in
   `initialize-instance :after`.
 
-`direct-product` is the exception to the second kind: its method on two
-`finite-hyperstructure`s signals [`hyperlattice-error`](conditions.md),
-as it did in 1.0, when the two factors share no class that has a product.
+A function that goes through a whole carrier signals
+[`not-enumerable`](conditions.md) for a structure whose elements can't be listed. That
+is a `type-error` too, whose datum is the structure.
+
+`direct-product` is the exception to the second kind: it signals
+[`hyperlattice-error`](conditions.md) for two factors that share no class with a
+product.
 
 ```lisp
 (handler-case (cardinality 42)
   (type-error (c) (list (type-error-datum c) (type-error-expected-type c))))
-;; => (42 (OR FINITE-HYPERSTRUCTURE PROJECTION-INDEX))
+;; => (42 (OR FINITE-HYPERSTRUCTURE PREORDERED-SET PROJECTION-INDEX))
 (handler-case (modular-p (lashkenari-davvaz-hyperlattice))
   (type-error (c) (type-error-expected-type c)))
-;; => (OR LATTICE PROJECTION-LATTICE)
+;; => LATTICE
 (class-name (class-of (direct-product (chain-lattice 2) (chain-lattice 2))))
 ;; => LATTICE
 (class-name (class-of (direct-product (chain-lattice 2) (lashkenari-davvaz-hyperlattice))))
@@ -72,49 +78,49 @@ Documented on [finite hyperstructures](finite-hyperstructure.md).
 
 | Generic function | Methods on |
 | --- | --- |
-| `elements` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-index`](projection-hyperlattice.md) |
-| `cardinality` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-index`](projection-hyperlattice.md) |
-| `element-p` *structure* *object* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-index`](projection-hyperlattice.md) |
-| `join-set` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `meet-set` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `join` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `meet` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `join-sets` *structure* *as* *bs* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `meet-sets` *structure* *as* *bs* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `in-join-p` *structure* *z* *x* *y* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `equal-elements-p` *structure* *x* *y* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-index`](projection-hyperlattice.md) |
-| `structure-axioms` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `axiom-violations` *structure* `&key` *axioms* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `valid-p` *structure* `&key` *axioms* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `check-axioms` *structure* `&key` *axioms* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `strong-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `konstantinidou-mittas-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `leq` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md), [`m-hyperlattice`](m-hyperlattice.md), [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-index`](projection-hyperlattice.md) |
-| `lt` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-index`](projection-hyperlattice.md) |
-| `join-leq` *structure* *a* *b* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `covers` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-index`](projection-hyperlattice.md) |
-| `bottom` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `top` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `bounded-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `principal-ideal` *structure* *a* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `principal-filter` *structure* *a* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `longest-chain` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `height` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `maximum-antichain` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `width` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `complements` *structure* *x* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `complemented-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `distributive-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md), [`projection-lattice`](projection-hyperlattice.md) |
-| `s-distributive-p` *structure* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `subhyperlattice-p` *structure* *subset* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `ideal-p` *structure* *subset* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `filter-p` *structure* *subset* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `prime-ideal-p` *structure* *subset* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `congruence-p` *structure* *classes* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `print-tables` *structure* `&optional` *stream* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `homomorphism-p` *source* *target* *function* `&key` *mode* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `isomorphism` *source* *target* | [`finite-hyperstructure`](finite-hyperstructure.md) |
-| `isomorphic-p` *source* *target* | [`finite-hyperstructure`](finite-hyperstructure.md) |
+| `elements` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-index`](projection-hyperlattice.md) |
+| `cardinality` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-index`](projection-hyperlattice.md) |
+| `element-p` *structure* *object* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-index`](projection-hyperlattice.md) |
+| `join-set` *structure* *a* *b* | [`hyperstructure`](hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md) |
+| `meet-set` *structure* *a* *b* | [`hyperstructure`](hyperstructure.md) |
+| `join` *structure* *a* *b* | [`hyperstructure`](hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md) |
+| `meet` *structure* *a* *b* | [`hyperstructure`](hyperstructure.md) |
+| `join-sets` *structure* *as* *bs* | [`hyperstructure`](hyperstructure.md) |
+| `meet-sets` *structure* *as* *bs* | [`hyperstructure`](hyperstructure.md) |
+| `in-join-p` *structure* *z* *x* *y* | [`hyperstructure`](hyperstructure.md), [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md) |
+| `equal-elements-p` *structure* *x* *y* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-index`](projection-hyperlattice.md) |
+| `structure-axioms` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md) |
+| `axiom-violations` *structure* `&key` *axioms* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md) |
+| `valid-p` *structure* `&key` *axioms* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md) |
+| `check-axioms` *structure* `&key` *axioms* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md) |
+| `strong-p` *structure* | [`hyperstructure`](hyperstructure.md), [`projection-structure`](projection-hyperlattice.md) |
+| `konstantinidou-mittas-p` *structure* | [`hyperstructure`](hyperstructure.md), [`projection-structure`](projection-hyperlattice.md) |
+| `leq` *structure* *a* *b* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-index`](projection-hyperlattice.md) |
+| `lt` *structure* *a* *b* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-index`](projection-hyperlattice.md), [`projection-structure`](projection-hyperlattice.md) |
+| `join-leq` *structure* *a* *b* | [`hyperstructure`](hyperstructure.md) |
+| `covers` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-index`](projection-hyperlattice.md) |
+| `bottom` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-structure`](projection-hyperlattice.md) |
+| `top` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-structure`](projection-hyperlattice.md) |
+| `bounded-p` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-structure`](projection-hyperlattice.md) |
+| `principal-ideal` *structure* *a* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md) |
+| `principal-filter` *structure* *a* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md) |
+| `longest-chain` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md) |
+| `height` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md), [`projection-structure`](projection-hyperlattice.md) |
+| `maximum-antichain` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md) |
+| `width` *structure* | [`preordered-set`](preordered-set.md), [`hyperstructure`](hyperstructure.md) |
+| `complements` *structure* *x* | [`hyperstructure`](hyperstructure.md) |
+| `complemented-p` *structure* | [`hyperstructure`](hyperstructure.md) |
+| `distributive-p` *structure* | [`hyperstructure`](hyperstructure.md), [`projection-lattice`](projection-hyperlattice.md) |
+| `s-distributive-p` *structure* | [`hyperstructure`](hyperstructure.md) |
+| `subhyperlattice-p` *structure* *subset* | [`hyperstructure`](hyperstructure.md) |
+| `ideal-p` *structure* *subset* | [`hyperstructure`](hyperstructure.md) |
+| `filter-p` *structure* *subset* | [`hyperstructure`](hyperstructure.md) |
+| `prime-ideal-p` *structure* *subset* | [`hyperstructure`](hyperstructure.md) |
+| `congruence-p` *structure* *classes* | [`hyperstructure`](hyperstructure.md) |
+| `print-tables` *structure* `&optional` *stream* | [`hyperstructure`](hyperstructure.md) |
+| `homomorphism-p` *source* *target* *function* `&key` *mode* | [`hyperstructure`](hyperstructure.md) |
+| `isomorphism` *source* *target* | [`hyperstructure`](hyperstructure.md) |
+| `isomorphic-p` *source* *target* | [`hyperstructure`](hyperstructure.md) |
 
 ## Lattices
 
@@ -157,7 +163,7 @@ both.
 | --- | --- |
 | `make-probabilistic-hyperlattice` *hyperlattice* *probability* `&key` *reading* *check* | [`hyperlattice`](probabilistic-hyperlattice.md), [`lattice`](probabilistic-hyperlattice.md) |
 | `hyper-valuation-p` *hyperlattice* *probability* `&key` *reading* | [`hyperlattice`](probabilistic-hyperlattice.md) |
-| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `probabilities` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
 | `probability-reading` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
 
@@ -176,8 +182,8 @@ structure is a quantum measure structure, so the first six apply to both.
 | `interference` *structure* `&rest` *elements* | [`quantum-measure-hyperlattice`](quantum-measure.md) |
 | `make-decoherence-hyperlattice` *hyperlattice* *functional* `&key` *check* | [`hyperlattice`](quantum-measure.md) |
 | `decoherence-functional-p` *hyperlattice* *functional* | [`hyperlattice`](quantum-measure.md) |
-| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
-| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 
 ## Ortholattices
 
@@ -188,9 +194,9 @@ Documented on [ortholattices and orthomodular lattices](ortholattice.md).
 | `make-ortholattice` *lattice* *orthocomplement* `&key` *check* | [`lattice`](ortholattice.md) |
 | `make-orthomodular-lattice` *lattice* *orthocomplement* `&key` *check* | [`lattice`](ortholattice.md) |
 | `orthocomplementations` *lattice* | [`lattice`](ortholattice.md) |
-| `orthocomplement` *structure* *x* | [`ortholattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `orthogonal-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `commutes-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
+| `orthocomplement` *structure* *x* | [`ortholattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`projection-structure`](projection-hyperlattice.md) |
+| `orthogonal-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`projection-structure`](projection-hyperlattice.md) |
+| `commutes-p` *structure* *x* *y* | [`ortholattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`projection-structure`](projection-hyperlattice.md) |
 | `orthomodular-p` *structure* | [`ortholattice`](ortholattice.md), [`projection-lattice`](projection-hyperlattice.md) |
 | `blocks` *structure* | [`orthomodular-lattice`](ortholattice.md) |
 
@@ -201,8 +207,8 @@ Documented on [orthomodular hyperlattices](orthomodular-hyperlattice.md).
 | Generic function | Methods on |
 | --- | --- |
 | `make-orthomodular-hyperlattice` *hyperlattice* *orthocomplement* `&key` *check* | [`hyperlattice`](orthomodular-hyperlattice.md), [`lattice`](orthomodular-hyperlattice.md) |
-| `superposition-hyperlattice` *lattice* `&key` *check* | [`lattice`](orthomodular-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md) |
-| `meet-lattice` *structure* | [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
+| `superposition-hyperlattice` *lattice* `&key` *check* | [`lattice`](orthomodular-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md) |
+| `meet-lattice` *structure* | [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
 
 ## Quantum lattices
 
@@ -216,10 +222,10 @@ Documented on [quantum lattices](quantum-lattice.md). `probability` and
 | `state-p` *lattice* *state* | [`orthomodular-lattice`](quantum-lattice.md), [`orthomodular-hyperlattice`](quantum-hyperlattice.md) |
 | `find-state` *lattice* | [`orthomodular-lattice`](quantum-lattice.md) |
 | `estimate-state` *lattice* *contexts* | [`orthomodular-lattice`](quantum-lattice.md) |
-| `mix-states` *first* *second* *weight* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `mix-states` *first* *second* *weight* | [`quantum-hyperlattice`](quantum-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `make-decoherence-quantum-lattice` *lattice* *functional* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
 | `born-lattice` *lattice* *projectors* *density* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
-| `conditional-quasiprobability` *structure* *x* *given* | [`decoherence-quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `conditional-quasiprobability` *structure* *x* *given* | [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `representing-density-matrix` *lattice* *projectors* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
 
 ## Quantum hyperlattices
@@ -244,7 +250,7 @@ class.
 | `encode-basis` *encoding* *factors* *vectors* | the name [`tensor-train`](tensor-train.md) |
 | `encode-product` *encoding* *factors* *vectors* | the name [`tensor-train`](tensor-train.md) |
 | `decode-basis` *basis* | [`tensor-train`](tensor-train.md) |
-| `factor-dimensions` *object* | [`tensor-train`](tensor-train.md), [`projection`](projection-hyperlattice.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
+| `factor-dimensions` *object* | [`tensor-train`](tensor-train.md), [`projection`](projection-hyperlattice.md), [`projection-structure`](projection-hyperlattice.md) |
 | `basis-size` *basis* | [`tensor-train`](tensor-train.md) |
 | `cut-sizes` *basis* | [`tensor-train`](tensor-train.md) |
 | `canonical-form` *basis* | [`tensor-train`](tensor-train.md) |
@@ -266,26 +272,26 @@ functions above that apply to them.
 | --- | --- |
 | `make-projection-hyperlattice` *factors* `&key` *encoding* | `integer`, `list` |
 | `make-projection-lattice` *factors* `&key` *encoding* | `integer`, `list` |
-| `projection-onto` *structure* *vectors* | [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `product-vector` *structure* *vectors* | [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `superpose` *structure* *weights* *vectors* | [`projection-hyperlattice`](projection-hyperlattice.md) |
+| `projection-onto` *structure* *vectors* | [`projection-structure`](projection-hyperlattice.md) |
+| `product-vector` *structure* *vectors* | [`projection-structure`](projection-hyperlattice.md) |
+| `superpose` *structure* *weights* *vectors* | [`projection-structure`](projection-hyperlattice.md) |
 | `projection-rank` *projection* | [`projection`](projection-hyperlattice.md) |
 | `projection-basis` *projection* | [`projection`](projection-hyperlattice.md) |
 | `projection-matrix` *projection* | [`projection`](projection-hyperlattice.md) |
-| `associativity-witness` *structure* *x* *y* *w* *z* | [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `element-key` *structure* *element* | [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `write-element` *structure* *element* *sink* | [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `read-element` *structure* *source* | [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `make-projection-quantum-hyperlattice` *structure* *state* | [`projection-hyperlattice`](projection-hyperlattice.md) |
-| `density-matrix` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
-| `state-support` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
-| `purity` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
-| `equal-states-p` *first* *second* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
-| `conditional-state` *structure* *given* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `associativity-witness` *structure* *x* *y* *w* *z* | [`projection-structure`](projection-hyperlattice.md) |
+| `element-key` *structure* *element* | [`projection-structure`](projection-hyperlattice.md) |
+| `write-element` *structure* *element* *sink* | [`projection-structure`](projection-hyperlattice.md) |
+| `read-element` *structure* *source* | [`projection-structure`](projection-hyperlattice.md) |
+| `make-projection-quantum-hyperlattice` *structure* *state* | [`projection-structure`](projection-hyperlattice.md) |
+| `density-matrix` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `state-support` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `purity` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `equal-states-p` *first* *second* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `conditional-state` *structure* *given* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
 | `tensor-product` *first* *second* | two of [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection`](projection-hyperlattice.md) |
-| `reduced-state` *structure* *positions* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
-| `schmidt-ranks` *object* | [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
-| `make-projection-index` *structure* | [`projection-hyperlattice`](projection-hyperlattice.md) |
+| `reduced-state` *structure* *positions* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `schmidt-ranks` *object* | [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `make-projection-index` *structure* | [`projection-structure`](projection-hyperlattice.md) |
 | `store-element` *index* *x* | [`projection-index`](projection-hyperlattice.md) |
 | `stored-position` *index* *x* | [`projection-index`](projection-hyperlattice.md) |
 | `stored-element` *index* *position* | [`projection-index`](projection-hyperlattice.md) |
@@ -302,7 +308,7 @@ on the quantum classes take the further keyword `:weight`.
 
 | Generic function | Methods on |
 | --- | --- |
-| `direct-product` *first* *second* `&key` *check* | [`superlattice`](superlattice.md), [`hyperlattice`](hyperlattice.md), [`lattice`](lattice.md), [`ortholattice`](ortholattice.md), [`orthomodular-lattice`](ortholattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`quantum-lattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
+| `direct-product` *first* *second* `&key` *check* | [`preordered-set`](preordered-set.md), [`poset`](poset.md), [`generalized-lattice`](generalized-lattice.md), [`multilattice`](multilattice.md), [`superlattice`](superlattice.md), [`ordered-superlattice`](ordered-superlattice.md), [`m-hyperlattice`](m-hyperlattice.md), [`hyperlattice`](hyperlattice.md), [`strong-hyperlattice`](strong-hyperlattice.md), [`lattice`](lattice.md), [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`ortholattice`](ortholattice.md), [`orthomodular-lattice`](ortholattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`quantum-lattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-hyperlattice.md) |
 
 ## Using the interface
 

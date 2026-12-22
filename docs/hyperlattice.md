@@ -23,31 +23,34 @@ operation ∧ such that, for all *x*, *y*, *z*:
 3. *x* ∨ *y* = *y* ∨ *x* and *x* ∧ *y* = *y* ∧ *x*
 4. *x* ∈ *x* ∧ (*x* ∨ *y*) and *x* ∈ *x* ∨ (*x* ∧ *y*)
 
-These are the four axioms as Soltani Lashkenari and Davvaz (2017)
+The meet orders it: *x* ≤ *y* when *x* ∧ *y* = *x*. These are the four axioms as Soltani Lashkenari and Davvaz (2017)
 restate them. Konstantinidou and Mittas add a fifth, *x* ∈ *x* ∨ *y*
 implies *x* ∧ *y* = *y*; Kehayopulu (2019) argues that it is better
 treated as an additional property, and the library does so (see
-[`konstantinidou-mittas-p`](finite-hyperstructure.md#axioms)).
+[`konstantinidou-mittas-p`](finite-hyperstructure.md#axioms)). With a commutative
+join and meet it says the same as *strong*: *y* ∈ *x* ∨ *y* only when *x* ≤ *y*.
 
 The class `hyperlattice` is a subclass of
-[`superlattice`](superlattice.md) and the superclass of
-[`lattice`](lattice.md). The package exports the class, its constructor
-and one example. It uses `common-lisp`,
-`hyperlattices/generic-interface` and `hyperlattices/conditions`.
+[`superlattice`](superlattice.md) and of [`poset`](poset.md). Under it are
+[`strong-hyperlattice`](strong-hyperlattice.md), which `make-hyperlattice` makes
+unless told otherwise, and with it [`lattice`](lattice.md). The package exports the
+class, its constructor and one example.
 
 ## The class
 
 ### `hyperlattice`
 
-A finite join hyperlattice: a superlattice whose meet is single-valued.
-Its required axioms are a superlattice's and `:meet-single-valued`.
+A join hyperlattice: a superlattice whose meet is single-valued. Its
+required axioms are a superlattice's and `:meet-single-valued`. Its join need not
+agree with its order.
 
-### `make-hyperlattice` *elements join meet* `&key` *test check extra-axioms*
+### `make-hyperlattice` *elements join meet* `&key` *test check strong extra-axioms*
 
-Make a join hyperlattice on *elements*. *join* returns a list of
-elements, *meet* returns one element. *extra-axioms* may name `:strong`
-or `:konstantinidou-mittas` to require those conditions too. *test* and
-*check* are as for [`make-superlattice`](superlattice.md).
+Make a [`strong-hyperlattice`](strong-hyperlattice.md) on *elements*, or with
+*strong* `nil` a `hyperlattice`, whose join need not agree with its order. *join*
+returns a list of elements, *meet* returns one element. *extra-axioms* may name more
+conditions to require. *test* and *check* are as for
+[`make-superlattice`](superlattice.md).
 
 On 0, 1 and 2, with the meet `min` and the join of *x* and *y* every
 element at or above `max(x, y)`:
@@ -61,18 +64,28 @@ element at or above `max(x, y)`:
 (join-set *u* 0 1)                 ; => (1 2)
 (join-set *u* 1 1)                 ; => (1 2)
 (meet *u* 1 2)                     ; => 1
-(strong-p *u*)                     ; => T
+(type-of *u*)                      ; => STRONG-HYPERLATTICE
 ```
 
 1 ∨ 1 = {1, 2}, which contains 1, as idempotence asks. This structure is
 the [upset hyperlattice](lattice.md) of the chain 0 < 1 < 2.
+
+With the join {0, 1} for every pair of 0 and 1, the four axioms hold. But
+0 ∈ 1 ∨ 0, and 1 ≤ 0 doesn't hold, so it has to be asked for:
+
+```lisp
+(make-hyperlattice '(0 1) (constantly '(0 1)) #'min)
+;; signals AXIOM-VIOLATION: Axiom :STRONG (if y is in x join y, then x meet y = x) fails for 1, 0.
+(type-of (make-hyperlattice '(0 1) (constantly '(0 1)) #'min :strong nil))
+;; => HYPERLATTICE
+```
 
 ### `lashkenari-davvaz-hyperlattice`
 
 The three-element join hyperlattice of Example 3 in Soltani Lashkenari
 and Davvaz (2017), on `:a`, `:b` and `:c`, with *b* ∨ *c* = {*a*, *b*,
 *c*}. It satisfies the four axioms, but it is neither strong nor
-Konstantinidou–Mittas. The extracted text of the paper prints
+Konstantinidou–Mittas, so it is of class `hyperlattice`. The extracted text of the paper prints
 *c* ∧ *b* = *b*, which contradicts *b* ∧ *c* = *a* and commutativity; the
 library uses *c* ∧ *b* = *a*.
 
@@ -91,7 +104,8 @@ library uses *c* ∧ *b* = *a*.
 
 The method on `hyperlattice` × `hyperlattice`: the direct product as for
 [superlattices](superlattice.md), made a hyperlattice. It runs for a
-hyperlattice and a lattice too, since a lattice is a hyperlattice.
+hyperlattice that isn't strong and a lattice too, since a lattice is a hyperlattice.
+Two strong ones have a [method of their own](strong-hyperlattice.md).
 
 ```lisp
 (type-of (direct-product *h* (chain-lattice 2)))   ; => HYPERLATTICE

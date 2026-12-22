@@ -11,24 +11,27 @@ is `max` on integers, `union` on sets, the least common multiple on the
 divisors of a number; meet is `min`, `intersection`, the greatest common
 divisor.
 
-Every lattice is a hyperlattice whose joins are singletons, so the class
-`lattice` is a subclass of [`hyperlattice`](hyperlattice.md), and it
-uses every method of [`finite-hyperstructure`](finite-hyperstructure.md)
-for the operations, the order and the properties there. This page
-documents what is particular to lattices: the constructors, the example
+Every lattice is a strong hyperlattice whose joins are singletons, a multilattice
+in which any two elements have one nearest bound on each side, and an m-hyperlattice
+on its own order. So the class `lattice` is a subclass of
+[`strong-hyperlattice`](strong-hyperlattice.md), of [`multilattice`](multilattice.md)
+and of [`m-hyperlattice`](m-hyperlattice.md), and it uses the methods of
+[every hyperstructure](finite-hyperstructure.md) for the operations, the order and
+the properties there.
+
+![Hasse diagram of the types from preordered sets and hyperstructures down to lattices](assets/images/hasse/types-to-lattices.svg)
+This page documents what is particular to lattices: the constructors, the example
 lattices, the upset hyperlattice, and the properties defined only on
 lattices, whose generic functions have their methods on `lattice`.
-[`probabilistic-lattice`](probabilistic-lattice.md) is its subclass.
-
-The package uses `common-lisp`, `hyperlattices/generic-interface` and
-`hyperlattices/conditions`.
 
 ## The class
 
 ### `lattice`
 
-A finite lattice: a hyperlattice whose join is single-valued too. Its
-required axioms are a hyperlattice's and `:join-single-valued`.
+A lattice: a hyperlattice whose join is single-valued too. Its required axioms are
+those of its superclasses and `:join-single-valued`. In a finite lattice they are
+checked through the order, with a step for each pair of elements. When that fails they
+are checked one by one, so that the condition names the axiom that is broken.
 
 ### `make-lattice` *elements join meet* `&key` *test check*
 
@@ -111,13 +114,13 @@ elements it is never distributive: 0 ∧ (0 ∨ 0) = {0}, but
 (0 ∧ 0) ∨ (0 ∧ 0) is the whole carrier. That of an
 [orthomodular lattice](ortholattice.md) is an
 [orthomodular hyperlattice](orthomodular-hyperlattice.md), a subclass of
-`hyperlattice` that keeps the orthocomplement.
+`strong-hyperlattice` that keeps the orthocomplement.
 
 ```lisp
 (defparameter *u* (upset-hyperlattice (chain-lattice 3)))
 
 (join-set *u* 0 1)                 ; => (1 2)
-(type-of *u*)                      ; => HYPERLATTICE
+(type-of *u*)                      ; => STRONG-HYPERLATTICE
 (distributive-p *u*)               ; => NIL, (0 0 0)
 ```
 

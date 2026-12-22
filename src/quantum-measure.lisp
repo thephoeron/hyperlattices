@@ -47,7 +47,7 @@
 (defclass quantum-measure-hyperlattice (hyperlattice)
   ((reading :initarg :reading :initform :least :reader measure-reading
             :documentation "The reading of the third sum rule on joins: :LEAST or :EVERY."))
-  (:documentation "A finite bounded join hyperlattice with a quantum measure mu (Sorkin 1994):
+  (:documentation "A bounded join hyperlattice with a quantum measure mu (Sorkin 1994):
 mu(0) = 0, mu(1) = 1, mu >= 0 and I3 = 0 on every triple of non-zero elements
 with pairwise meets 0, under its reading. Make instances with
 MAKE-QUANTUM-MEASURE-HYPERLATTICE."))
@@ -59,14 +59,14 @@ makes one from a STRONG-HYPERLATTICE."))
 
 (defclass quantum-measure-lattice (lattice strong-quantum-measure-hyperlattice)
   ()
-  (:documentation "A finite lattice with a quantum measure. Every join is one element, so
+  (:documentation "A lattice with a quantum measure. Every join is one element, so
 the two readings agree. Make instances with MAKE-QUANTUM-MEASURE-HYPERLATTICE
 on a LATTICE."))
 
 (defclass decoherence-hyperlattice (quantum-measure-hyperlattice)
   ()
   (:default-initargs :reading :every)
-  (:documentation "A finite bounded join hyperlattice with a decoherence functional D:
+  (:documentation "A bounded join hyperlattice with a decoherence functional D:
 Hermitian, additive in each argument on disjoint pairs for every element of
 their join, D(0, z) = 0, and giving the quantum measure mu(x) = D(x, x), which
 must satisfy the axioms of a QUANTUM-MEASURE-HYPERLATTICE under reading
@@ -80,7 +80,7 @@ one from a STRONG-HYPERLATTICE."))
 
 (defclass decoherence-lattice (quantum-measure-lattice strong-decoherence-hyperlattice)
   ()
-  (:documentation "A finite lattice with a decoherence functional. Make instances with
+  (:documentation "A lattice with a decoherence functional. Make instances with
 MAKE-DECOHERENCE-HYPERLATTICE on a LATTICE."))
 
 (defmethod required-axioms append ((structure quantum-measure-hyperlattice))

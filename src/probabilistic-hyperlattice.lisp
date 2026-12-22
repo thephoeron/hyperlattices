@@ -34,7 +34,7 @@
 (defclass probabilistic-hyperlattice (strong-hyperlattice)
   ((reading :initarg :reading :initform :least :reader probability-reading
             :documentation "The reading of the hyper-valuation law: :LEAST, :EVERY or :BOUND."))
-  (:documentation "A finite bounded join hyperlattice with a probability P: P(0) = 0,
+  (:documentation "A bounded join hyperlattice with a probability P: P(0) = 0,
 P(1) = 1, x < y implies P(x) < P(y), and the hyper-valuation law of its
 reading. Make instances with MAKE-PROBABILISTIC-HYPERLATTICE."))
 

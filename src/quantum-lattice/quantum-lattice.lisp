@@ -25,7 +25,7 @@
 
 (defclass quantum-lattice (orthomodular-lattice quantum-hyperlattice)
   ()
-  (:documentation "A finite orthomodular lattice with a state s: s >= 0, s(0) = 0, s(1) = 1 and
+  (:documentation "An orthomodular lattice with a state s: s >= 0, s(0) = 0, s(1) = 1 and
 s(x join y) = s(x) + s(y) whenever x <= y'. It is also a QUANTUM-HYPERLATTICE,
 whose join is single-valued. Make instances with MAKE-QUANTUM-LATTICE,
 FIND-STATE or ESTIMATE-STATE."))

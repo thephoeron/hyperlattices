@@ -27,7 +27,7 @@
 
 (defclass orthomodular-hyperlattice (strong-hyperlattice)
   ()
-  (:documentation "A finite strong hyperlattice whose meet gives an orthomodular lattice L with
+  (:documentation "A strong hyperlattice whose meet gives an orthomodular lattice L with
 the orthocomplement x', and in which x v y holds the join of x and y in L
 whenever x <= y'. Make instances with MAKE-ORTHOMODULAR-HYPERLATTICE,
 UPSET-HYPERLATTICE or SUPERPOSITION-HYPERLATTICE."))

@@ -85,7 +85,19 @@
       (axiom-violation (condition)
         (expect-equal :order (axiom-violation-axiom condition))))))
 
-(deftest products-of-orders (:suite known-answers :claim "The product of two posets, or of two multilattices, is one, and compares, joins and meets in both places")
+(deftest a-multilattice-needs-the-nearest-bounds (:suite known-answers :claim "The operations of all bounds agree with the order, and :MINIMAL-BOUNDS refuses them, for the join and for the meet")
+  (let* ((m (make-multilattice *crown* #'crown-leq :test 'eql))
+         (upper (lambda (x y) (intersection (principal-filter m x) (principal-filter m y))))
+         (lower (lambda (x y) (intersection (principal-ideal m x) (principal-ideal m y)))))
+    (flet ((violations (join meet)
+             (axiom-violations (make-generalized-lattice *crown* join meet :test 'eql)
+                               :axioms '(:minimal-bounds))))
+      (expect-equal '((:minimal-bounds 0 0)) (violations upper (lambda (x y) (meet-set m x y))))
+      (expect-equal '((:minimal-bounds a a)) (violations (lambda (x y) (join-set m x y)) lower))
+      (expect-equal '() (violations (lambda (x y) (join-set m x y))
+                                    (lambda (x y) (meet-set m x y)))))))
+
+(deftest products-of-orders (:suite known-answers :claim "The product of two posets, or of two multilattices, is one, and compares, joins and meets in both places. An order and a superlattice without one have none")
   (let* ((p (make-poset '(a b) #'eq :test 'eq))
          (q (make-poset '(0 1) #'<= :test 'eql))
          (r (direct-product p q))
@@ -93,6 +105,9 @@
          (s (direct-product m m)))
     (expect-equal 'poset (type-of r))
     (expect-equal '(((a . 0) . (a . 1)) ((b . 0) . (b . 1))) (covers r))
+    (expect-signals hyperlattice-error
+      (direct-product p (make-superlattice '(0 1) (constantly '(0 1)) (constantly '(0 1))
+                                           :ordered nil)))
     (expect-equal 'multilattice (type-of s))
     (expect-equal '((c . c) (c . d) (d . c) (d . d)) (join-set s '(a . a) '(b . b)))
     (expect-equal 'preordered-set

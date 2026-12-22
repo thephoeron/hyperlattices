@@ -24,7 +24,7 @@
 
 (defclass ortholattice (lattice)
   ()
-  (:documentation "A finite lattice with an orthocomplement: an order-reversing involution
+  (:documentation "A lattice with an orthocomplement: an order-reversing involution
 that sends each element to one of its complements. Make instances with
 MAKE-ORTHOLATTICE."))
 
