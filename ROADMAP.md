@@ -874,6 +874,8 @@ hyperjoin. Quantum hyperlattices give quantum measures no new support.
 
 ## Composites of quantum systems
 
+**Status.** In planning; no library code until the maintainer approves a plan.
+
 The direct product of two quantum hyperlattices is not the quantum composite
 of the two systems (check 5 of 1.5.0), and orthomodular lattices have no
 general tensor product: D. J. Foulis and C. H. Randall, "Tensor products of
