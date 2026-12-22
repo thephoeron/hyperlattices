@@ -30,7 +30,8 @@ events and states included. Version 2.0.0 derives the class hierarchy from the a
 the types. Posets, generalized lattices and multilattices join it, a hyperlattice is
 strong unless you ask otherwise, a type may be infinite, and finite orders are kept as
 bits in place of tables. [CHANGELOG.md](./CHANGELOG.md#200---unreleased) has a guide for
-code written for 1.6.0.
+code written for 1.6.0. Version 2.1.0 adds linear maps, which act on projections and
+their states, on one factor or a few of many.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -368,13 +369,20 @@ postulate, five theorems with their proofs, and what its checks found.
 (hl:decoherence *bell* (hl:tensor-product *zero* *zero*)
                        (hl:tensor-product *plus* *plus*))              ; => 1/4
 (hl:density-matrix (hl:reduced-state *bell* '(0)))  ; => #2A((1/2 0) (0 1/2))
+
+;; A linear map on the first qubit. Hadamard needs no root of 2 either.
+(defvar *hadamard* (hl:make-linear-map '(2 2) (list (list (cons 0 #2A((1 1) (1 -1)))))))
+(hl:probability (hl:transform *hadamard* *bell*)
+                (hl:tensor-product *zero* *zero*))                     ; => 1/4
 ```
 
 A projection is kept as an exact *tensor train*, which has one form for each
 subspace and room for a GHZ state of 64 qubits. States with no structure still
-need about 2ⁿ numbers, and gates have no function yet.
-[docs/projection-hyperlattice.md](./docs/projection-hyperlattice.md) goes on from
-there.
+need about 2ⁿ numbers. A *linear map* is a sum of products of small matrices, so one on
+two of 64 qubits is short too. Quantum gates and circuits are planned in
+[OPEN-BLACKFIRE](https://github.com/thephoeron/open-blackfire), on these maps.
+[docs/projection-hyperlattice.md](./docs/projection-hyperlattice.md) and
+[docs/linear-map.md](./docs/linear-map.md) go on from there.
 
 ## API
 
@@ -385,7 +393,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 
 | Package | Exports |
 |---|---|
-| `hyperlattices/generic-interface` | One generic function for each operation, 139 in all |
+| `hyperlattices/generic-interface` | One generic function for each operation, 144 in all |
 | `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` `infinite-join` `not-enumerable` and their readers |
 | `hyperlattices/hyperstructure` | `hyperstructure`, the class of every type with a join and a meet |
 | `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the type of those whose elements can be listed; `axiom-description` `operation-from-table` |
@@ -407,6 +415,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 | `hyperlattices/orthomodular-hyperlattice` | `orthomodular-hyperlattice` |
 | `hyperlattices/quantum-hyperlattice` | `quantum-hyperlattice` `decoherence-quantum-hyperlattice` |
 | `hyperlattices/projection-hyperlattice` | `projection-structure` `projection-hyperlattice` `projection-lattice` `projection-quantum-hyperlattice` `projection-quantum-lattice` `projection` `projection-index` |
+| `hyperlattices/linear-map` | `linear-map` |
 | `hyperlattices/tensor-train` | `tensor-train` |
 
 The generic functions, by area:
@@ -428,6 +437,7 @@ The generic functions, by area:
 | Projections | `make-projection-hyperlattice` `make-projection-lattice` `projection-onto` `product-vector` `superpose` `projection-rank` `projection-basis` `projection-matrix` `in-join-p` `equal-elements-p` `associativity-witness` `element-key` `write-element` `read-element` |
 | States on projections | `make-projection-quantum-hyperlattice` `density-matrix` `state-support` `purity` `equal-states-p` `conditional-state`, and `probability` `decoherence` `conditional-quasiprobability` `mix-states` from above |
 | Composites | `tensor-product` `reduced-state` `schmidt-ranks` |
+| Linear maps | `make-linear-map` `linear-map-terms` `unitary-factor` `transform` `transform-basis` |
 | Indexes of projections | `make-projection-index` `index-structure` `store-element` `stored-position` `stored-element` |
 | Encodings | `encode-basis` `encode-product` `decode-basis` `factor-dimensions` `basis-size` `cut-sizes` `canonical-form` `basis-equal-p` `append-bases` `combine-basis` `inner-products` `tensor-basis` `split-basis` `write-basis` `read-basis` |
 | Display | `print-tables` |
@@ -533,7 +543,8 @@ since 1.4.0. Quantum hyperlattices, for which no published definition was
 found, are a postulate too, in `hyperlattices/quantum-hyperlattice` since
 1.5.0. Projection hyperlattices, a postulate built on published theorems, and
 the composites of quantum systems are in `hyperlattices/projection-hyperlattice`
-since 1.6.0. The `generalized-lattice` of this library is wider than what the literature
+since 1.6.0, and linear maps on them in `hyperlattices/linear-map` since 2.1.0. The
+`generalized-lattice` of this library is wider than what the literature
 calls a generalised lattice, which is a `multilattice` here. Gates and circuits are not
 included.
 
@@ -585,34 +596,35 @@ quantum hyperlattices on small lattices).
 ## Platform Support
 
 CI runs the test suite on GitHub Actions on seven Lisps on Ubuntu 24.04
-(x86-64), each installed from its most recent binary release, and with SBCL
-on macOS and on Windows. Every push to main, every tag and every pull request
-starts the workflow, but the tests run only when Lisp source (`*.lisp`,
-`*.asd`) or the CI itself (`.github/workflows/`, `.github/ci/`, `*.ps1`) has
-changed since the last commit on the branch (or, for a new branch, on main)
-whose run passed with all three SBCL jobs' tests run; otherwise the tests are
-skipped and every check finishes as passed. A newer commit on a pull request
-cancels the run still going for an older one.
+(x86-64), each installed from its most recent binary release. A second
+workflow runs it with SBCL on macOS and on Windows. Every push to main,
+every tag and every pull request starts both, but the tests run only when
+Lisp source (`*.lisp`, `*.asd`) or the CI itself (`.github/workflows/`,
+`.github/ci/`, `*.ps1`) has changed since the last commit on the branch (or,
+for a new branch, on main) whose run passed with the tests of SBCL on Linux
+run; otherwise the tests are skipped and every check finishes as passed. A
+newer commit on a pull request cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 218 tests, 6779 trials |
-| Clozure CL | 1.14 (binary release) | passes: 218 tests, 6779 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 218 tests, 6779 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 218 tests, 6779 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 218 tests, 6779 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 218 tests, 6779 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 218 tests, 6779 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 218 tests, 6779 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 218 tests, 6779 trials |
-| LispWorks on Windows | 8.1.2 | passes: 218 tests, 6779 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 229 tests, 7525 trials |
+| Clozure CL | 1.14 (binary release) | passes: 229 tests, 7525 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 229 tests, 7525 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 229 tests, 7525 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 229 tests, 7525 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 229 tests, 7525 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 229 tests, 7525 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 229 tests, 7525 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 229 tests, 7525 trials |
+| LispWorks on Windows | 8.1.2 | version 2.0.0 passes: 218 tests, 6779 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
 
-The three SBCL jobs decide whether a CI run passes; each of the others shows
-its own pass or fail. On Windows every text file is checked out with CR LF
-line ends, and the tests need cl-falsify 0.1.2 or later, the first version
-that reads them. GCL is not tested, because Quicklisp does not support it.
+SBCL on Linux decides whether a CI run passes, and each of the other Lisps
+shows its own pass or fail. macOS and Windows are optional: CI doesn't wait
+for them, and gives up on one that has no machine after 6 minutes. On Windows
+every text file is checked out with CR LF line ends, and the tests need
+cl-falsify 0.1.2 or later, the first version that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from the CI run and the LispWorks run on 2026-12-22, on PR 13.
+Results are from 2026-12-22, from CI on PR 14 and the LispWorks run on PR 13.
 
 ## References
 
@@ -685,8 +697,8 @@ written by Claude and orchestrated by Colin, and so were release 1.2.0, the
 probabilistic hyperlattices, release 1.3.0, the quantum measures and
 decoherence functionals, release 1.4.0, the ortholattices and quantum
 lattices, release 1.5.0, the quantum hyperlattices, release 1.6.0, the
-projection hyperlattices and composites, and release 2.0.0, the class hierarchy and
-the encodings.
+projection hyperlattices and composites, release 2.0.0, the class hierarchy and
+the encodings, and release 2.1.0, the linear maps.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

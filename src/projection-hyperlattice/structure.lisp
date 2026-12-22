@@ -55,10 +55,7 @@ ortholattice. Make instances with MAKE-PROJECTION-LATTICE."))
 
 (defun %make-structure (class factors encoding)
   "An instance of CLASS for the list FACTORS."
-  (unless (and factors
-               (proper-list-p factors)
-               (every (lambda (d) (typep d '(integer 1))) factors))
-    (hl-error "~S is no list of one or more positive integers." factors))
+  (%check-factors factors)
   (unless (and encoding (symbolp encoding) (find-class encoding nil))
     (hl-error "~S names no encoding." encoding))
   (make-instance class
@@ -177,12 +174,12 @@ since the lattice is modular."
        (/= (projection-rank a) (projection-rank b))))
 
 (defmethod bottom ((structure projection-structure))
-  "The projection onto 0."
-  (projection-onto structure '()))
+  "The projection onto 0, which there always is."
+  (values (projection-onto structure '()) t))
 
 (defmethod top ((structure projection-structure))
-  "The identity."
-  (%perp-of (bottom structure)))
+  "The identity, which there always is."
+  (values (%perp-of (bottom structure)) t))
 
 (defmethod bounded-p ((structure projection-structure))
   "True: 0 and 1 are projections."

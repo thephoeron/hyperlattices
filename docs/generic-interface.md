@@ -250,7 +250,7 @@ class.
 | `encode-basis` *encoding* *factors* *vectors* | the name [`tensor-train`](tensor-train.md) |
 | `encode-product` *encoding* *factors* *vectors* | the name [`tensor-train`](tensor-train.md) |
 | `decode-basis` *basis* | [`tensor-train`](tensor-train.md) |
-| `factor-dimensions` *object* | [`tensor-train`](tensor-train.md), [`projection`](projection-hyperlattice.md), [`projection-structure`](projection-hyperlattice.md) |
+| `factor-dimensions` *object* | [`tensor-train`](tensor-train.md), [`linear-map`](linear-map.md), [`projection`](projection-hyperlattice.md), [`projection-structure`](projection-hyperlattice.md) |
 | `basis-size` *basis* | [`tensor-train`](tensor-train.md) |
 | `cut-sizes` *basis* | [`tensor-train`](tensor-train.md) |
 | `canonical-form` *basis* | [`tensor-train`](tensor-train.md) |
@@ -296,6 +296,18 @@ functions above that apply to them.
 | `stored-position` *index* *x* | [`projection-index`](projection-hyperlattice.md) |
 | `stored-element` *index* *position* | [`projection-index`](projection-hyperlattice.md) |
 | `index-structure` *index* | [`projection-index`](projection-hyperlattice.md) |
+
+## Linear maps
+
+Documented on [linear maps](linear-map.md).
+
+| Generic function | Methods on |
+| --- | --- |
+| `make-linear-map` *factors* *terms* | `integer`, `list` |
+| `linear-map-terms` *map* | [`linear-map`](linear-map.md) |
+| `unitary-factor` *map* | [`linear-map`](linear-map.md) |
+| `transform-basis` *map* *basis* | [`linear-map`](linear-map.md) and [`tensor-train`](tensor-train.md) |
+| `transform` *map* *object* | [`linear-map`](linear-map.md), and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection-quantum-lattice`](projection-hyperlattice.md) |
 
 ## Direct products
 

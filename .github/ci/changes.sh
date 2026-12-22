@@ -1,10 +1,13 @@
 #!/bin/bash
 # Decide whether this CI run tests anything.  It tests when Lisp source or
 # the CI itself has changed since the last commit on this branch whose run
-# passed with every SBCL job's tests actually run, or, on a branch with no
+# passed with the tests of SBCL on Linux actually run, or, on a branch with no
 # such commit yet, since the last one on main; when there is no such commit
 # there either, or this script can't tell, it tests.  It prints its reasons to
 # the job summary and writes test=true or test=false to GITHUB_OUTPUT.
+#
+# Both workflows use it, and both compare with the runs of ci.yml.  So a system
+# of other-systems.yml that got no machine is not a reason to test again.
 #
 # Lisp source: *.lisp and *.asd.  The CI itself: .github/workflows/**,
 # .github/ci/** and *.ps1 (the LispWorks runner, which CI checks with SBCL).
@@ -17,8 +20,8 @@
 
 set -u
 
-# The SBCL jobs whose tests must all have run and passed for a run to count.
-SBCL_JOBS=('sbcl' 'sbcl on macOS' 'sbcl on Windows')
+# The job whose tests must have run and passed for a run to count.
+TEST_JOB='sbcl'
 TEST_STEP='Run the tests'
 PATTERN='(\.lisp$|\.asd$|\.ps1$|^\.github/workflows/|^\.github/ci/)'
 
@@ -36,16 +39,13 @@ if [ "$EVENT" = workflow_dispatch ]; then
   decide true "Started by hand."
 fi
 
-# True when the run with id $1 ran the test step of every SBCL job and each
-# passed.
+# True when the run with id $1 ran the test step of that job and it passed.
 tested_run() {
-  local jobs name
+  local jobs
   jobs=$(gh api "repos/$REPO/actions/runs/$1/jobs?per_page=100")
-  for name in "${SBCL_JOBS[@]}"; do
-    jq -e --arg name "$name" --arg step "$TEST_STEP" \
-       '[.jobs[] | select(.name == $name) | .steps[] | select(.name == $step and .conclusion == "success")] | length > 0' \
-       <<< "$jobs" > /dev/null || return 1
-  done
+  jq -e --arg name "$TEST_JOB" --arg step "$TEST_STEP" \
+     '[.jobs[] | select(.name == $name) | .steps[] | select(.name == $step and .conclusion == "success")] | length > 0' \
+     <<< "$jobs" > /dev/null
 }
 
 # Print the last commit on branch $1, before the one under test, whose run

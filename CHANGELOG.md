@@ -4,6 +4,49 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - UNRELEASED
+
+Roadmap milestone "Linear maps". No exported name, package or class relation of 2.0.0
+has changed, and code written for it needs no change.
+
+### Added
+
+- `linear-map`, a linear map of a tensor product of spaces to itself, in the package
+  `hyperlattices/linear-map`. It is a sum of products of one matrix for each factor it
+  touches, in exact arithmetic. `make-linear-map` makes one, and `linear-map-terms` reads
+  it.
+- `transform`, the image of a projection under a linear map, or a structure with the
+  state K R K\*/tr(K R K\*) for the map K and the density matrix R, with that trace as a
+  second value.
+- `transform-basis`, the images of the vectors of an encoded basis, with a method for
+  tensor trains. An encoding of your own needs one for `transform` to work with it.
+- `unitary-factor`, the number *c* > 0 with U\*U = *c* for a linear map U, or NIL. A map
+  that has one keeps the order, the meet, the span, the orthocomplement and the
+  superposition join. It is found without the matrix of the whole map.
+- `factor-dimensions` applies to a linear map.
+
+### Fixed
+
+- `bottom` and `top` of a projection type return T as their second value, as their
+  documentation says. So `complements` and `complemented-p` find the bounds, and signal
+  `not-enumerable`. They reported that the structure is not bounded.
+
+### Changed
+
+- CI: only SBCL on Linux decides whether a run passes. SBCL on macOS and on Windows
+  is optional, in the new workflow `other-systems.yml`, so a run no longer waits for
+  them. That workflow stops when a machine is still missing after 6 minutes. The time
+  limits of all jobs are shorter: 5 to 20 minutes, where they were 45. A download of
+  a Lisp that fails is tried again for about a minute.
+
+### Documentation and tests
+
+- A page for linear maps, an experiment, and a diagram of the projections of a qubit with
+  their images under Hadamard.
+- The milestone for examples of quantum states has moved to the roadmap of
+  [OPEN-BLACKFIRE](https://github.com/thephoeron/open-blackfire), with the quantum gates
+  that make them.
+
 ## [2.0.0] - UNRELEASED
 
 Roadmap milestone "The class hierarchy, from type theory". One type is now under

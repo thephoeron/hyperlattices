@@ -339,6 +339,9 @@ by that of *given*. An event of probability 0 signals `hyperlattice-error`.
 ;; => 1/2
 ```
 
+[`transform`](linear-map.md) moves a state, or a projection, by a linear map, such as a
+unitary matrix on one factor.
+
 ## Composites
 
 The composite of two systems is the projection hyperlattice of the tensor

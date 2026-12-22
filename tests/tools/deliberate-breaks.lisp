@@ -743,6 +743,78 @@ system, which puts back each method and function a break redefined."
            (call-next-method)
            (cut-sizes (hyperlattices/projection-hyperlattice::%range-basis object))))
      (refusals-of-composites))
+    ;; Linear maps
+    ("a matrix acts on a core by its transpose"
+     (defun hyperlattices/tensor-train::%core-image (core matrix)
+       (let* ((d (array-dimension matrix 0))
+              (right (floor (array-dimension core 1) d)))
+         (hyperlattices/matrices:%matrix
+          (array-dimension core 0) (* d right)
+          (lambda (i j)
+            (multiple-value-bind (value k) (floor j right)
+              (loop for b below d sum (* (aref matrix b value) (aref core i (+ k (* b right))))))))))
+     (check-images-of-vectors check-states-under-a-map))
+    ("only the first matrix of a term acts"
+     (defun hyperlattices/tensor-train::%term-image (term train)
+       (hyperlattices/tensor-train::%train
+        (factor-dimensions train)
+        (loop for core in (hyperlattices/tensor-train::tensor-train-cores train)
+              for position from 0
+              collect (if (eql position (car (first term)))
+                          (hyperlattices/tensor-train::%core-image core (cdr (first term)))
+                          core))))
+     (gates-of-one-and-two-qubits check-images-of-vectors))
+    ("only the first two terms of a map count"
+     (defmethod transform-basis :around ((map hyperlattices/linear-map:linear-map) basis)
+       (if (nthcdr 2 (linear-map-terms map))
+           (call-next-method (make-linear-map (factor-dimensions map)
+                                              (subseq (linear-map-terms map) 0 2))
+                             basis)
+           (call-next-method)))
+     (check-images-of-vectors))
+    ("every map but 0 is a multiple of a unitary one"
+     (defmethod unitary-factor :around ((map hyperlattices/linear-map:linear-map))
+       (or (call-next-method) (and (linear-map-terms map) 1)))
+     (check-unitary-factors a-homomorphism-need-not-be-a-gate))
+    ("smaller cuts lose the length of a vector"
+     (defun hyperlattices/linear-map::%with-small-cuts (basis) (canonical-form basis))
+     (gates-of-one-and-two-qubits check-unitary-factors))
+    ("the adjoint of a map is its transpose"
+     (defun hyperlattices/linear-map::%adjoint-terms (terms)
+       (loop for term in terms
+             collect (loop for (position . matrix) in term
+                           for d = (array-dimension matrix 0)
+                           collect (cons position (hyperlattices/matrices:%matrix
+                                                   d d (let ((m matrix)) (lambda (i j) (aref m j i))))))))
+     (check-unitary-factors))
+    ("the image of an event forgets which side is kept"
+     (defmethod transform :around ((map hyperlattices/linear-map:linear-map)
+                                   (object hyperlattices/projection-hyperlattice:projection))
+       (let ((image (call-next-method)))
+         (if (hyperlattices/projection-hyperlattice::%complement-p object)
+             (hyperlattices/projection-hyperlattice::%perp-of image)
+             image)))
+     (check-events-under-a-unitary-map))
+    ("the weight of a moved state is always 1"
+     (defmethod transform :around ((map hyperlattices/linear-map:linear-map)
+                                   (object hyperlattices/projection-hyperlattice:projection-structure))
+       (values (call-next-method) 1))
+     (gates-of-one-and-two-qubits check-states-under-a-map check-a-projection-as-a-map))
+    ("a moved state always has the superposition join"
+     (defmethod transform :around ((map hyperlattices/linear-map:linear-map)
+                                   (object hyperlattices/projection-hyperlattice:projection-quantum-lattice))
+       (multiple-value-bind (state weight) (call-next-method)
+         (values (superposition-hyperlattice state) weight)))
+     (check-states-under-a-map))
+    ("a map keeps the matrices it was given"
+     (defun hyperlattices/linear-map::%copied-part (part factors)
+       (declare (ignore factors))
+       part)
+     (refusals-of-linear-maps))
+    ("the bounds of the projections have no second value"
+     (defmethod bottom :around ((structure hyperlattices/projection-hyperlattice:projection-structure))
+       (values (call-next-method)))
+     (bounds-of-projections-are-found))
     ;; The encodings of 2.0.0
     ("every element is an irreducible but the first"
      (defun hyperlattices/bit-vectors::%irreducibles (towards away representatives)

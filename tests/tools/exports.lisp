@@ -26,7 +26,7 @@
     "ordered-superlattice" "hyperlattice" "strong-hyperlattice" "lattice" "m-hyperlattice" "probabilistic-lattice"
     "probabilistic-hyperlattice" "quantum-measure" "ortholattice"
     "quantum-lattice" "orthomodular-hyperlattice" "quantum-hyperlattice"
-    "projection-hyperlattice" "tensor-train"))
+    "projection-hyperlattice" "linear-map" "tensor-train"))
 
 (defun page-lines (file)
   "The lines of FILE, in lower case."

@@ -33,9 +33,11 @@ they lean on, and the brute-force checks that could falsify them. Nothing here
 is a promise of a release date.
 
 2.0.0 derives the order of all the types from their axioms, and puts posets above them.
+2.1.0 adds linear maps, which act on the projections and their states.
 
-**What is left, in order.** Examples of quantum states, machine-checked proofs,
-ε-machines, papers, and a full review of the code at the end.
+**What is left, in order.** Machine-checked proofs, ε-machines, papers, and a full
+review of the code at the end. Quantum gates and examples of quantum
+states are planned in OPEN-BLACKFIRE.
 
 "Algebraic lattice" here means a lattice read as an algebra (L, ∨, ∧) with
 laws, as in the README, not the order-theoretic sense of a complete lattice
@@ -1076,10 +1078,13 @@ subspaces because the finite types gave out:
 
 **Numbers.** The entries of vectors are rationals and complex rationals, as
 everywhere in this library. Over them the gate set of Theorem 3 is exact, and
-the T gate is not. A field with √2 would hold T, but it has the automorphism
-√2 ↦ −√2, which permutes the subspaces, keeps the whole structure and is no
-unitary. So a state is stored as vectors, which fix its density matrix, and
-never as a table of values that is taken on trust.
+the T gate is not on the same qubits. With one more qubit it is: Example 9 of M.
+Amy and others, "Catalytic Embeddings of Quantum Circuits",
+[arXiv 2305.07720v1](https://arxiv.org/abs/2305.07720v1), and a probability is
+then *r* + *s*√2 for rational *r* and *s*. A field with √2 would hold T, but it
+has the automorphism √2 ↦ −√2, which permutes the subspaces, keeps the whole
+structure and is no unitary. So a state is stored as vectors, which fix its
+density matrix, and never as a table of values that is taken on trust.
 
 **Representation.** The type and its encoding are separate. An encoding of a
 basis of a subspace supplies a canonical form, two bases put together, inner
@@ -1100,7 +1105,7 @@ found, but the search was not thorough.
 | Choice | Leaves out |
 | --- | --- |
 | All projections on ℂⁿ, computed when asked | Listing every element: `elements` and `cardinality` don't apply. |
-| Complex rationals | An exact T gate, and most real numbers. |
+| Complex rationals | An exact T gate without one more qubit, and most real numbers. |
 | D with composition as the foundation, so tr(p ρ q) | Functionals that satisfy 1.4.0 and are not quantum. `decoherence-quantum-lattice` still accepts those. |
 | Exact tensor trains first | States without structure and very entangled ones, which take more room than a plain list; and events of middle rank among many qubits, such as "qubit 5 is 0" among 20. |
 | A class beside `finite-hyperstructure`, on the same generic functions | `typep` didn't call it a hyperlattice until 2.0.0 rebuilt the class hierarchy. |
@@ -1165,7 +1170,7 @@ on their proofs.
 **What stays open.** Whether every additive s on the complex rational subspaces
 of dimension 3 or more comes from a density matrix: no other was found, and
 that was not proved. The library doesn't rely on it. Gates, as automorphisms
-from unitary matrices, are not built, and have no milestone yet.
+from unitary matrices, are planned in OPEN-BLACKFIRE, on the linear maps of 2.1.0.
 
 ## 2.0.0: The class hierarchy, from type theory (axiomatic)
 
@@ -1333,50 +1338,76 @@ distributive lattice.
 intersection.** The modular law is an identity for x ≤ z, so it passes to every part closed
 under both operations. The subspaces of a vector space satisfy it, and N₅ doesn't. ∎
 
-## Examples of quantum states
+## 2.1.0: Linear maps
 
-Worked examples, pure and mixed, that show what a quantum hyperlattice does
-better and worse than other representations of the same state. They add pages
-and tests, and no new type. Every value is exact, and every example that favours
-another representation is kept. s, D and ∨ are those of 1.5.0; the qubit is
-measured along z and x (MO₂) unless a third axis is named.
+**Status.** Built, for 2.1.0. The image of a vector, an event or a state under a linear map,
+for the projection types. [OPEN-BLACKFIRE](https://github.com/thephoeron/open-blackfire)
+builds quantum gates on it, and this library learns no gate. It only adds names, so it
+is a minor release.
 
-These need no composite, and were computed with 1.5.0:
+| Name | What it is |
+| --- | --- |
+| `linear-map`, a class, and `make-linear-map` *factors* *terms* | a linear map of a tensor product of spaces to itself, as a sum of products of one matrix for each factor it touches |
+| `linear-map-terms` | the terms |
+| `unitary-factor` *map* | the *c* > 0 with U\*U = *c*, or NIL |
+| `transform-basis` *map* *basis* | the images of the vectors of a basis, in its encoding |
+| `transform` *map* *object* | the image of an event, for a map that has a `unitary-factor`; or a structure with the state K R K\*/tr(K R K\*), and that trace as a second value |
 
-| Example | Values | What it shows |
-| --- | --- | --- |
-| \|+i⟩, \|−i⟩ and 1/2 | s = 1/2 on every atom for all three; D(0, +) = (1 − i)/4, (1 + i)/4, 1/4 | For: D tells two pure states and a mixed one apart where the probabilities of two axes can't. Against: a third axis does it with probabilities alone. |
-| Bloch vector (3/5, 0, 4/5), pure | D(1, −) = −1/10 | D and the discrete Wigner function are both negative, and the state is no mixture of stabilizer states. |
-| \|+i⟩ again | Wigner values 1/2, 0, 0, 1/2 | A stabilizer state has complex D and a non-negative Wigner function, so the two mark different states as non-classical. |
-| Any qubit | W(a, b) = Re D(a, b) − Im D(a, b), for one choice of W | Against: D, this Wigner function and the density matrix hold the same information. |
-| Half \|0⟩ and half \|1⟩, or half \|+⟩ and half \|−⟩ | one density matrix, 1/2 | No representation here keeps the ensemble. |
-| \|0⟩ ∨ \|1⟩ | {\|+⟩, \|−⟩, 1} for all 11 states tried | Against: the hyperjoin describes the events and not the state, so it can't tell a superposition from a mixture. |
-| Bloch vector (1, 0, 1)/√2, pure | refused | Against: entries are complex rationals. (20/29, 0, 21/29) is a pure state near it. |
-| ℂ³, two bases sharing \|0⟩: (\|0⟩ + \|1⟩)/√2, or half \|0⟩ and half \|1⟩ | purity 1 and 1/2, and one D on all 12 events | Against: D can miss a coherence that the density matrix has. |
-| ℂ³, two bases in general position | closing under span and intersection: 6 points, then 43, then 18,841 | Against: a superposition join needs a finite modular lattice, and here the closure passes any size tried. |
-| ℂ⁴, the 18 vectors of Cabello, Estebaranz and García-Alcaine | their 9 bases do not paste into a lattice | Against: a small Kochen–Specker set is out of reach as an orthomodular lattice of its bases. |
+- **Where it goes.** The class has a package of its own, `hyperlattices/linear-map`, and
+  the functions are generic, in `hyperlattices/generic-interface`. `transform-basis` has
+  a method on `tensor-train`, since only an encoding sees how it keeps its vectors. With
+  the functions that 2.0.0 exports, one gate on 12 qubits takes 8 s at a cut of 8,
+  against 0.2 s inside the encoding. `transform` has a method on `projection` and one
+  on the projection types with a state, whatever their join. A structure with no state
+  has nothing to move, and signals a `type-error`.
+- **A multiple of a unitary is enough**, since an event does not show the factor.
+  [[1+i, 1], [−1, 1−i]] has *c* = 3, and no multiple of it with complex rational entries
+  is unitary.
+- **It is no case of `homomorphism-p`**, which goes through a whole carrier and does not
+  look at ⊥. An invertible linear map keeps span and intersection, and so the meet and
+  the superposition join, but not ⊥ unless U\*U = *c*.
+- **`bottom` and `top` of a projection type** returned the element in 2.0.0 without the
+  second value that their documentation promises, so `complements` said that the
+  structure is not bounded. 2.1.0 mends this.
 
-A state certain of both |0⟩ and |+⟩, which no density matrix gives, is
-already under 1.4.0: a quantum lattice can hold states that quantum mechanics
-excludes. For the type, too: its blocks and joins record which measurements
-clash, which a density matrix on its own does not say.
+**What U\*U = *c* gives.** *Let U be a linear map of a finite-dimensional space with
+U\*U = c for a number c > 0. Then x ↦ Ux keeps order, meet, span, ⊥ and the superposition
+join, and s and D of the state URU\*/c at moved events are the old values.* Written for
+this library, and not machine-checked. U is invertible, so it keeps inclusion,
+intersection and sum of subspaces, and the superposition join is defined by sums. Since
+⟨Ux, Uy⟩ = *c*⟨x, y⟩, it takes the orthocomplement of *x* into that of U*x*, and all of it
+by dimension. For the projection *p* onto *x*, U*p*U\*/*c* is Hermitian and its own square
+and has the range U*x*, so it is the projection onto U*x*. Then
+tr(U*p*U\* · URU\* · U*q*U\*)/*c*³ = tr(*p*R*q*) by U\*U = *c* and by moving U around the
+trace, and *s* is the case *q* = 1. ∎
 
-These wait for the composites of 1.6.0: Bell states against the mixture with the
-same correlations along z, Werner states, GHZ and W states, reduced states, and
-stabilizer states of several qubits. A Bell state can be written in 1.5.0 as a
-state of ℂ⁴, on 36 events, and D(00, Φ⁺) is then 1/2 against 1/4 for the mixture
-of |00⟩ and |11⟩. But nothing there says that it has two parts, so it can't be
-called entangled.
+**How c is found.** *For an orthonormal basis e and v = Σ eᵢ ⊗ eᵢ, U\*U = c exactly when
+(U\*U ⊗ 1)v = cv.* The left side is Σ U\*U*e*ᵢ ⊗ *e*ᵢ, and the *e*ᵢ on the right are
+independent. ∎ The only number *c* it can be is ‖(U ⊗ 1)*v*‖²/‖*v*‖². With the two copies
+of each factor side by side, *v* has small cuts, so the matrix of U is never written out.
 
-Sources: S. Bravyi and A. Kitaev, *Phys. Rev. A* 71 (2005) 022316,
-[arXiv quant-ph/0403025v2](https://arxiv.org/abs/quant-ph/0403025v2) (mixtures
-of a qubit's stabilizer states are those with |x| + |y| + |z| ≤ 1); E. F.
-Galvão, *Phys. Rev. A* 71 (2005) 042302,
-[arXiv quant-ph/0405070v2](https://arxiv.org/abs/quant-ph/0405070v2) (discrete
-Wigner functions and stabilizer states); A. Cabello, J. M. Estebaranz and G.
-García-Alcaine, *Phys. Lett. A* 212 (1996) 183,
-[arXiv quant-ph/9706009v1](https://arxiv.org/abs/quant-ph/9706009v1). Whether
-the arXiv versions match the published papers has not been determined.
+*Checks:* order, meet, span, ⊥ and hyperjoin are kept, and *s* and D of the moved
+state at moved events are the old values, on random systems and against matrices
+written out; `transform` by a projection is `conditional-state`.
+
+**Examples of quantum states**, once a milestone here, are planned in the ROADMAP
+of OPEN-BLACKFIRE, with the gates that make them. Four results found while they
+were planned here are about the finite types, and stay:
+
+- *A superposition join needs a finite modular lattice.* For two bases of ℂ³ in
+  general position, closing under span and intersection gives 6 points, then 43,
+  then 18,841, and passes any size tried.
+- *A finite D can miss a coherence.* For two bases of ℂ³ that share |0⟩,
+  (|0⟩ + |1⟩)/√2 and half |0⟩, half |1⟩ have one D on all 12 events.
+- *A small Kochen–Specker set is out of reach* as an orthomodular lattice of its
+  bases: the 9 bases of the 18 vectors of A. Cabello, J. M. Estebaranz and G.
+  García-Alcaine, *Phys. Lett. A* 212 (1996) 183,
+  [arXiv quant-ph/9706009v1](https://arxiv.org/abs/quant-ph/9706009v1), do not
+  paste into a lattice. A projection hyperlattice holds them all.
+- *A quantum lattice can hold a state that quantum mechanics excludes*, certain of
+  both |0⟩ and |+⟩ (see 1.4.0). A projection hyperlattice can't.
+
+Whether that arXiv version matches the published paper has not been determined.
 
 ## Machine-checked proofs
 
@@ -1409,6 +1440,9 @@ tables that this library writes.
    D(p, q) = tr(p ρ q) satisfies the postulate in every finite dimension; the
    laws of the conditional form.
 5. 1.6.0: Theorems 1 to 5, given the published theorems they cite.
+6. Linear maps: for U\*U = *c* > 0, *x* ↦ U*x* is an automorphism that keeps ⊥ and
+   the hyperjoin, and *s* and D of the moved state at moved events are the old
+   values.
 
 Counts, such as the 1633 joins on MO₂, stay with brute force.
 
