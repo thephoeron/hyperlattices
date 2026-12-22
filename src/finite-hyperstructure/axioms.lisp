@@ -191,10 +191,11 @@ or NIL."
      :meet-associative)
     (:lattice :join-nonempty :join-single-valued :join-idempotent :join-commutative
      :join-associative :absorption :konstantinidou-mittas :strong :order :bounds
-     :minimal-bounds))
+     :minimal-bounds :bounded))
   "The axioms that hold when a finite structure has a partial order, when its meets
 are moreover the greatest lower bounds of every pair, and when its joins are
-moreover the least upper bounds (P13 and P15 of ROADMAP.md).")
+moreover the least upper bounds (P13 and P15 of ROADMAP.md). A lattice with
+finitely many elements has a zero and a unit.")
 
 (defun %laws-of-order (structure)
   "The axioms that STRUCTURE satisfies because of its order. Its operations are read

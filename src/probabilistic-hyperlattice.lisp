@@ -39,9 +39,9 @@ P(1) = 1, x < y implies P(x) < P(y), and the hyper-valuation law of its
 reading. Make instances with MAKE-PROBABILISTIC-HYPERLATTICE."))
 
 (defmethod required-axioms append ((structure probabilistic-hyperlattice))
-  "A probabilistic hyperlattice adds P(0) = 0 and P(1) = 1, strict
-monotonicity and the hyper-valuation law to a hyperlattice's axioms."
-  '(:probability-normalized :probability-strictly-monotone :hyper-valuation))
+  "A probabilistic hyperlattice adds a zero and a unit, P(0) = 0 and P(1) = 1,
+strict monotonicity and the hyper-valuation law to a hyperlattice's axioms."
+  '(:bounded :probability-normalized :probability-strictly-monotone :hyper-valuation))
 
 ;;; The hyper-valuation law
 
@@ -112,20 +112,35 @@ probability VECTOR and READING, its axioms checked when CHECK is true."
 (defmethod make-probabilistic-hyperlattice ((hyperlattice hyperlattice) probability
                                             &key (reading :least) (check t))
   "Check PROBABILITY, READING and that HYPERLATTICE is bounded, then make the
-probabilistic hyperlattice."
+probabilistic hyperlattice. One that was found to satisfy reading :EVERY is a
+PROBABILISTIC-LATTICE (P9 of ROADMAP.md)."
   (check-type probability (or function list))
   (%check-reading reading)
   (%check-bounded hyperlattice)
-  (%probabilistic-hyperlattice hyperlattice (%probability-vector hyperlattice probability)
-                               reading :check check))
+  (let ((structure (%probabilistic-hyperlattice
+                    hyperlattice (%probability-vector hyperlattice probability)
+                    reading :check check)))
+    (if (and check (eq reading :every))
+        (%derive 'hyperlattices/probabilistic-lattice:probabilistic-lattice structure
+                 (list :values (values-vector structure))
+                 :reading reading)
+        structure)))
 
 (defmethod make-probabilistic-hyperlattice ((lattice lattice) probability
                                             &key (reading :least) (check t))
   "A lattice makes a PROBABILISTIC-LATTICE, which asks the valuation law of
-Narens whatever READING it records."
+Narens whatever READING it records. With READING :BOUND and a PROBABILITY for
+which that law fails, it makes a PROBABILISTIC-HYPERLATTICE."
   (%check-reading reading)
-  (let ((structure (make-probabilistic-lattice lattice probability :check check)))
-    (reinitialize-instance structure :reading reading)))
+  (check-type probability (or function list))
+  (let ((vector (%probability-vector lattice probability)))
+    (if (and (eq reading :bound)
+             (%hyper-valuation-witnesses
+              (%probabilistic-hyperlattice lattice vector :every)))
+        (%probabilistic-hyperlattice lattice vector reading :check check)
+        (%derive 'hyperlattices/probabilistic-lattice:probabilistic-lattice lattice
+                 (list :values vector)
+                 :reading reading :check check))))
 
 (defmethod hyper-valuation-p ((hyperlattice hyperlattice) probability &key (reading :least))
   "Check P(0) = 0, P(1) = 1, monotonicity and the law of READING, on an

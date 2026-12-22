@@ -84,8 +84,8 @@
       (expect-equal '(0 7) (join-set h 1 2) :description "the join of two atoms lacks 3, their union")
       (expect-equal '(:orthogonal-join 1 2) (violation h (lambda (x) (logxor x 7)))))))
 
-(deftest the-axioms-in-order (:suite known-answers :claim "An orthomodular hyperlattice asks the axioms of a strong hyperlattice, then five of its own, and an orthomodular lattice asks the same, least bounds and a single-valued join")
-  (let ((own '(:orthocomplement-involution :orthocomplement-order-reversing
+(deftest the-axioms-in-order (:suite known-answers :claim "An orthomodular hyperlattice asks the axioms of a strong hyperlattice, then six of its own, and an orthomodular lattice asks the same, least bounds and a single-valued join")
+  (let ((own '(:bounded :orthocomplement-involution :orthocomplement-order-reversing
                :orthocomplement-complement :orthomodular :orthogonal-join))
         (plain (structure-axioms (upset-hyperlattice (boolean-lattice 1)))))
     (expect-equal (append (remove :konstantinidou-mittas plain) own)

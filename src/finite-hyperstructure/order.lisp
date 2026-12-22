@@ -64,6 +64,33 @@ so that < has no cycles."
 (defmethod bounded-p ((structure encoded-set))
   (and (nth-value 1 (bottom structure)) (nth-value 1 (top structure)) t))
 
+(defun %extremum-witness (structure below-p)
+  "NIL when some element of STRUCTURE is below every other in BELOW-P, a predicate
+of two indices. Otherwise a pair (i j) with j not above i, where i has nothing
+strictly below it when BELOW-P is an order."
+  (let ((least 0)
+        (n (%cardinality structure)))
+    (dotimes (j n)
+      (when (and (funcall below-p j least) (not (funcall below-p least j)))
+        (setf least j)))
+    (if (dotimes (i n)
+          (when (loop for j below n always (funcall below-p i j))
+            (return t)))
+        nil
+        (list least (or (position-if-not (lambda (j) (funcall below-p least j))
+                                         (loop for j below n collect j))
+                        least)))))
+
+(defun %bounded-witness (structure)
+  "Two elements with none below them both when STRUCTURE has no zero, or else two
+with none above them both when it has no unit, or NIL."
+  (or (%extremum-witness structure (lambda (i j) (%leq structure i j)))
+      (%extremum-witness structure (lambda (i j) (%leq structure j i)))))
+
+(setf (gethash :bounded *axioms*)
+      (cons "there is a zero below every element and a unit above every element"
+            #'%bounded-witness))
+
 (defmethod principal-ideal ((structure encoded-set) a)
   (let ((i (element-index structure a)))
     (loop for j below (%cardinality structure)

@@ -33,10 +33,10 @@ whenever x <= y'. Make instances with MAKE-ORTHOMODULAR-HYPERLATTICE,
 UPSET-HYPERLATTICE or SUPERPOSITION-HYPERLATTICE."))
 
 (defmethod required-axioms append ((structure orthomodular-hyperlattice))
-  "An orthomodular hyperlattice adds the axioms of an orthomodular lattice, asked
+  "An orthomodular hyperlattice adds a zero and a unit, the axioms of an orthomodular lattice, asked
 of the lattice of its meet, and that joins of orthogonal elements hold their join
 in that lattice, to those of a strong hyperlattice."
-  '(:orthocomplement-involution :orthocomplement-order-reversing :orthocomplement-complement
+  '(:bounded :orthocomplement-involution :orthocomplement-order-reversing :orthocomplement-complement
     :orthomodular :orthogonal-join))
 
 ;;; Index-level helpers, shared with the ortholattices

@@ -554,9 +554,10 @@ and says which elements of x join y the hyper-valuation law speaks of. With
 CHECK (the default) the hyperlattice axioms, P(0) = 0, P(1) = 1, strict
 monotonicity and the law are verified, and an AXIOM-VIOLATION is signalled
 on failure. Given a LATTICE, it returns a PROBABILISTIC-LATTICE, which asks
-the valuation law of Narens whatever the reading. On a lattice :LEAST and
-:EVERY are that law and :BOUND is only its inequality, so a lattice that
-satisfies :BOUND alone is refused here, though HYPER-VALUATION-P accepts it.")
+the valuation law of Narens. On a lattice :LEAST and :EVERY are that law and
+:BOUND is only its inequality, so a lattice that satisfies :BOUND alone makes a
+PROBABILISTIC-HYPERLATTICE. Only a lattice satisfies :EVERY, so with that
+reading and CHECK the result is a PROBABILISTIC-LATTICE.")
   (:method (hyperlattice probability &key reading check)
     (declare (ignore probability reading check))
     (%no-method-applies 'make-probabilistic-hyperlattice (list hyperlattice)

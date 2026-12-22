@@ -35,9 +35,9 @@ ORTHOMODULAR-HYPERLATTICE, whose join is single-valued. Make instances with MAKE
 PASTED-LATTICE."))
 
 (defmethod required-axioms append ((structure ortholattice))
-  "An ortholattice adds the involution, order reversal and the complement
-laws to a lattice's axioms."
-  '(:orthocomplement-involution :orthocomplement-order-reversing :orthocomplement-complement))
+  "An ortholattice adds a zero and a unit, the involution, order reversal and the
+complement laws to a lattice's axioms."
+  '(:bounded :orthocomplement-involution :orthocomplement-order-reversing :orthocomplement-complement))
 
 (defmethod required-axioms append ((structure orthomodular-lattice))
   "An orthomodular lattice adds the orthomodular law to an ortholattice's axioms."

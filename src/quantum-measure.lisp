@@ -84,9 +84,9 @@ one from a STRONG-HYPERLATTICE."))
 MAKE-DECOHERENCE-HYPERLATTICE on a LATTICE."))
 
 (defmethod required-axioms append ((structure quantum-measure-hyperlattice))
-  "A quantum measure adds mu(0) = 0 and mu(1) = 1, mu >= 0 and the third sum
-rule to a hyperlattice's axioms."
-  '(:measure-normalized :measure-non-negative :third-sum-rule))
+  "A quantum measure adds a zero and a unit, mu(0) = 0 and mu(1) = 1, mu >= 0 and
+the third sum rule to a hyperlattice's axioms."
+  '(:bounded :measure-normalized :measure-non-negative :third-sum-rule))
 
 (defmethod required-axioms append ((structure decoherence-hyperlattice))
   "A decoherence functional adds Hermitian symmetry and additivity in each

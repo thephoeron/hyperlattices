@@ -22,7 +22,8 @@ Roadmap milestone "The class hierarchy, from type theory".
 - `ordered-superlattice`, a superlattice whose operations give one partial order,
   which is the superlattice of the literature, and `strong-hyperlattice`,
   `strong-quantum-measure-hyperlattice` and `strong-decoherence-hyperlattice`.
-- The axioms `:antisymmetric`, `:order`, `:minimal-bounds` and `:bounds`.
+- The axioms `:antisymmetric`, `:order`, `:minimal-bounds`, `:bounds` and
+  `:bounded`.
 
 ### Changed
 
@@ -63,6 +64,13 @@ Roadmap milestone "The class hierarchy, from type theory".
   `m-hyperlattice`.
 - The direct product of two m-hyperlattices, or of one and a lattice, is an
   `m-hyperlattice`. It was an error.
+- `structure-axioms` names `:bounded` for the types that need a zero and a unit:
+  those with a probability, a quantum measure or an orthocomplement. Their
+  constructors check it as before.
+- With `:reading :bound`, `make-probabilistic-hyperlattice` on a lattice for which
+  the valuation law fails makes a `probabilistic-hyperlattice`. It was refused.
+- With `:reading :every` and a check, `make-probabilistic-hyperlattice` returns a
+  `probabilistic-lattice`, since only a lattice satisfies that reading.
 - The axiom `:preorder` applies to every structure. It signalled an error on all
   but an `m-hyperlattice`.
 
