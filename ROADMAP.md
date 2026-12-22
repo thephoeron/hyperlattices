@@ -787,9 +787,10 @@ of them that satisfy the last condition of the postulate:
 | 2³ | kept by all 6 automorphisms | 903 | 553 |
 
 So the last condition does not follow from the others, and of these lattices
-only 2³ shows it. A witness there, on the subsets of three atoms, has 0 ∨ x = {x}, 1 ∨ 1 = L, 1 ∨ x = L without x, x ∨ y = {0, 1} for
-incomparable x and y, and {0, 1, y} for x ≤ y, where x and y are not 0 or 1.
-The join of two atoms lacks their union. The upset hyperlattice and the
+only 2³ shows it. A witness there, on the subsets of three atoms, has
+0 ∨ x = {x}, 1 ∨ 1 = L, 1 ∨ x = L without x, x ∨ y = {0, 1} for incomparable x
+and y, and {0, 1, y} for x ≤ y, where x and y are not 0 or 1. The join of two
+atoms lacks their union. The upset hyperlattice and the
 superposition join are both among the 19 on MO₂ and on MO₃.
 
 On O₆, which the postulate leaves out, 144 ways are kept by both automorphisms.
@@ -856,8 +857,8 @@ hyperjoin. Quantum hyperlattices give quantum measures no new support.
    pairs of L: for the 625 maps in quarters on the atoms of MO₂, and for a state
    of each lattice changed by 1/4 at one element.
 3. Holds: 8 of the 10 are modular, and there the postulate holds; on the other
-   2 the join fails associativity and nothing else. No element of x ∨ y other
-   than x ⊔ y commutes with x or with y.
+   2 the join fails associativity and nothing else. For orthogonal x and y, no
+   element of x ∨ y other than x ⊔ y commutes with x or with y.
 4. Holds for 123 density matrices of a qubit on MO₂ and 5 pure states of ℂ³.
    For the qubit with Bloch vector (0, 3/5, 4/5) and z = |+⟩ it reads
    1/2 = (9 + 3i)/20 + (1 − 3i)/20.
