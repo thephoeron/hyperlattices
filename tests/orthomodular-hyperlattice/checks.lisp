@@ -155,7 +155,8 @@
                                      (model-commutes-p m z y)))
                               (iota (model-n m)))))
         (let* ((h (make-hyperlattice (iota (model-n m)) #'compatible
-                                     (lambda (x y) (model-meet m x y)) :test 'eql :check nil))
+                                     (lambda (x y) (model-meet m x y))
+                                     :test 'eql :check nil :strong nil))
                (failures (mapcar #'first (axiom-violations h)))
                (superposition (superposition-join m)))
           (when (null failures) (incf hyperlattices))

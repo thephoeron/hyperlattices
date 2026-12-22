@@ -17,8 +17,9 @@
   '(:hyperlattices/generic-interface :hyperlattices/conditions :hyperlattices/hyperstructure
     :hyperlattices/finite-hyperstructure :hyperlattices/preordered-set :hyperlattices/poset
     :hyperlattices/generalized-lattice :hyperlattices/multilattice
-    :hyperlattices/superlattice :hyperlattices/hyperlattice :hyperlattices/lattice
-    :hyperlattices/m-hyperlattice :hyperlattices/probabilistic-hyperlattice
+    :hyperlattices/superlattice :hyperlattices/ordered-superlattice :hyperlattices/hyperlattice
+    :hyperlattices/strong-hyperlattice :hyperlattices/m-hyperlattice :hyperlattices/lattice
+    :hyperlattices/probabilistic-hyperlattice
     :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure
     :hyperlattices/orthomodular-hyperlattice :hyperlattices/ortholattice
     :hyperlattices/quantum-hyperlattice :hyperlattices/quantum-lattice
@@ -479,10 +480,12 @@ none above it a number or a name that is no instance."
                     :description "a product of probabilistic lattices is a lattice: its probability is not defined")
       (expect-equal 'hyperlattices:hyperlattice (product-class lattice hyperlattice))
       (expect-equal 'hyperlattices:hyperlattice (product-class hyperlattice lattice))
-      (expect-equal 'hyperlattices:superlattice (product-class superlattice lattice))
-      (expect-equal 'hyperlattices:superlattice (product-class hyperlattice superlattice)))
-    (expect-signals hyperlattices:hyperlattice-error
-                    (hyperlattices:direct-product (hyperlattices:make-m-hyperlattice '(0 1) #'<=) lattice))
+      (expect-equal 'hyperlattices:ordered-superlattice (product-class superlattice lattice))
+      (expect-equal 'hyperlattices:superlattice (product-class hyperlattice superlattice))
+      (expect-equal 'hyperlattices:strong-hyperlattice
+                    (product-class (hyperlattices:upset-hyperlattice lattice) lattice))
+      (expect-equal 'hyperlattices:m-hyperlattice
+                    (product-class (hyperlattices:make-m-hyperlattice '(0 1) #'<=) lattice)))
     (expect-equal '()
                   (set-difference '(:join-single-valued :meet-single-valued)
                                   (hyperlattices/internals:required-axioms probabilistic))

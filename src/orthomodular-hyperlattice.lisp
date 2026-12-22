@@ -25,7 +25,7 @@
 
 ;;; The class
 
-(defclass orthomodular-hyperlattice (hyperlattice)
+(defclass orthomodular-hyperlattice (strong-hyperlattice)
   ((lattice-joins :documentation "The join operation of the lattice of the meet, computed when first asked for.
 Not used in a lattice, whose own join it would repeat."))
   (:documentation "A finite strong hyperlattice whose meet gives an orthomodular lattice L with
@@ -34,11 +34,10 @@ whenever x <= y'. Make instances with MAKE-ORTHOMODULAR-HYPERLATTICE,
 UPSET-HYPERLATTICE or SUPERPOSITION-HYPERLATTICE."))
 
 (defmethod required-axioms append ((structure orthomodular-hyperlattice))
-  "An orthomodular hyperlattice is strong, and adds the axioms of an
-orthomodular lattice, asked of the lattice of its meet, and that joins of
-orthogonal elements hold their join in that lattice."
-  '(:strong
-    :orthocomplement-involution :orthocomplement-order-reversing :orthocomplement-complement
+  "An orthomodular hyperlattice adds the axioms of an orthomodular lattice, asked
+of the lattice of its meet, and that joins of orthogonal elements hold their join
+in that lattice, to those of a strong hyperlattice."
+  '(:orthocomplement-involution :orthocomplement-order-reversing :orthocomplement-complement
     :orthomodular :orthogonal-join))
 
 ;;; Index-level helpers, shared with the ortholattices
@@ -173,11 +172,11 @@ make the orthomodular hyperlattice."
                 lattice witnesses))))
 
 (defmethod superposition-hyperlattice ((lattice lattice) &key (check t))
-  "Check that LATTICE is modular, then make a strong HYPERLATTICE."
+  "Check that LATTICE is modular, then make a STRONG-HYPERLATTICE."
   (%check-modular lattice)
-  (%derive 'hyperlattice lattice
+  (%derive 'strong-hyperlattice lattice
            (list :joins (%superposition-joins lattice))
-           :extra-axioms '(:strong)
+           :extra-axioms '()
            :check check))
 
 ;;; Products
@@ -185,7 +184,7 @@ make the orthomodular hyperlattice."
 (defun %hyperproduct (first second lattice check)
   "LATTICE, a product of the lattices of the meets of FIRST and SECOND, with the
 product of their hyperjoins."
-  (%with-joins lattice (join-operation (%direct-product 'hyperlattice first second nil))
+  (%with-joins lattice (join-operation (%direct-product 'strong-hyperlattice first second nil))
                :check check))
 
 (defmethod direct-product ((first orthomodular-hyperlattice) (second orthomodular-hyperlattice)

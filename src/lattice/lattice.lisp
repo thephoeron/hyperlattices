@@ -5,7 +5,7 @@
 
 (in-package #:hyperlattices/lattice)
 
-(defclass lattice (hyperlattice) ()
+(defclass lattice (strong-hyperlattice multilattice m-hyperlattice) ()
   (:documentation "An ordinary lattice: join and meet are both single-valued."))
 
 (defmethod required-axioms append ((structure lattice))
@@ -44,7 +44,7 @@ an error if LEQ is not a partial order or some pair lacks a join or meet."
                      (lambda (a b) (meet lattice a b))
                      :test (carrier-test lattice)
                      :check check
-                     :extra-axioms '(:strong :konstantinidou-mittas)))
+                     :extra-axioms '(:konstantinidou-mittas)))
 
 
 (defmethod direct-product ((first lattice) (second lattice) &key (check t))

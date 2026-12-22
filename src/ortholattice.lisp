@@ -138,7 +138,7 @@ to elements."
   "The hyperlattice keeps the orthocomplement, and the state or the
 decoherence functional of a quantum lattice."
   (%with-joins lattice (join-operation (call-next-method lattice :check nil))
-               :extra-axioms '(:strong :konstantinidou-mittas)
+               :extra-axioms '(:konstantinidou-mittas)
                :check check))
 
 (defmethod superposition-hyperlattice ((lattice orthomodular-lattice) &key (check t))

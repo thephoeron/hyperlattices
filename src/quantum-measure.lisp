@@ -52,7 +52,12 @@ mu(0) = 0, mu(1) = 1, mu >= 0 and I3 = 0 on every triple of non-zero elements
 with pairwise meets 0, under its reading. Make instances with
 MAKE-QUANTUM-MEASURE-HYPERLATTICE."))
 
-(defclass quantum-measure-lattice (lattice quantum-measure-hyperlattice)
+(defclass strong-quantum-measure-hyperlattice (quantum-measure-hyperlattice strong-hyperlattice)
+  ()
+  (:documentation "A QUANTUM-MEASURE-HYPERLATTICE that is strong. MAKE-QUANTUM-MEASURE-HYPERLATTICE
+makes one from a STRONG-HYPERLATTICE."))
+
+(defclass quantum-measure-lattice (lattice strong-quantum-measure-hyperlattice)
   ()
   (:documentation "A finite lattice with a quantum measure. Every join is one element, so
 the two readings agree. Make instances with MAKE-QUANTUM-MEASURE-HYPERLATTICE
@@ -67,7 +72,13 @@ their join, D(0, z) = 0, and giving the quantum measure mu(x) = D(x, x), which
 must satisfy the axioms of a QUANTUM-MEASURE-HYPERLATTICE under reading
 :EVERY. Make instances with MAKE-DECOHERENCE-HYPERLATTICE."))
 
-(defclass decoherence-lattice (quantum-measure-lattice decoherence-hyperlattice)
+(defclass strong-decoherence-hyperlattice
+    (decoherence-hyperlattice strong-quantum-measure-hyperlattice)
+  ()
+  (:documentation "A DECOHERENCE-HYPERLATTICE that is strong. MAKE-DECOHERENCE-HYPERLATTICE makes
+one from a STRONG-HYPERLATTICE."))
+
+(defclass decoherence-lattice (quantum-measure-lattice strong-decoherence-hyperlattice)
   ()
   (:documentation "A finite lattice with a decoherence functional. Make instances with
 MAKE-DECOHERENCE-HYPERLATTICE on a LATTICE."))
@@ -273,12 +284,18 @@ complex rationals."
                   (svref carrier (floor k n)) (svref carrier (mod k n)) (svref vector k))))))
 
 (defun %measure-class (hyperlattice)
-  "QUANTUM-MEASURE-LATTICE for a lattice, QUANTUM-MEASURE-HYPERLATTICE otherwise."
-  (if (typep hyperlattice 'lattice) 'quantum-measure-lattice 'quantum-measure-hyperlattice))
+  "The class of a quantum measure on HYPERLATTICE."
+  (typecase hyperlattice
+    (lattice 'quantum-measure-lattice)
+    (strong-hyperlattice 'strong-quantum-measure-hyperlattice)
+    (t 'quantum-measure-hyperlattice)))
 
 (defun %decoherence-class (hyperlattice)
-  "DECOHERENCE-LATTICE for a lattice, DECOHERENCE-HYPERLATTICE otherwise."
-  (if (typep hyperlattice 'lattice) 'decoherence-lattice 'decoherence-hyperlattice))
+  "The class of a decoherence functional on HYPERLATTICE."
+  (typecase hyperlattice
+    (lattice 'decoherence-lattice)
+    (strong-hyperlattice 'strong-decoherence-hyperlattice)
+    (t 'decoherence-hyperlattice)))
 
 (defun %unchecked-measure-structure (hyperlattice measure reading)
   "An unchecked quantum measure structure of MEASURE on HYPERLATTICE."

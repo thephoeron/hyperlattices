@@ -126,7 +126,7 @@
               '(0 1 2)
               (lookup '(((0 0) 0) ((0 1) 0) ((0 2) 0 1 2) ((1 1) 1) ((1 2) 1 2) ((2 2) 2)))
               (lookup '(((0 0) 0 2) ((0 1) 1 2) ((0 2) 0 1) ((1 1) 0 1) ((1 2) 0 2) ((2 2) 1 2)))
-              :test 'eql)))
+              :test 'eql :ordered nil)))
       (expect (hyperlattices:lt s 0 2))
       (expect (hyperlattices:lt s 2 1))
       (expect (hyperlattices:lt s 1 0))

@@ -19,7 +19,10 @@ Roadmap milestone "The class hierarchy, from type theory".
   `multilattice`, a poset with its minimal upper and maximal lower bounds, with
   `make-generalized-lattice` and `make-multilattice`. `poset` and
   `generalized-lattice` were types of 0.1.5 that 1.0.0 dropped. The code is new.
-- The axioms `:antisymmetric`, `:order` and `:minimal-bounds`.
+- `ordered-superlattice`, a superlattice whose operations give one partial order,
+  which is the superlattice of the literature, and `strong-hyperlattice`,
+  `strong-quantum-measure-hyperlattice` and `strong-decoherence-hyperlattice`.
+- The axioms `:antisymmetric`, `:order`, `:minimal-bounds` and `:bounds`.
 
 ### Changed
 
@@ -30,6 +33,24 @@ Roadmap milestone "The class hierarchy, from type theory".
   the operations. The slots with tables and with the vectors for orthocomplements,
   probabilities, measures, states and decoherence functionals have left the
   classes. None of them was exported.
+- **`make-hyperlattice` asks for a strong hyperlattice**, and returns a
+  `strong-hyperlattice`. With the new keyword `:strong nil` it takes any join
+  hyperlattice, as before, and returns a `hyperlattice`.
+- **`make-superlattice` asks for one partial order**, and returns an
+  `ordered-superlattice`. With the new keyword `:ordered nil` it takes any
+  superlattice, as before, and returns a `superlattice`.
+- `hyperlattice` is also a `poset`. `m-hyperlattice` is under `superlattice` and
+  `preordered-set`, and `lattice` under `strong-hyperlattice`, `multilattice` and
+  `m-hyperlattice`. `probabilistic-hyperlattice` and `orthomodular-hyperlattice`
+  are under `strong-hyperlattice`.
+- `upset-hyperlattice`, `superposition-hyperlattice` and products of strong
+  hyperlattices return a `strong-hyperlattice`. A quantum measure or a decoherence
+  functional on one gives a type that is strong too.
+- `structure-axioms` returns longer lists: `:order` for strong hyperlattices,
+  `:preorder` and `:bounds` for lattices, and the axioms of a superlattice for an
+  `m-hyperlattice`.
+- The direct product of two m-hyperlattices, or of one and a lattice, is an
+  `m-hyperlattice`. It was an error.
 - The axiom `:preorder` applies to every structure. It signalled an error on all
   but an `m-hyperlattice`.
 

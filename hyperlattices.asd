@@ -39,13 +39,15 @@ literature."
                (:file "generalized-lattice")
                (:file "multilattice")
                (:file "superlattice")
+               (:file "ordered-superlattice")
                (:file "hyperlattice")
+               (:file "strong-hyperlattice")
+               (:file "m-hyperlattice")
                (:module "lattice"
                 :serial t
                 :components ((:file "lattice")
                              (:file "properties")
                              (:file "examples")))
-               (:file "m-hyperlattice")
                (:file "probabilistic-hyperlattice")
                (:file "probabilistic-lattice")
                (:file "quantum-measure")

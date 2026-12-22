@@ -45,13 +45,13 @@
                                                     (eql (meet mo2 x y) (meet l x y))))))
                 "the same operations")))))
 
-(deftest which-class-each-constructor-gives (:suite known-answers :claim "An orthomodular lattice is an orthomodular hyperlattice; its upset hyperlattice is one too, that of another lattice is a plain hyperlattice; a lattice given to MAKE-ORTHOMODULAR-HYPERLATTICE makes an orthomodular lattice")
+(deftest which-class-each-constructor-gives (:suite known-answers :claim "An orthomodular lattice is an orthomodular hyperlattice; its upset hyperlattice is one too, that of another lattice is a strong hyperlattice; a lattice given to MAKE-ORTHOMODULAR-HYPERLATTICE makes an orthomodular lattice")
   (let ((mo2 (horizontal-lattice 2)))
     (expect (typep mo2 'orthomodular-hyperlattice))
     (expect-equal 'orthomodular-hyperlattice (class-name (class-of (upset-hyperlattice mo2))))
-    (expect-equal 'hyperlattice (class-name (class-of (upset-hyperlattice (boolean-lattice 2)))))
-    (expect-equal 'hyperlattice (class-name (class-of (superposition-hyperlattice (boolean-lattice 2)))))
-    (expect-equal 'hyperlattice
+    (expect-equal 'strong-hyperlattice (class-name (class-of (upset-hyperlattice (boolean-lattice 2)))))
+    (expect-equal 'strong-hyperlattice (class-name (class-of (superposition-hyperlattice (boolean-lattice 2)))))
+    (expect-equal 'strong-hyperlattice
                   (class-name (class-of (upset-hyperlattice
                                          (make-ortholattice (hexagon) *hexagon-orthocomplement*)))))
     (expect-equal 'orthomodular-lattice
@@ -74,7 +74,8 @@
                   (violation (upset-hyperlattice (hexagon)) *hexagon-orthocomplement*))
     ;; 0 is in 1 v 0, but 1 <= 0 fails.
     (expect-equal '(:strong 1 0)
-                  (violation (make-hyperlattice '(0 1) (constantly '(0 1)) #'min) '((0 . 1) (1 . 0))))
+                  (violation (make-hyperlattice '(0 1) (constantly '(0 1)) #'min :strong nil)
+                             '((0 . 1) (1 . 0))))
     (expect-equal :orthocomplement-involution
                   (first (violation (upset-hyperlattice (diamond-lattice))
                                     '((:bottom . :top) (:a . :b) (:b . :c) (:c . :a) (:top . :bottom)))))
@@ -83,14 +84,14 @@
       (expect-equal '(0 7) (join-set h 1 2) :description "the join of two atoms lacks 3, their union")
       (expect-equal '(:orthogonal-join 1 2) (violation h (lambda (x) (logxor x 7)))))))
 
-(deftest the-axioms-in-order (:suite known-answers :claim "An orthomodular hyperlattice asks the axioms of a hyperlattice, then six of its own, and an orthomodular lattice asks the same and a single-valued join")
-  (let ((own '(:strong :orthocomplement-involution :orthocomplement-order-reversing
+(deftest the-axioms-in-order (:suite known-answers :claim "An orthomodular hyperlattice asks the axioms of a strong hyperlattice, then five of its own, and an orthomodular lattice asks the same, least bounds and a single-valued join")
+  (let ((own '(:orthocomplement-involution :orthocomplement-order-reversing
                :orthocomplement-complement :orthomodular :orthogonal-join))
         (plain (structure-axioms (upset-hyperlattice (boolean-lattice 1)))))
-    (expect-equal (append (remove :konstantinidou-mittas (remove :strong plain)) own)
+    (expect-equal (append (remove :konstantinidou-mittas plain) own)
                   (structure-axioms (superposition-hyperlattice (horizontal-lattice 2))))
-    (expect-equal (append (remove :konstantinidou-mittas (remove :strong plain)) own '(:join-single-valued))
-                  (structure-axioms (horizontal-lattice 2)))))
+    (expect-equal (append (remove :konstantinidou-mittas plain) own '(:join-single-valued))
+                  (remove :preorder (remove :bounds (structure-axioms (horizontal-lattice 2)))))))
 
 (deftest products-of-orthomodular-hyperlattices (:suite known-answers :claim "The product of two is one, componentwise, with a hyperlattice or a lattice as either factor; two lattices still make a lattice")
   (let* ((square (horizontal-lattice 1))
@@ -103,6 +104,6 @@
     (expect-equal 'orthomodular-hyperlattice (class-of-product square h))
     (expect-equal 'orthomodular-hyperlattice (class-of-product h h))
     (expect-equal 'orthomodular-lattice (class-of-product square square))
-    (expect-equal 'hyperlattice (class-of-product h (boolean-lattice 1)))
-    (expect-equal 'hyperlattice
+    (expect-equal 'strong-hyperlattice (class-of-product h (boolean-lattice 1)))
+    (expect-equal 'strong-hyperlattice
                   (class-of-product (make-ortholattice (hexagon) *hexagon-orthocomplement*) h))))

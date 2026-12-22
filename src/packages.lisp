@@ -18,9 +18,11 @@
 ;;;;   hyperlattices/generalized-lattice    partial orders that a join and a meet both give
 ;;;;   hyperlattices/multilattice           posets with minimal upper and maximal lower bounds
 ;;;;   hyperlattices/superlattice           superlattices
+;;;;   hyperlattices/ordered-superlattice   superlattices with one partial order
 ;;;;   hyperlattices/hyperlattice           join hyperlattices
-;;;;   hyperlattices/lattice                lattices and their properties
+;;;;   hyperlattices/strong-hyperlattice    hyperlattices whose join agrees with their order
 ;;;;   hyperlattices/m-hyperlattice         Morgado hyperlattices
+;;;;   hyperlattices/lattice                lattices and their properties
 ;;;;   hyperlattices/probabilistic-hyperlattice  bounded hyperlattices with a probability
 ;;;;   hyperlattices/probabilistic-lattice  lattices with an L-probability
 ;;;;   hyperlattices/quantum-measure        bounded hyperlattices with a quantum measure
@@ -220,38 +222,59 @@ lattice.")
 Konstantinidou, 1989).")
   (:export #:superlattice #:make-superlattice))
 
+(defpackage #:hyperlattices/ordered-superlattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure #:hyperlattices/generalized-lattice
+        #:hyperlattices/superlattice)
+  (:documentation "ORDERED-SUPERLATTICE: a superlattice whose operations give one partial order,
+the superlattice of the literature (Jakubik, 1994).")
+  (:export #:ordered-superlattice))
+
 (defpackage #:hyperlattices/hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/hyperstructure
-        #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/finite-hyperstructure #:hyperlattices/poset
         #:hyperlattices/superlattice)
   (:documentation "HYPERLATTICE: a join hyperlattice, with a hyperoperation for join and an
 ordinary meet (Konstantinidou and Mittas, 1977).")
   (:export #:hyperlattice #:make-hyperlattice #:lashkenari-davvaz-hyperlattice))
 
+(defpackage #:hyperlattices/strong-hyperlattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure #:hyperlattices/hyperlattice
+        #:hyperlattices/ordered-superlattice)
+  (:documentation "STRONG-HYPERLATTICE: a hyperlattice in which y is in x join y only when
+x <= y (Rasouli and Davvaz, 2010).")
+  (:export #:strong-hyperlattice))
+
+(defpackage #:hyperlattices/m-hyperlattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure #:hyperlattices/preordered-set
+        #:hyperlattices/superlattice)
+  (:documentation "M-HYPERLATTICE: Morgado's hyperlattice of a preorder.")
+  (:export #:m-hyperlattice #:make-m-hyperlattice))
+
 (defpackage #:hyperlattices/lattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/hyperstructure
-        #:hyperlattices/finite-hyperstructure
-        #:hyperlattices/superlattice #:hyperlattices/hyperlattice)
+        #:hyperlattices/finite-hyperstructure #:hyperlattices/multilattice
+        #:hyperlattices/superlattice #:hyperlattices/hyperlattice
+        #:hyperlattices/strong-hyperlattice #:hyperlattices/m-hyperlattice)
   (:documentation "LATTICE: join and meet both single-valued. Its methods add the lattice
 properties: modularity, unique complementation, pseudocomplements, Heyting
 implication, the refutation lattice and Stone lattices.")
   (:export #:lattice #:make-lattice #:lattice-from-order
            #:chain-lattice #:boolean-lattice #:diamond-lattice #:pentagon-lattice))
 
-(defpackage #:hyperlattices/m-hyperlattice
-  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/hyperstructure
-        #:hyperlattices/finite-hyperstructure)
-  (:documentation "M-HYPERLATTICE: Morgado's hyperlattice of a preorder.")
-  (:export #:m-hyperlattice #:make-m-hyperlattice))
-
 (defpackage #:hyperlattices/probabilistic-hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure
-        #:hyperlattices/hyperlattice #:hyperlattices/lattice)
+        #:hyperlattices/hyperlattice #:hyperlattices/strong-hyperlattice
+        #:hyperlattices/lattice)
   (:documentation "PROBABILISTIC-HYPERLATTICE: a finite bounded join hyperlattice with a
 probability P into the rationals, ordered by its meet, with P(0) = 0,
 P(1) = 1, x < y implies P(x) < P(y), and a hyper-valuation law that says
@@ -275,7 +298,8 @@ P(x join y) + P(x meet y) = P(x) + P(y) for all x and y.")
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure
-        #:hyperlattices/hyperlattice #:hyperlattices/lattice)
+        #:hyperlattices/hyperlattice #:hyperlattices/strong-hyperlattice
+        #:hyperlattices/lattice)
   (:documentation "QUANTUM-MEASURE-HYPERLATTICE: a finite bounded join hyperlattice with a
 quantum measure mu in the sense of Sorkin (Mod. Phys. Lett. A 9 (1994)):
 mu(0) = 0, mu(1) = 1, mu >= 0 and the third sum rule I3 = 0 on every triple
@@ -285,14 +309,16 @@ DECOHERENCE-HYPERLATTICE adds a Hermitian decoherence functional D, additive
 in each argument on disjoint pairs, with mu(x) = D(x, x). QUANTUM-MEASURE-LATTICE
 and DECOHERENCE-LATTICE are their versions on a lattice. The postulate of the
 1.3.0 roadmap.")
-  (:export #:quantum-measure-hyperlattice #:quantum-measure-lattice
-           #:decoherence-hyperlattice #:decoherence-lattice))
+  (:export #:quantum-measure-hyperlattice #:strong-quantum-measure-hyperlattice
+           #:quantum-measure-lattice #:decoherence-hyperlattice
+           #:strong-decoherence-hyperlattice #:decoherence-lattice))
 
 (defpackage #:hyperlattices/orthomodular-hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/hyperstructure
         #:hyperlattices/finite-hyperstructure
-        #:hyperlattices/hyperlattice #:hyperlattices/lattice)
+        #:hyperlattices/hyperlattice #:hyperlattices/strong-hyperlattice
+        #:hyperlattices/lattice)
   (:documentation "ORTHOMODULAR-HYPERLATTICE: a finite strong join hyperlattice whose meet gives
 an orthomodular lattice L, with the join of x and y in L among the elements of
 x join y whenever x <= y'. Part of the 1.5.0 roadmap.")
@@ -466,8 +492,12 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:make-multilattice #:multilattice)
   (:import-from #:hyperlattices/superlattice
                 #:make-superlattice #:superlattice)
+  (:import-from #:hyperlattices/ordered-superlattice
+                #:ordered-superlattice)
   (:import-from #:hyperlattices/hyperlattice
                 #:hyperlattice #:lashkenari-davvaz-hyperlattice #:make-hyperlattice)
+  (:import-from #:hyperlattices/strong-hyperlattice
+                #:strong-hyperlattice)
   (:import-from #:hyperlattices/lattice
                 #:boolean-lattice #:chain-lattice #:diamond-lattice #:lattice
                 #:lattice-from-order #:make-lattice #:pentagon-lattice)
@@ -479,7 +509,8 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:probabilistic-lattice)
   (:import-from #:hyperlattices/quantum-measure
                 #:decoherence-hyperlattice #:decoherence-lattice
-                #:quantum-measure-hyperlattice #:quantum-measure-lattice)
+                #:quantum-measure-hyperlattice #:quantum-measure-lattice
+                #:strong-decoherence-hyperlattice #:strong-quantum-measure-hyperlattice)
   (:import-from #:hyperlattices/orthomodular-hyperlattice
                 #:orthomodular-hyperlattice)
   (:import-from #:hyperlattices/ortholattice
@@ -502,6 +533,8 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:heyting-implication #:heyting-p #:homomorphism-p #:hyper-valuation-p
            #:hyperstructure #:preordered-set #:make-preordered-set #:poset #:make-poset
            #:generalized-lattice #:make-generalized-lattice #:multilattice #:make-multilattice
+           #:ordered-superlattice #:strong-hyperlattice #:strong-quantum-measure-hyperlattice
+           #:strong-decoherence-hyperlattice
            #:hyperlattice #:hyperlattice-error #:ideal-p #:isomorphic-p #:isomorphism
            #:join #:join-leq #:join-set #:join-sets #:konstantinidou-mittas-p
            #:l-probabilistic-p #:lashkenari-davvaz-hyperlattice #:lattice

@@ -248,8 +248,9 @@
     (expect (typep p 'hyperlattices:superlattice))
     (expect (not (typep p 'hyperlattices:hyperlattice))))
   (let ((m (hyperlattices:make-m-hyperlattice '(0 1) #'<= :test 'eql)))
-    (expect-signals hyperlattices:hyperlattice-error (hyperlattices:direct-product m (hyperlattices:chain-lattice 2))
-                    :description "an m-hyperlattice is not a superlattice here")))
+    (expect-equal 'hyperlattices:m-hyperlattice
+                  (type-of (hyperlattices:direct-product m (hyperlattices:chain-lattice 2)))
+                  :description "a lattice is an m-hyperlattice")))
 
 (deftest morgado (:suite known-answers :claim "Morgado's construction on a preorder, and on a lattice order")
   (let ((m (hyperlattices:make-m-hyperlattice
@@ -263,7 +264,10 @@
     (expect (hyperlattices:leq m :x :y))
     (expect (hyperlattices:leq m :y :x))
     (expect (not (hyperlattices:lt m :x :y)))
-    (expect-equal '(:preorder :join-nonempty :meet-nonempty) (hyperlattices:structure-axioms m)))
+    (expect-equal '(:join-nonempty :meet-nonempty :join-idempotent :meet-idempotent
+                    :join-commutative :meet-commutative :join-associative :meet-associative
+                    :absorption :preorder :bounds)
+                  (hyperlattices:structure-axioms m)))
   (expect-signals hyperlattices:axiom-violation (hyperlattices:make-m-hyperlattice '(:p :q) #'eq :test 'eq))
   (let ((n5 (hyperlattices:pentagon-lattice)))
     (expect (hyperlattices:isomorphic-p (hyperlattices:make-m-hyperlattice (hyperlattices:elements n5)
@@ -283,11 +287,12 @@
 (deftest axioms-api (:suite known-answers :claim "Axiom names, descriptions and the class's axiom sets")
   (expect-equal '(:join-nonempty :meet-nonempty :join-idempotent :meet-idempotent
                   :join-commutative :meet-commutative :join-associative :meet-associative
-                  :absorption :meet-single-valued :join-single-valued)
+                  :absorption :preorder :bounds :meet-single-valued :strong :order
+                  :join-single-valued)
                 (hyperlattices:structure-axioms (hyperlattices:chain-lattice 2)))
   (expect-equal '(:join-nonempty :meet-nonempty :join-idempotent :meet-idempotent
                   :join-commutative :meet-commutative :join-associative :meet-associative
-                  :absorption :meet-single-valued :strong :konstantinidou-mittas)
+                  :absorption :meet-single-valued :strong :order :konstantinidou-mittas)
                 (hyperlattices:structure-axioms (hyperlattices:upset-hyperlattice (hyperlattices:chain-lattice 2))))
   (expect (stringp (hyperlattices:axiom-description :absorption)))
   (expect-signals hyperlattices:hyperlattice-error (hyperlattices:axiom-description :no-such-axiom))

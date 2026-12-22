@@ -53,7 +53,7 @@
     (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
      :claim "On random tables each axiom is reported failing exactly when its definition fails, with witnesses that fail it")
   (with-factors ((spec (tables :symmetric :sometimes)))
-    (let ((s (build :superlattice spec :check nil))
+    (let ((s (build :superlattice spec :check nil :ordered nil))
           (to-check +all-axioms+))
       (let ((violations (hyperlattices:axiom-violations s :axioms to-check)))
         (dolist (axiom to-check)
@@ -86,25 +86,29 @@
 
 (deftest constructors-check-their-axioms
     (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
-     :claim "MAKE-SUPERLATTICE signals AXIOM-VIOLATION exactly when a superlattice axiom fails, naming the first one")
+     :claim "MAKE-SUPERLATTICE with ORDERED NIL signals AXIOM-VIOLATION exactly when a superlattice axiom fails, naming the first one")
   (with-factors ((spec (tables :symmetric :sometimes)))
     (let ((failing (model-failing-axioms spec +superlattice-axioms+)))
       (if failing
-          (handler-case (progn (build :superlattice spec) (expect nil "no condition"))
+          (handler-case (progn (build :superlattice spec :ordered nil) (expect nil "no condition"))
             (hyperlattices:axiom-violation (condition)
               (expect-equal (first failing) (hyperlattices:axiom-violation-axiom condition))
               (expect (model-axiom-fails-p spec (hyperlattices:axiom-violation-axiom condition)
                                            (hyperlattices:axiom-violation-witnesses condition)))))
-          (expect (typep (build :superlattice spec) 'hyperlattices:superlattice))))))
+          (expect (typep (build :superlattice spec :ordered nil) 'hyperlattices:superlattice))))))
 
 (deftest hyperlattice-constructor-checks-meet
     (:suite properties :trials 150 :evidence (:max-failure-rate 1/50)
-     :claim "MAKE-HYPERLATTICE accepts exactly the tables whose hyperlattice axioms hold")
+     :claim "MAKE-HYPERLATTICE accepts with STRONG NIL exactly the tables whose hyperlattice axioms hold, and without it those that are strong too")
   (with-factors ((spec (tables :symmetric t :single-meet t)))
     (let ((failing (model-failing-axioms spec +hyperlattice-axioms+)))
       (if failing
+          (expect-signals hyperlattices:axiom-violation (build :hyperlattice spec :strong nil))
+          (expect (hyperlattices:valid-p (build :hyperlattice spec :strong nil))))
+      (if (or failing (not (model-axiom-holds-p spec :strong)))
           (expect-signals hyperlattices:axiom-violation (build :hyperlattice spec))
-          (expect (hyperlattices:valid-p (build :hyperlattice spec)))))))
+          (expect-equal 'hyperlattices:strong-hyperlattice
+                        (type-of (build :hyperlattice spec)))))))
 
 ;;; The order
 
