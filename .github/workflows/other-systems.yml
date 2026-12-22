@@ -1,0 +1,260 @@
+# Run the hyperlattices test suite (cl-falsify) with SBCL on macOS and on
+# Windows.  These two results are optional.  They have a workflow of their
+# own, so that the run of ci.yml, which decides, never waits for them.
+#
+# The first job, changes, decides whether the tests run, by the same script
+# and the same rule as in ci.yml.  When it says no, the other jobs are
+# skipped.
+#
+# GitHub sometimes has no Mac free for a long time, and no time limit of a
+# job counts until it has a machine.  So the job limit cancels this run when
+# a machine is still missing after 6 minutes.  Machines have often come just
+# after 5 minutes.  A job without a machine then reads as cancelled, and the
+# result of the other system stays.
+
+name: Other systems
+
+on:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# A newer commit on a pull request cancels the run still going for an
+# older one.
+concurrency:
+  group: other-systems-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      test: ${{ steps.decide.outputs.test }}
+    steps:
+      - name: Check out hyperlattices
+        uses: actions/checkout@v4
+        with:
+          # The whole history, to compare with the last commit tested.
+          fetch-depth: 0
+
+      - name: Decide whether to test
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: bash .github/ci/changes.sh
+
+  # The limit on the wait for a machine.  Only this job may cancel a run, and
+  # it runs nothing from the repository.
+  limit:
+    name: limit on the wait
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel this run when a machine does not come
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          SYSTEMS: 2
+          MINUTES: 6
+        run: |
+          # How many of the jobs on other systems have one of the statuses in $1,
+          # or $2 when GitHub does not say.
+          count() {
+            local n
+            if n=$(gh api "$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq \
+                     "[.jobs[] | select(.name | startswith(\"sbcl on \")) | select(.status | IN($1))] | length"); then
+              echo "$n"
+            else
+              echo "$2"
+            fi
+          }
+          deadline=$((SECONDS + 60 * MINUTES))
+          while [ "$(count '"in_progress", "completed"' 0)" -lt "$SYSTEMS" ]; do
+            # After the limit, a system that has its machine may still finish.
+            if [ "$SECONDS" -ge "$deadline" ] && [ "$(count '"in_progress"' 1)" -eq 0 ]; then
+              echo "No machine for one of the systems after $MINUTES minutes, so it was not tested." | tee -a "$GITHUB_STEP_SUMMARY"
+              # A pull request from a fork may not cancel.  GitHub then gives up by itself.
+              gh api -X POST "$RUN/cancel" || echo "This run could not be cancelled."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Every system has its machine."
+
+  # SBCL on macOS, from Homebrew's prebuilt package, as cl-structural-diff
+  # installs it.
+  macos:
+    name: sbcl on macOS
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out hyperlattices
+        uses: actions/checkout@v4
+
+      - name: Check out cl-falsify
+        uses: actions/checkout@v4
+        with:
+          repository: thephoeron/cl-falsify
+          path: cl-falsify
+
+      - name: Install SBCL
+        timeout-minutes: 3
+        run: |
+          brew install sbcl
+          echo "SBCL $(sbcl --version | cut -d' ' -f2) (Homebrew), $(sw_vers -productName) $(sw_vers -productVersion), $(uname -m)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Quicklisp
+        timeout-minutes: 3
+        run: |
+          curl -sSfLO https://beta.quicklisp.org/quicklisp.lisp
+          echo "4a7a5c2aebe0716417047854267397e24a44d0cce096127411e9ce9ccfeb2c17  quicklisp.lisp" | shasum -a 256 -c -
+          sbcl --non-interactive --no-userinit --load .github/ci/install-quicklisp.lisp 2>&1 | tee quicklisp.log
+          grep -qx 'QUICKLISP-INSTALLED' quicklisp.log
+          mkdir -p ~/quicklisp/local-projects
+          mv cl-falsify ~/quicklisp/local-projects/
+
+      - name: Run the tests
+        timeout-minutes: 3
+        run: |
+          sbcl --non-interactive --no-userinit --load .github/ci/run-tests.lisp 2>&1 | tee test.log
+          grep -qx 'HYPERLATTICES-TESTS-PASSED' test.log
+
+      - name: Summarize
+        if: always()
+        run: |
+          {
+            grep -m1 '^IMPLEMENTATION:' test.log 2>/dev/null || echo "IMPLEMENTATION: not reached"
+            grep '^cl-falsify: ' test.log 2>/dev/null || true
+            if grep -qx 'HYPERLATTICES-TESTS-PASSED' test.log 2>/dev/null; then echo "Result: passed"; else echo "Result: failed"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # SBCL on Windows, from sbcl.org's installer.  The files are checked out
+  # with CR LF line ends, so the tests run on files with Windows line ends.
+  windows:
+    name: sbcl on Windows
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
+    runs-on: windows-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # Every text file checked out with CR LF, whatever the runner's git
+      # is set to do.
+      - name: Check out text files with CR LF
+        run: git config --global core.autocrlf true
+
+      - name: Check out hyperlattices
+        uses: actions/checkout@v4
+
+      - name: Check out cl-falsify
+        uses: actions/checkout@v4
+        with:
+          repository: thephoeron/cl-falsify
+          path: cl-falsify
+
+      - name: Show the line ends
+        run: |
+          $crlf = @(git ls-files --eol -- '*.lisp' '*.asd' | Select-String 'w/crlf').Count
+          $all = @(git ls-files -- '*.lisp' '*.asd').Count
+          "Line ends: $crlf of $all Lisp and system files checked out with CR LF" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          if ($crlf -ne $all) { throw 'not every Lisp file was checked out with CR LF' }
+
+      # The x86-64 installer from sbcl.org.  The release's signed checksum
+      # list covers only its Linux files, so the installer is pinned by the
+      # SHA-256 it had when this was written.  HOME is set to the user's
+      # folder so that SBCL and this shell agree on where Quicklisp is.
+      - name: Install SBCL
+        timeout-minutes: 3
+        run: |
+          $v = '2.6.11'
+          $sha = '6e95e95b6b86f479d91d72b58cd4d693d9cce734320f1875f8c88703364bc4e4'
+          $msi = Join-Path $env:RUNNER_TEMP 'sbcl.msi'
+          Invoke-WebRequest -Uri "https://downloads.sourceforge.net/project/sbcl/sbcl/$v/sbcl-$v-x86-64-windows-binary.msi" -OutFile $msi -UserAgent 'curl'
+          $actual = (Get-FileHash -Algorithm SHA256 $msi).Hash.ToLower()
+          if ($actual -ne $sha) { throw "sbcl.msi has SHA-256 $actual" }
+          Start-Process msiexec.exe -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart' -Wait
+          $exe = Get-ChildItem 'C:\Program Files\Steel Bank Common Lisp' -Recurse -Filter sbcl.exe | Select-Object -First 1
+          $dir = $exe.DirectoryName
+          Add-Content $env:GITHUB_PATH $dir
+          Add-Content $env:GITHUB_ENV "SBCL_HOME=$dir"
+          Add-Content $env:GITHUB_ENV "HOME=$env:USERPROFILE"
+          & $exe.FullName --version
+          $os = (Get-CimInstance Win32_OperatingSystem).Caption
+          "SBCL $v (sbcl.org installer), $os, PowerShell $($PSVersionTable.PSVersion)" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+
+      - name: Install Quicklisp
+        timeout-minutes: 3
+        run: |
+          Invoke-WebRequest -Uri 'https://beta.quicklisp.org/quicklisp.lisp' -OutFile quicklisp.lisp -UserAgent 'curl'
+          $actual = (Get-FileHash -Algorithm SHA256 quicklisp.lisp).Hash.ToLower()
+          if ($actual -ne '4a7a5c2aebe0716417047854267397e24a44d0cce096127411e9ce9ccfeb2c17') { throw "quicklisp.lisp has SHA-256 $actual" }
+          cmd /c "sbcl --non-interactive --no-userinit --load .github/ci/install-quicklisp.lisp 2>&1" | Tee-Object -FilePath quicklisp.log
+          if ($LASTEXITCODE -ne 0) { throw "the Quicklisp install ended with status $LASTEXITCODE" }
+          if (-not (Select-String -Path quicklisp.log -Pattern '^QUICKLISP-INSTALLED$' -Quiet)) { throw 'the Quicklisp install did not print QUICKLISP-INSTALLED' }
+          $projects = Join-Path $env:HOME 'quicklisp\local-projects'
+          New-Item -ItemType Directory -Force -Path $projects | Out-Null
+          # Copied, not moved: Move-Item failed here with an access error, moving
+          # the checkout from the work drive to the user's folder on C:.
+          Copy-Item -Recurse cl-falsify $projects
+
+      - name: Run the tests
+        timeout-minutes: 3
+        run: |
+          cmd /c "sbcl --non-interactive --no-userinit --load .github/ci/run-tests.lisp 2>&1" | Tee-Object -FilePath test.log
+          if ($LASTEXITCODE -ne 0) { throw "the tests ended with status $LASTEXITCODE" }
+          if (-not (Select-String -Path test.log -Pattern '^HYPERLATTICES-TESTS-PASSED$' -Quiet)) { throw 'the tests did not print HYPERLATTICES-TESTS-PASSED' }
+
+      # The LispWorks runner, run here with SBCL in Windows PowerShell and in
+      # PowerShell 7, then once with a Lisp that isn't there, to see it fail.
+      - name: Check the LispWorks runner with SBCL
+        timeout-minutes: 5
+        run: |
+          foreach ($shell in @('powershell', 'pwsh')) {
+            & $shell -NoProfile -ExecutionPolicy Bypass -File tests/tools/run-tests-lispworks.ps1 -Lisp sbcl | Tee-Object -FilePath "runner-$shell.log"
+            if ($LASTEXITCODE -ne 0) { throw "run-tests-lispworks.ps1 in $shell ended with status $LASTEXITCODE" }
+            if (-not (Select-String -Path "runner-$shell.log" -Pattern '^LISPWORKS-TESTS-PASSED$' -Quiet)) { throw "run-tests-lispworks.ps1 in $shell did not print LISPWORKS-TESTS-PASSED" }
+            "run-tests-lispworks.ps1 with SBCL in ${shell}: passed" | Add-Content $env:GITHUB_STEP_SUMMARY
+          }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests/tools/run-tests-lispworks.ps1 -Program no-such-lisp | Tee-Object -FilePath runner-fails.log
+          if ($LASTEXITCODE -ne 1) { throw "run-tests-lispworks.ps1 with no Lisp ended with status $LASTEXITCODE, where 1 was expected" }
+          if (-not (Select-String -Path runner-fails.log -Pattern '^LISPWORKS-TESTS-FAILED$' -Quiet)) { throw 'run-tests-lispworks.ps1 with no Lisp did not print LISPWORKS-TESTS-FAILED' }
+          'run-tests-lispworks.ps1 fails as it should when the Lisp is missing' | Add-Content $env:GITHUB_STEP_SUMMARY
+          # The failing run left $LASTEXITCODE at 1, which would end this step with it.
+          exit 0
+
+      - name: Summarize
+        if: always()
+        run: |
+          $lines = @()
+          if (Test-Path test.log) {
+            $impl = Select-String -Path test.log -Pattern '^IMPLEMENTATION:' | Select-Object -First 1
+            $lines += if ($impl) { $impl.Line } else { 'IMPLEMENTATION: not reached' }
+            $lines += @(Select-String -Path test.log -Pattern '^cl-falsify: ' | ForEach-Object { $_.Line })
+            $passed = Select-String -Path test.log -Pattern '^HYPERLATTICES-TESTS-PASSED$' -Quiet
+          } else {
+            $lines += 'IMPLEMENTATION: not reached'
+            $passed = $false
+          }
+          $lines += if ($passed) { 'Result: passed' } else { 'Result: failed' }
+          $lines | Add-Content $env:GITHUB_STEP_SUMMARY

@@ -69,25 +69,33 @@ doesn't run them.
 
 ## Continuous integration
 
-GitHub Actions starts the workflow for every push to main, every tag,
-every commit on a pull request and every run started by hand. Its first
-job, `changes` (`.github/ci/changes.sh`), decides whether the tests run:
+GitHub Actions starts two workflows for every push to main, every tag,
+every commit on a pull request and every run started by hand: `ci.yml`,
+which decides, and `other-systems.yml`, which is optional. The first job
+of each, `changes` (`.github/ci/changes.sh`), decides whether the tests run:
 they run when Lisp source (`*.lisp`, `*.asd`) or the CI itself
 (`.github/workflows/`, `.github/ci/`, `*.ps1`) has changed since the
-last commit on the branch whose run passed with all three SBCL jobs'
-tests run, and when there is no such commit or it can't tell. A new
+last commit on the branch whose run of `ci.yml` passed with the tests of
+SBCL run, and when there is no such commit or it can't tell. A new
 branch has no such commit of its own, so it is compared with the last
 one on main. Otherwise
 the macOS and Windows jobs are skipped and each Linux job skips its
 steps, and every check finishes as passed. A newer commit on a pull
-request cancels the run still going for an older one.
+request cancels the runs still going for an older one.
 
-When the tests run, they run on Ubuntu 24.04 on seven Lisps: SBCL,
+`ci.yml` runs the tests on Ubuntu 24.04 on seven Lisps: SBCL,
 Clozure CL, ECL, ABCL, Clasp, CLISP and CMUCL, each installed from its
-most recent binary release. It also runs them with SBCL on macOS, from Homebrew, and
-with SBCL 2.6.11 on Windows, from sbcl.org's installer. The three SBCL
-jobs decide whether a run passes; each of the other six shows its own
-pass or fail. The README lists the versions and the latest results.
+most recent binary release. SBCL decides whether a run passes; each of the
+other six shows its own pass or fail. The README lists the versions and the
+latest results. The time limit is 10 minutes for SBCL and 20 for the others.
+
+`other-systems.yml` runs them with SBCL on macOS, from Homebrew, and with
+SBCL 2.6.11 on Windows, from sbcl.org's installer, within 5 and 8 minutes.
+Nothing waits for these two. A time limit counts only once a job has a
+machine, and GitHub may have no Mac free, so the job `limit on the wait`
+cancels the run when a machine is still missing after 6 minutes. The job
+without a machine then reads as cancelled, and a result that the other
+system has stays. The next commit is not tested again for that alone.
 
 The Windows job checks out every text file with CR LF line ends, shows
 how many of the `.lisp` and `.asd` files have them, and fails unless

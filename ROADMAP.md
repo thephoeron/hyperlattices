@@ -1366,9 +1366,9 @@ is a minor release.
 - **It is no case of `homomorphism-p`**, which goes through a whole carrier and does not
   look at ⊥. An invertible linear map keeps span and intersection, and so the meet and
   the superposition join, but not ⊥ unless U\*U = *c*.
-- **`bottom` and `top` of a projection type** return the element without the second
-  value that their documentation promises, so `complements` says that the structure is
-  not bounded. 2.1.0 mends this.
+- **`bottom` and `top` of a projection type** returned the element in 2.0.0 without the
+  second value that their documentation promises, so `complements` said that the
+  structure is not bounded. 2.1.0 mends this.
 
 **What U\*U = *c* gives.** *Let U be a linear map of a finite-dimensional space with
 U\*U = c for a number c > 0. Then x ↦ Ux keeps order, meet, span, ⊥ and the superposition

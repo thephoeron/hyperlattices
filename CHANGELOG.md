@@ -31,6 +31,13 @@ has changed, and code written for it needs no change.
   documentation says. So `complements` and `complemented-p` find the bounds, and signal
   `not-enumerable`. They reported that the structure is not bounded.
 
+### Changed
+
+- CI: only SBCL on Linux decides whether a run passes. SBCL on macOS and on Windows
+  is optional, in the new workflow `other-systems.yml`, so a run no longer waits for
+  them. That workflow stops when a machine is still missing after 6 minutes. The time
+  limits of all jobs are shorter: 5 to 20 minutes, where they were 45.
+
 ### Documentation and tests
 
 - A page for linear maps, an experiment, and a diagram of the projections of a qubit with

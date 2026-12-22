@@ -7,7 +7,7 @@ quantum lattices and quantum hyperlattices from tables or from functions,
 checks every axiom when it builds one, and reports the elements that break
 an axiom when one fails. It also computes with all projections on a
 finite-dimensional complex space, with their quantum states, and with the
-composites of such systems, and applies linear maps to all of them. It is portable ANSI
+composites of such systems, and applies linear maps to them. It is portable ANSI
 Common Lisp with no dependencies.
 
 The library is organized by algebraic data type. Each type has a class and
