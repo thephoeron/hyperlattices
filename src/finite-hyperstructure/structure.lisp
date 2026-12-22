@@ -20,20 +20,24 @@ HYPERSTRUCTURE."
 
 ;;; Carrier access
 
-(declaim (inline elements-vector index-table carrier-test %cardinality
-                 orthocomplement-vector values-vector))
+(defun %finite-encoding (structure)
+  "The FINITE-ENCODING of STRUCTURE. Signals NOT-ENUMERABLE when it has another."
+  (let ((encoding (encoding structure)))
+    (if (typep encoding 'finite-encoding)
+        encoding
+        (error 'not-enumerable :datum structure))))
 
 (defun elements-vector (structure)
   "Simple vector of the elements of STRUCTURE, in index order."
-  (encoded-carrier (encoding structure)))
+  (encoded-carrier (%finite-encoding structure)))
 
 (defun index-table (structure)
   "Hash table from each element of STRUCTURE to its index."
-  (encoded-index (encoding structure)))
+  (encoded-index (%finite-encoding structure)))
 
 (defun carrier-test (structure)
   "The equality test of the carrier of STRUCTURE."
-  (encoded-test (encoding structure)))
+  (encoded-test (%finite-encoding structure)))
 
 (defun %cardinality (structure)
   "Number of elements in STRUCTURE's carrier."
@@ -41,21 +45,21 @@ HYPERSTRUCTURE."
 
 (defun orthocomplement-vector (structure)
   "Simple vector; entry I is the index of the orthocomplement of element I."
-  (encoded-orthocomplements (encoding structure)))
+  (encoded-orthocomplements (%finite-encoding structure)))
 
 (defun values-vector (structure)
   "Simple vector of rationals; entry I is the probability of element I, or its
 quantum measure."
-  (encoded-values (encoding structure)))
+  (encoded-values (%finite-encoding structure)))
 
 (defun decoherence-matrix (structure)
   "Simple vector of complex rationals; entry I*N+J is D(i, j). It is computed, for
 a loop over every pair."
-  (state-entries (encoded-functional (encoding structure))))
+  (state-entries (encoded-functional (%finite-encoding structure))))
 
 (defun %decoherence (structure i j)
   "D of the elements with indices I and J."
-  (state-value (encoded-functional (encoding structure)) i j))
+  (state-value (encoded-functional (%finite-encoding structure)) i j))
 
 (declaim (inline %ref))
 
@@ -76,12 +80,17 @@ a loop over every pair."
   (declare (ignore structure))
   (nth-value 1 (gethash object (encoded-index encoding))))
 
-(defun element-index (structure object)
-  "The index of OBJECT in STRUCTURE. Signals NOT-AN-ELEMENT for a stranger."
-  (multiple-value-bind (index found) (gethash object (index-table structure))
+(defun %index-in (encoding structure object)
+  "The index of OBJECT in the FINITE-ENCODING of STRUCTURE. Signals NOT-AN-ELEMENT
+for a stranger."
+  (multiple-value-bind (index found) (gethash object (encoded-index encoding))
     (if found
         index
         (error 'not-an-element :object object :structure structure))))
+
+(defun element-index (structure object)
+  "The index of OBJECT in STRUCTURE. Signals NOT-AN-ELEMENT for a stranger."
+  (%index-in (%finite-encoding structure) structure object))
 
 (defun index-element (structure index)
   "The element of STRUCTURE with INDEX."
@@ -226,54 +235,52 @@ own, and it has the extra axioms of STRUCTURE unless they name others."
 
 (defmethod encoded-equal-p ((encoding finite-encoding) structure x y)
   "Compare the indices, which go by the test of the carrier."
-  (= (element-index structure x) (element-index structure y)))
+  (= (%index-in encoding structure x) (%index-in encoding structure y)))
 
 (defmethod encoded-leq ((encoding finite-encoding) structure x y)
   "Compare the indices in the order."
-  (%below-p encoding (element-index structure x) (element-index structure y)))
+  (%below-p encoding (%index-in encoding structure x) (%index-in encoding structure y)))
 
 (defmethod encoded-in-join-p ((encoding finite-encoding) structure z x y)
   "Ask the operation."
-  (operation-member-p (encoded-joins encoding) (element-index structure z)
-                      (element-index structure x) (element-index structure y)))
+  (operation-member-p (encoded-joins encoding) (%index-in encoding structure z)
+                      (%index-in encoding structure x) (%index-in encoding structure y)))
 
 (defmethod encoded-join-set ((encoding finite-encoding) structure x y)
   "List the bitset of the operation."
   (bitset-elements structure
-                   (operation-set (encoded-joins encoding)
-                                  (element-index structure x) (element-index structure y))))
+                   (operation-set (encoded-joins encoding) (%index-in encoding structure x)
+                                  (%index-in encoding structure y))))
 
 (defmethod encoded-meet-set ((encoding finite-encoding) structure x y)
   "List the bitset of the operation."
   (bitset-elements structure
-                   (operation-set (encoded-meets encoding)
-                                  (element-index structure x) (element-index structure y))))
+                   (operation-set (encoded-meets encoding) (%index-in encoding structure x)
+                                  (%index-in encoding structure y))))
 
 (defmethod encoded-join ((encoding finite-encoding) structure x y)
   "Ask the operation for one index."
-  (let ((k (operation-index (encoded-joins encoding)
-                            (element-index structure x) (element-index structure y))))
+  (let ((k (operation-index (encoded-joins encoding) (%index-in encoding structure x)
+                            (%index-in encoding structure y))))
     (if k
         (svref (encoded-carrier encoding) k)
         (call-next-method))))
 
 (defmethod encoded-meet ((encoding finite-encoding) structure x y)
   "Ask the operation for one index."
-  (let ((k (operation-index (encoded-meets encoding)
-                            (element-index structure x) (element-index structure y))))
+  (let ((k (operation-index (encoded-meets encoding) (%index-in encoding structure x)
+                            (%index-in encoding structure y))))
     (if k
         (svref (encoded-carrier encoding) k)
         (call-next-method))))
 
-(declaim (inline join-operation meet-operation))
-
 (defun join-operation (structure)
   "The operation on indices that gives the joins of STRUCTURE."
-  (encoded-joins (encoding structure)))
+  (encoded-joins (%finite-encoding structure)))
 
 (defun meet-operation (structure)
   "The operation on indices that gives the meets of STRUCTURE."
-  (encoded-meets (encoding structure)))
+  (encoded-meets (%finite-encoding structure)))
 
 (defmethod join-sets ((structure hyperstructure) as bs)
   "Unite the joins."
@@ -324,11 +331,11 @@ own, and it has the extra axioms of STRUCTURE unless they name others."
 
 (defun %join (structure i j)
   "Index of the only element of the join of the elements with indices I and J."
-  (operation-index (join-operation structure) i j))
+  (operation-index (encoded-joins (encoding structure)) i j))
 
 (defun %meet (structure i j)
   "Index of the only element of the meet of the elements with indices I and J."
-  (operation-index (meet-operation structure) i j))
+  (operation-index (encoded-meets (encoding structure)) i j))
 
 (defun %zero (structure)
   "The index of the zero of STRUCTURE."

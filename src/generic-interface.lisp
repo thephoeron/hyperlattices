@@ -4,15 +4,18 @@
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 ;;;;
 ;;;; One generic function for every operation on a structure. The type
-;;;; packages specialize them on their classes: methods for every type are
-;;;; on FINITE-HYPERSTRUCTURE, the lattice properties are on LATTICE, and the
+;;;; packages specialize them on their classes: methods for every type with a
+;;;; join and a meet are on HYPERSTRUCTURE, those that need no more than an order
+;;;; are on a class above it, the lattice properties are on LATTICE, and the
 ;;;; probabilities are on HYPERLATTICE, LATTICE and PROBABILISTIC-HYPERLATTICE,
 ;;;; the quantum measures on HYPERLATTICE and QUANTUM-MEASURE-HYPERLATTICE, and
 ;;;; the operations of quantum lattices on LATTICE, ORTHOLATTICE,
 ;;;; ORTHOMODULAR-LATTICE and QUANTUM-LATTICE.
 ;;;; Each generic function also has a method on T for the structure
 ;;;; arguments it names, which signals TYPE-ERROR for an argument of no type
-;;;; it applies to.
+;;;; it applies to. A method that goes through a whole carrier signals
+;;;; NOT-ENUMERABLE, which is a TYPE-ERROR too, for a structure whose elements
+;;;; can't be listed.
 
 (in-package #:hyperlattices/generic-interface)
 
@@ -50,9 +53,8 @@ leading required arguments it has types for."
   (:method (structure object)
     (declare (ignore object))
     (%no-method-applies 'element-p (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                        '((or hyperlattices/hyperstructure:hyperstructure
                               hyperlattices/preordered-set:preordered-set
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
 (defgeneric join-set (structure a b)
@@ -60,16 +62,14 @@ leading required arguments it has types for."
   (:method (structure a b)
     (declare (ignore a b))
     (%no-method-applies 'join-set (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '(hyperlattices/hyperstructure:hyperstructure))))
 
 (defgeneric meet-set (structure a b)
   (:documentation "The list of elements in A meet B.")
   (:method (structure a b)
     (declare (ignore a b))
     (%no-method-applies 'meet-set (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '(hyperlattices/hyperstructure:hyperstructure))))
 
 (defgeneric join (structure a b)
   (:documentation "The element A join B. Signals NOT-SINGLE-VALUED when the join is a set of
@@ -77,8 +77,7 @@ more than one element; use JOIN-SET in that case.")
   (:method (structure a b)
     (declare (ignore a b))
     (%no-method-applies 'join (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '(hyperlattices/hyperstructure:hyperstructure))))
 
 (defgeneric meet (structure a b)
   (:documentation "The element A meet B. Signals NOT-SINGLE-VALUED when the meet is a set of
@@ -86,8 +85,7 @@ more than one element; use MEET-SET in that case.")
   (:method (structure a b)
     (declare (ignore a b))
     (%no-method-applies 'meet (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '(hyperlattices/hyperstructure:hyperstructure))))
 
 (defgeneric join-sets (structure as bs)
   (:documentation "The join of the lists of elements AS and BS: the union of a join b over them.")
@@ -142,8 +140,7 @@ in the sense of Rasouli and Davvaz (2010). On any structure with commutative
 join and meet this is the same condition as KONSTANTINIDOU-MITTAS-P.")
   (:method (structure)
     (%no-method-applies 'strong-p (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '(hyperlattices/hyperstructure:hyperstructure))))
 
 (defgeneric konstantinidou-mittas-p (structure)
   (:documentation "True when x in x join y implies x meet y = y, the fifth axiom of
@@ -152,17 +149,15 @@ meet are commutative; Kehayopulu (2019) recommends treating it as an extra
 property rather than part of the definition, as this library does.")
   (:method (structure)
     (%no-method-applies 'konstantinidou-mittas-p (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '(hyperlattices/hyperstructure:hyperstructure))))
 
 (defgeneric leq (structure a b)
   (:documentation "True when A <= B, i.e. A is in A meet B.")
   (:method (structure a b)
     (declare (ignore a b))
     (%no-method-applies 'leq (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                        '((or hyperlattices/hyperstructure:hyperstructure
                               hyperlattices/preordered-set:preordered-set
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
 (defgeneric lt (structure a b)
@@ -170,9 +165,8 @@ property rather than part of the definition, as this library does.")
   (:method (structure a b)
     (declare (ignore a b))
     (%no-method-applies 'lt (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                        '((or hyperlattices/hyperstructure:hyperstructure
                               hyperlattices/preordered-set:preordered-set
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
 (defgeneric join-leq (structure a b)
@@ -195,25 +189,22 @@ with LEQ on lattices; STRONG-P holds when it implies LEQ.")
   (:documentation "The least element (zero) and T, or NIL and NIL when there is none.")
   (:method (structure)
     (%no-method-applies 'bottom (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/preordered-set:preordered-set
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '((or hyperlattices/hyperstructure:hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric top (structure)
   (:documentation "The greatest element (unit) and T, or NIL and NIL when there is none.")
   (:method (structure)
     (%no-method-applies 'top (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/preordered-set:preordered-set
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '((or hyperlattices/hyperstructure:hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric bounded-p (structure)
   (:documentation "True when STRUCTURE has both a zero and a unit.")
   (:method (structure)
     (%no-method-applies 'bounded-p (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/preordered-set:preordered-set
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '((or hyperlattices/hyperstructure:hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric principal-ideal (structure a)
   (:documentation "The elements below A (the down-set of A).")
@@ -243,9 +234,8 @@ with LEQ on lattices; STRONG-P holds when it implies LEQ.")
 (Graetzer's convention).")
   (:method (structure)
     (%no-method-applies 'height (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/preordered-set:preordered-set
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '((or hyperlattices/hyperstructure:hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric maximum-antichain (structure)
   (:documentation "An antichain of maximum size. Uses Konig's theorem on a maximum matching of
@@ -281,8 +271,7 @@ x meet y. Signals an error when STRUCTURE is not bounded.")
 The second value is a failing triple.")
   (:method (structure)
     (%no-method-applies 'distributive-p (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/projection-hyperlattice:projection-lattice)))))
+                        '(hyperlattices/hyperstructure:hyperstructure))))
 
 (defgeneric s-distributive-p (structure)
   (:documentation "True when x join (y meet z) = (x join y) meet (x join z) for all x, y, z.
@@ -406,14 +395,12 @@ system or the other."))
   (:documentation "True when x <= z implies x join (y meet z) = (x join y) meet z for all x, y,
 z. The second value is a failing triple (x y z).")
   (:method (lattice)
-    (%no-method-applies 'modular-p (list lattice) '((or hyperlattices/lattice:lattice
-                              hyperlattices/projection-hyperlattice:projection-lattice)))))
+    (%no-method-applies 'modular-p (list lattice) '(hyperlattices/lattice:lattice))))
 
 (defgeneric boolean-p (lattice)
   (:documentation "True when LATTICE is a Boolean lattice: distributive and complemented.")
   (:method (lattice)
-    (%no-method-applies 'boolean-p (list lattice) '((or hyperlattices/lattice:lattice
-                              hyperlattices/projection-hyperlattice:projection-lattice)))))
+    (%no-method-applies 'boolean-p (list lattice) '(hyperlattices/lattice:lattice))))
 
 (defgeneric uniquely-complemented-p (lattice)
   (:documentation "True when every element of LATTICE has exactly one complement. The second
@@ -534,8 +521,7 @@ value in the state.")
     (declare (ignore x))
     (%no-method-applies 'probability (list structure)
                         '((or hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice
-                              hyperlattices/quantum-hyperlattice:quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
+                              hyperlattices/quantum-hyperlattice:quantum-hyperlattice)))))
 
 (defgeneric probabilities (structure)
   (:documentation "A fresh alist of (element . probability), in carrier order.")
@@ -672,8 +658,7 @@ decoherence functional on the bounded HYPERLATTICE. The second value is
     (declare (ignore x y))
     (%no-method-applies 'decoherence (list structure)
                         '((or hyperlattices/quantum-measure:decoherence-hyperlattice
-                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
+                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice)))))
 
 (defgeneric strongly-positive-p (structure)
   (:documentation "True when the decoherence functional of STRUCTURE is strongly positive
@@ -686,8 +671,7 @@ value is a list of elements whose matrix has a negative determinant, or NIL.")
   (:method (structure)
     (%no-method-applies 'strongly-positive-p (list structure)
                         '((or hyperlattices/quantum-measure:decoherence-hyperlattice
-                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
+                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice)))))
 
 ;;; Ortholattices
 
@@ -717,8 +701,7 @@ implies y = x join (x' meet y), is verified too.")
     (declare (ignore x))
     (%no-method-applies 'orthocomplement (list structure)
                         '((or hyperlattices/ortholattice:ortholattice
-                              hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                              hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice)))))
 
 (defgeneric orthogonal-p (structure x y)
   (:documentation "True when X <= Y'. The relation is symmetric, and the zero is orthogonal to
@@ -727,8 +710,7 @@ every element.")
     (declare (ignore x y))
     (%no-method-applies 'orthogonal-p (list structure)
                         '((or hyperlattices/ortholattice:ortholattice
-                              hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                              hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice)))))
 
 (defgeneric commutes-p (structure x y)
   (:documentation "True when X commutes with Y: X = (X meet Y) join (X meet Y'). In an
@@ -738,16 +720,14 @@ orthomodular hyperlattice the join is that of its MEET-LATTICE.")
     (declare (ignore x y))
     (%no-method-applies 'commutes-p (list structure)
                         '((or hyperlattices/ortholattice:ortholattice
-                              hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                              hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice)))))
 
 (defgeneric orthomodular-p (structure)
   (:documentation "True when STRUCTURE satisfies the orthomodular law. The second value is a
 list of two elements x <= y with y /= x join (x' meet y), or NIL.")
   (:method (structure)
     (%no-method-applies 'orthomodular-p (list structure)
-                        '((or hyperlattices/ortholattice:ortholattice
-                              hyperlattices/projection-hyperlattice:projection-lattice)))))
+                        '(hyperlattices/ortholattice:ortholattice))))
 
 (defgeneric blocks (structure)
   (:documentation "The blocks of STRUCTURE, its maximal Boolean subalgebras, each a list of
@@ -792,8 +772,7 @@ the hyperjoin is then not associative.")
   (:method (lattice &key check)
     (declare (ignore check))
     (%no-method-applies 'superposition-hyperlattice (list lattice)
-                        '((or hyperlattices/lattice:lattice
-                              hyperlattices/projection-hyperlattice:projection-lattice)))))
+                        '(hyperlattices/lattice:lattice))))
 
 (defgeneric meet-lattice (structure)
   (:documentation "The orthomodular lattice of the meet of STRUCTURE: the same elements, order
@@ -802,8 +781,7 @@ quantum hyperlattice is a quantum lattice with the same state, or the same
 decoherence functional. An ORTHOMODULAR-LATTICE is its own.")
   (:method (structure)
     (%no-method-applies 'meet-lattice (list structure)
-                        '((or hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '(hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice))))
 
 ;;; Quantum lattices
 
@@ -849,10 +827,8 @@ with the same join make a QUANTUM-HYPERLATTICE in the same way.")
   (:method (first second weight)
     (declare (ignore weight))
     (%no-method-applies 'mix-states (list first second)
-                        '((or hyperlattices/quantum-hyperlattice:quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)
-                          (or hyperlattices/quantum-hyperlattice:quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
+                        '(hyperlattices/quantum-hyperlattice:quantum-hyperlattice
+                          hyperlattices/quantum-hyperlattice:quantum-hyperlattice))))
 
 (defgeneric estimate-state (lattice contexts)
   (:documentation "Estimate a state on the orthomodular LATTICE from samples. CONTEXTS is a
@@ -894,8 +870,7 @@ Signals HYPERLATTICE-ERROR when GIVEN has probability 0.")
   (:method (structure x given)
     (declare (ignore x given))
     (%no-method-applies 'conditional-quasiprobability (list structure)
-                        '((or hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
+                        '(hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice))))
 
 (defgeneric born-lattice (lattice projectors density &key check)
   (:documentation "The DECOHERENCE-QUANTUM-LATTICE on the orthomodular LATTICE with
@@ -960,9 +935,8 @@ they have the same range.")
   (:method (structure x y)
     (declare (ignore x y))
     (%no-method-applies 'equal-elements-p (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                        '((or hyperlattices/hyperstructure:hyperstructure
                               hyperlattices/preordered-set:preordered-set
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
 (defgeneric in-join-p (structure z x y)
@@ -971,8 +945,7 @@ infinitely many elements too, which JOIN-SET cannot list.")
   (:method (structure z x y)
     (declare (ignore z x y))
     (%no-method-applies 'in-join-p (list structure)
-                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                        '(hyperlattices/hyperstructure:hyperstructure))))
 
 ;;; Encodings of a basis
 ;;;
@@ -1010,7 +983,7 @@ right: an encoded basis, a projection, or a PROJECTION-HYPERLATTICE.")
     (%no-method-applies 'factor-dimensions (list object)
                         '((or hyperlattices/tensor-train:tensor-train
                               hyperlattices/projection-hyperlattice:projection
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                              hyperlattices/projection-hyperlattice:projection-structure)))))
 
 (defgeneric basis-size (basis)
   (:documentation "The number of vectors in BASIS.")
@@ -1109,7 +1082,7 @@ number of factors, not with the dimension.")
   (:method (structure vectors)
     (declare (ignore vectors))
     (%no-method-applies 'product-vector (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+                        '(hyperlattices/projection-hyperlattice:projection-structure))))
 
 (defgeneric superpose (structure weights vectors)
   (:documentation "The sum of VECTORS with WEIGHTS, encoded for STRUCTURE. A vector is a sequence
@@ -1117,7 +1090,7 @@ of all its entries, or already encoded.")
   (:method (structure weights vectors)
     (declare (ignore weights vectors))
     (%no-method-applies 'superpose (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+                        '(hyperlattices/projection-hyperlattice:projection-structure))))
 
 (defgeneric projection-onto (structure vectors)
   (:documentation "The projection of STRUCTURE onto the span of VECTORS, a list of vectors as for
@@ -1126,7 +1099,7 @@ independent.")
   (:method (structure vectors)
     (declare (ignore vectors))
     (%no-method-applies 'projection-onto (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+                        '(hyperlattices/projection-hyperlattice:projection-structure))))
 
 (defgeneric projection-rank (projection)
   (:documentation "The dimension of the range of PROJECTION.")
@@ -1155,14 +1128,14 @@ superposition join is associative at these elements.")
   (:method (structure x y w z)
     (declare (ignore x y w z))
     (%no-method-applies 'associativity-witness (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+                        '(hyperlattices/projection-hyperlattice:projection-structure))))
 
 (defgeneric write-element (structure element sink)
   (:documentation "Send ELEMENT to the function SINK, one octet at a call. Return ELEMENT.")
   (:method (structure element sink)
     (declare (ignore element sink))
     (%no-method-applies 'write-element (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+                        '(hyperlattices/projection-hyperlattice:projection-structure))))
 
 (defgeneric read-element (structure source)
   (:documentation "The element of STRUCTURE that WRITE-ELEMENT sent, from the function SOURCE,
@@ -1170,7 +1143,7 @@ which returns the next octet at each call.")
   (:method (structure source)
     (declare (ignore source))
     (%no-method-applies 'read-element (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+                        '(hyperlattices/projection-hyperlattice:projection-structure))))
 
 (defgeneric element-key (structure element)
   (:documentation "A positive integer that belongs to ELEMENT alone among the elements of
@@ -1178,13 +1151,13 @@ STRUCTURE.")
   (:method (structure element)
     (declare (ignore element))
     (%no-method-applies 'element-key (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+                        '(hyperlattices/projection-hyperlattice:projection-structure))))
 
 (defgeneric make-projection-index (structure)
   (:documentation "An empty PROJECTION-INDEX for projections of STRUCTURE.")
   (:method (structure)
     (%no-method-applies 'make-projection-index (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+                        '(hyperlattices/projection-hyperlattice:projection-structure))))
 
 (defgeneric index-structure (index)
   (:documentation "The PROJECTION-HYPERLATTICE whose projections INDEX stores.")
@@ -1227,35 +1200,40 @@ HYPERLATTICE-ERROR for anything else.")
   (:method (structure state)
     (declare (ignore state))
     (%no-method-applies 'make-projection-quantum-hyperlattice (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-hyperlattice))))
+                        '(hyperlattices/projection-hyperlattice:projection-structure))))
 
 (defgeneric density-matrix (structure)
   (:documentation "The density matrix of the state of STRUCTURE, with as many rows as the
 dimension of the space.")
   (:method (structure)
     (%no-method-applies 'density-matrix (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
 
 (defgeneric state-support (structure)
   (:documentation "The projection onto the range of the density matrix of STRUCTURE: the least
 event that is certain. Its rank is 1 exactly for a pure state.")
   (:method (structure)
     (%no-method-applies 'state-support (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
 
 (defgeneric purity (structure)
   (:documentation "tr(R R) for the density matrix R of STRUCTURE: 1 for a pure state, and less
 for a mixed one.")
   (:method (structure)
     (%no-method-applies 'purity (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
 
 (defgeneric equal-states-p (first second)
   (:documentation "True when FIRST and SECOND have the same density matrix.")
   (:method (first second)
     (%no-method-applies 'equal-states-p (list first second)
-                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                          hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)
+                          (or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
 
 (defgeneric conditional-state (structure given)
   (:documentation "STRUCTURE with the state after the event GIVEN was found: X R X / tr(X R), for
@@ -1265,7 +1243,8 @@ HYPERLATTICE-ERROR when GIVEN has probability 0.")
   (:method (structure given)
     (declare (ignore given))
     (%no-method-applies 'conditional-state (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
 
 ;;; Composites of quantum systems
 
@@ -1288,9 +1267,9 @@ of P or Q, it is an event of the other alone.")
   (:method (first second)
     (%no-method-applies 'tensor-product (list first second)
                         '((or hyperlattices/projection-hyperlattice:projection
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)
+                              hyperlattices/projection-hyperlattice:projection-structure)
                           (or hyperlattices/projection-hyperlattice:projection
-                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+                              hyperlattices/projection-hyperlattice:projection-structure)))))
 
 (defgeneric reduced-state (structure positions)
   (:documentation "The state that STRUCTURE gives to a part of its system: a structure on the
@@ -1301,7 +1280,8 @@ anything of the rest.")
   (:method (structure positions)
     (declare (ignore positions))
     (%no-method-applies 'reduced-state (list structure)
-                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
 
 (defgeneric schmidt-ranks (object)
   (:documentation "For a pure state or a projection of rank 1, the Schmidt rank at the cut after
@@ -1311,4 +1291,5 @@ when that is more than 1. Signals HYPERLATTICE-ERROR at any other rank.")
   (:method (object)
     (%no-method-applies 'schmidt-ranks (list object)
                         '((or hyperlattices/projection-hyperlattice:projection
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))

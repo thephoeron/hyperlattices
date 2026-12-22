@@ -202,7 +202,7 @@ finitely many elements has a zero and a unit.")
 as bounds only where they were found to be bounds, so what is left to ask is that
 every pair has them. That takes a step for each pair, where the laws of a lattice
 taken one by one take a step for each triple."
-  (let* ((encoding (encoding structure))
+  (let* ((encoding (%finite-encoding structure))
          (order (encoded-order encoding)))
     (when (partial-order-p order)
       (let* ((meets (and (eq (encoded-meets encoding) (order-meets order))

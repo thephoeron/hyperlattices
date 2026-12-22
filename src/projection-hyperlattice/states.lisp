@@ -10,20 +10,41 @@
 
 (in-package #:hyperlattices/projection-hyperlattice)
 
-(defclass projection-quantum-hyperlattice (projection-hyperlattice)
-  ((support :initarg :support :reader %support
-            :documentation "Canonical basis of the range of the density matrix.")
-   (weights :initarg :weights :reader %weights
-            :documentation "The density matrix in terms of that basis."))
+(defclass projection-quantum-structure (projection-structure) ()
+  (:documentation "A PROJECTION-STRUCTURE with a density matrix, whatever its join is. Abstract."))
+
+(defclass projection-quantum-hyperlattice
+    (projection-quantum-structure projection-hyperlattice decoherence-quantum-hyperlattice)
+  ()
   (:documentation "A PROJECTION-HYPERLATTICE with a density matrix R, and so with the state
 s(P) = tr(P R) and the decoherence functional D(P, Q) = tr(P R Q), whose values
 are the Kirkwood-Dirac quasiprobabilities of R. Make instances with
 MAKE-PROJECTION-QUANTUM-HYPERLATTICE."))
 
-(defclass projection-quantum-lattice (projection-lattice projection-quantum-hyperlattice) ()
+(defclass projection-quantum-lattice
+    (projection-quantum-structure projection-lattice decoherence-quantum-lattice)
+  ()
   (:documentation "A PROJECTION-LATTICE with a density matrix."))
 
-(defmethod print-object ((structure projection-quantum-hyperlattice) stream)
+(defun %support (structure)
+  "Canonical basis of the range of the density matrix of STRUCTURE."
+  (space-support (encoding structure)))
+
+(defun %weights (structure)
+  "The density matrix of STRUCTURE in terms of its support."
+  (space-weights (encoding structure)))
+
+(defun %with-space (class structure support weights)
+  "An instance of CLASS on the space of STRUCTURE with the density matrix WEIGHTS on
+SUPPORT."
+  (make-instance class
+                 :encoding (make-instance 'projection-space
+                                          :factors (factor-dimensions structure)
+                                          :basis-encoding (%structure-encoding structure)
+                                          :support support
+                                          :weights weights)))
+
+(defmethod print-object ((structure projection-quantum-structure) stream)
   "Print the factors and the rank of the density matrix."
   (print-unreadable-object (structure stream :type t)
     (format stream "on ~A with a state of rank ~D"
@@ -66,13 +87,10 @@ WEIGHTS singular."
   "The projections of STRUCTURE with the density matrix WEIGHTS on VECTORS, and
 the join of STRUCTURE."
   (multiple-value-bind (support weights) (%canonical-state vectors weights)
-    (make-instance (if (typep structure 'projection-lattice)
-                       'projection-quantum-lattice
-                       'projection-quantum-hyperlattice)
-                   :factors (factor-dimensions structure)
-                   :encoding (%structure-encoding structure)
-                   :support support
-                   :weights weights)))
+    (%with-space (if (typep structure 'projection-lattice)
+                     'projection-quantum-lattice
+                     'projection-quantum-hyperlattice)
+                 structure support weights)))
 
 ;;; Construction
 
@@ -114,7 +132,7 @@ the join of STRUCTURE."
       (%with-state structure vectors
                    (%matrix count count (lambda (i j) (if (= i j) (svref weights i) 0)))))))
 
-(defmethod make-projection-quantum-hyperlattice ((structure projection-hyperlattice) state)
+(defmethod make-projection-quantum-hyperlattice ((structure projection-structure) state)
   "A matrix, a list of weighted vectors, or one encoded vector."
   (typecase state
     ((array * (* *))
@@ -129,22 +147,14 @@ the join of STRUCTURE."
     (list (%state-of-mixture structure state))
     (t (%state-of-mixture structure (list (cons 1 (%check-basis structure state)))))))
 
-(defmethod meet-lattice ((structure projection-quantum-hyperlattice))
+(defmethod meet-lattice ((structure projection-quantum-structure))
   "The lattice keeps the state."
-  (make-instance 'projection-quantum-lattice
-                 :factors (factor-dimensions structure)
-                 :encoding (%structure-encoding structure)
-                 :support (%support structure)
-                 :weights (%weights structure)))
+  (make-instance 'projection-quantum-lattice :encoding (encoding structure)))
 
 (defmethod superposition-hyperlattice ((lattice projection-quantum-lattice) &key (check t))
   "The hyperlattice keeps the state. There is nothing to check."
   (declare (ignore check))
-  (make-instance 'projection-quantum-hyperlattice
-                 :factors (factor-dimensions lattice)
-                 :encoding (%structure-encoding lattice)
-                 :support (%support lattice)
-                 :weights (%weights lattice)))
+  (make-instance 'projection-quantum-hyperlattice :encoding (encoding lattice)))
 
 ;;; Values
 
@@ -168,13 +178,13 @@ the sum over l of X[l, i] times vector l of BASIS."
     (%trace-of-product (%weights structure)
                        (%product (%adjoint q) (%product (inner-products second first) p)))))
 
-(defmethod probability ((structure projection-quantum-hyperlattice) x)
+(defmethod probability ((structure projection-quantum-structure) x)
   "tr(X R), from the smaller of the range of X and its complement."
   (%check-elements structure x)
   (let ((value (%span-value structure (%basis x))))
     (if (%complement-p x) (- 1 value) value)))
 
-(defmethod decoherence ((structure projection-quantum-hyperlattice) x y)
+(defmethod decoherence ((structure projection-quantum-structure) x y)
   "tr(X R Y). With 1 - P for X or 1 - Q for Y it is a sum of values at P, Q and 1."
   (%check-elements structure x y)
   (let* ((first (%basis x))
@@ -186,20 +196,20 @@ the sum over l of X[l, i] times vector l of BASIS."
           ((%complement-p y) (- (%span-value structure first) value))
           (t value))))
 
-(defmethod conditional-quasiprobability ((structure projection-quantum-hyperlattice) x given)
+(defmethod conditional-quasiprobability ((structure projection-quantum-structure) x given)
   "D(X, GIVEN) / D(GIVEN, GIVEN)."
   (let ((weight (probability structure given)))
     (when (zerop weight)
       (hl-error "~S has probability 0, so nothing is conditional on it." given))
     (/ (decoherence structure x given) weight)))
 
-(defmethod strongly-positive-p ((structure projection-quantum-hyperlattice))
+(defmethod strongly-positive-p ((structure projection-quantum-structure))
   "True: D(X, Y) is an inner product of the parts of the state in X and in Y."
   (values t nil))
 
 ;;; Reading a state
 
-(defmethod density-matrix ((structure projection-quantum-hyperlattice))
+(defmethod density-matrix ((structure projection-quantum-structure))
   "Expand the support."
   (let* ((vectors (coerce (mapcar (lambda (vector) (coerce vector 'simple-vector))
                                   (decode-basis (%support structure)))
@@ -208,18 +218,18 @@ the sum over l of X[l, i] times vector l of BASIS."
                            (lambda (i j) (svref (svref vectors j) i)))))
     (%conjugated columns (%weights structure))))
 
-(defmethod state-support ((structure projection-quantum-hyperlattice))
+(defmethod state-support ((structure projection-quantum-structure))
   "The projection with the stored basis."
   (%projection (%support structure)))
 
-(defmethod purity ((structure projection-quantum-hyperlattice))
+(defmethod purity ((structure projection-quantum-structure))
   "tr(R R), from the inner products of the support."
   (let ((product (%product (%weights structure)
                            (inner-products (%support structure) (%support structure)))))
     (realpart (%trace-of-product product product))))
 
-(defmethod equal-states-p ((first projection-quantum-hyperlattice)
-                           (second projection-quantum-hyperlattice))
+(defmethod equal-states-p ((first projection-quantum-structure)
+                           (second projection-quantum-structure))
   "Compare the supports and the matrices on them."
   (and (basis-equal-p (%support first) (%support second))
        (equalp (%weights first) (%weights second))))
@@ -233,8 +243,8 @@ same encoding."
        (equal (factor-dimensions first) (factor-dimensions second))
        (eq (%structure-encoding first) (%structure-encoding second))))
 
-(defmethod mix-states ((first projection-quantum-hyperlattice)
-                       (second projection-quantum-hyperlattice) weight)
+(defmethod mix-states ((first projection-quantum-structure)
+                       (second projection-quantum-structure) weight)
   "The mixed density matrix, on the supports of both."
   (unless (typep weight '(rational 0 1))
     (hl-error "~S is no rational from 0 to 1." weight))
@@ -253,7 +263,7 @@ same encoding."
                                    (* (- 1 weight) (aref b (- i m) (- j m))))
                                   (t 0)))))))
 
-(defmethod conditional-state ((structure projection-quantum-hyperlattice) given)
+(defmethod conditional-state ((structure projection-quantum-structure) given)
   "X R X / tr(X R), for the projection X = GIVEN, on the basis of X, or for the
 complement 1 - P of a span on the support followed by the basis of P."
   (let ((weight (probability structure given)))

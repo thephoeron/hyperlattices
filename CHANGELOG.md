@@ -24,6 +24,10 @@ Roadmap milestone "The class hierarchy, from type theory".
   `strong-quantum-measure-hyperlattice` and `strong-decoherence-hyperlattice`.
 - The axioms `:antisymmetric`, `:order`, `:minimal-bounds`, `:bounds` and
   `:bounded`.
+- `projection-structure`, the abstract class above both kinds of projection types.
+- The condition `not-enumerable`, a `hyperlattice-error` and a `type-error`. An
+  operation that goes through a whole carrier signals it for a structure whose
+  elements can't be listed. Its datum is the structure.
 
 ### Changed
 
@@ -56,6 +60,17 @@ Roadmap milestone "The class hierarchy, from type theory".
   `preordered-set`, and `lattice` under `strong-hyperlattice`, `multilattice` and
   `m-hyperlattice`. `probabilistic-hyperlattice` and `orthomodular-hyperlattice`
   are under `strong-hyperlattice`.
+- **The projection types have joined the hierarchy.** `projection-hyperlattice` is
+  an `orthomodular-hyperlattice`, and `projection-lattice` an
+  `orthomodular-lattice`. With a density matrix they are a
+  `decoherence-quantum-hyperlattice` and a `decoherence-quantum-lattice`.
+- **`projection-lattice` is no longer a `projection-hyperlattice`**, nor is
+  `projection-quantum-lattice` a `projection-quantum-hyperlattice`: the span is not
+  the superposition join. Code that means both names `projection-structure`. In a
+  `typecase`, a clause for a projection type must come before one for a type above
+  it.
+- The class `hyperstructure` stands in the error for a wrong argument where several
+  types stood before, as in `join-set` of a number.
 - `upset-hyperlattice`, `superposition-hyperlattice` and products of strong
   hyperlattices return a `strong-hyperlattice`. A quantum measure or a decoherence
   functional on one gives a type that is strong too.

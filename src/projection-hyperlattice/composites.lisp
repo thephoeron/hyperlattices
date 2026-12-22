@@ -18,11 +18,11 @@
     (hl-error "~S and ~S differ in their join or their encoding, so they have no composite."
               first second)))
 
-(defmethod tensor-product ((first projection-hyperlattice) (second projection-hyperlattice))
+(defmethod tensor-product ((first projection-structure) (second projection-structure))
   "The projections on the tensor product of both spaces, with no state."
   (%check-same-join first second)
-  (when (or (typep first 'projection-quantum-hyperlattice)
-            (typep second 'projection-quantum-hyperlattice))
+  (when (or (typep first 'projection-quantum-structure)
+            (typep second 'projection-quantum-structure))
     (hl-error "Only one of ~S and ~S has a state, so their composite has none." first second))
   (%make-structure (class-name (class-of first))
                    (append (factor-dimensions first) (factor-dimensions second))
@@ -38,8 +38,8 @@
                  (multiple-value-bind (j l) (floor column columns)
                    (* (aref a i j) (aref b k l))))))))
 
-(defmethod tensor-product ((first projection-quantum-hyperlattice)
-                           (second projection-quantum-hyperlattice))
+(defmethod tensor-product ((first projection-quantum-structure)
+                           (second projection-quantum-structure))
   "The composite in the product of both states: two independent systems."
   (%check-same-join first second)
   (%with-state (%make-structure (if (typep first 'projection-lattice)
@@ -129,7 +129,7 @@ increasing list POSITIONS, the last range first."
         (push (cons next position) blocks))
       (setf next (1+ position)))))
 
-(defmethod reduced-state ((structure projection-quantum-hyperlattice) positions)
+(defmethod reduced-state ((structure projection-quantum-structure) positions)
   "Trace out each run of factors that is left out, from the right."
   (let* ((factors (factor-dimensions structure))
          (count (length factors)))
@@ -159,6 +159,6 @@ basis of a large range may not fit in memory."
               object (projection-rank object)))
   (cut-sizes (%range-basis object)))
 
-(defmethod schmidt-ranks ((object projection-quantum-hyperlattice))
+(defmethod schmidt-ranks ((object projection-quantum-structure))
   "The cuts of the canonical basis of the support."
   (schmidt-ranks (state-support object)))

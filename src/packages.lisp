@@ -130,7 +130,8 @@ signals TYPE-ERROR.")
    #:not-an-element
    #:not-an-element-object
    #:not-single-valued
-   #:infinite-join))
+   #:infinite-join
+   #:not-enumerable))
 
 (defpackage #:hyperlattices/internals
   (:use #:common-lisp)
@@ -429,17 +430,22 @@ first encoding of the 1.6.0 roadmap.")
 
 (defpackage #:hyperlattices/projection-hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/matrices #:hyperlattices/tensor-train)
+        #:hyperlattices/internals #:hyperlattices/hyperstructure #:hyperlattices/poset
+        #:hyperlattices/orthomodular-hyperlattice #:hyperlattices/ortholattice
+        #:hyperlattices/quantum-hyperlattice #:hyperlattices/quantum-lattice
+        #:hyperlattices/matrices #:hyperlattices/tensor-train)
   (:documentation "PROJECTION-HYPERLATTICE: all projections on a finite-dimensional complex
 space, or all its subspaces, with the superposition join { z : x + z = y + z =
-x + y }. PROJECTION-LATTICE has the span for its join. Their elements are
+x + y }. PROJECTION-LATTICE has the span for its join, and PROJECTION-STRUCTURE is
+the class above both. Their elements are
 instances of PROJECTION, computed when asked for, and a PROJECTION-INDEX stores
 some of them under unique keys with their order. With a density matrix R they
 become a PROJECTION-QUANTUM-HYPERLATTICE and a PROJECTION-QUANTUM-LATTICE, with
 s(P) = tr(P R) and D(P, Q) = tr(P R Q). TENSOR-PRODUCT makes the composite of two
 systems, of their states and of their events. The postulate of the 1.6.0
 roadmap.")
-  (:export #:projection-hyperlattice #:projection-lattice #:projection #:projection-index
+  (:export #:projection-structure #:projection-hyperlattice #:projection-lattice
+           #:projection #:projection-index
            #:projection-quantum-hyperlattice #:projection-quantum-lattice))
 
 (defpackage #:hyperlattices
@@ -526,7 +532,7 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
   (:import-from #:hyperlattices/conditions
                 #:axiom-violation #:axiom-violation-axiom #:axiom-violation-structure
                 #:axiom-violation-witnesses #:hyperlattice-error #:infinite-join #:not-an-element
-                #:not-an-element-object #:not-single-valued)
+                #:not-an-element-object #:not-enumerable #:not-single-valued)
   (:import-from #:hyperlattices/hyperstructure
                 #:hyperstructure)
   (:import-from #:hyperlattices/finite-hyperstructure
@@ -572,7 +578,8 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:tensor-train)
   (:import-from #:hyperlattices/projection-hyperlattice
                 #:projection #:projection-hyperlattice #:projection-index #:projection-lattice
-                #:projection-quantum-hyperlattice #:projection-quantum-lattice)
+                #:projection-quantum-hyperlattice #:projection-quantum-lattice
+                #:projection-structure)
   (:export #:axiom-description #:axiom-violation #:axiom-violation-axiom
            #:axiom-violation-structure #:axiom-violation-witnesses #:axiom-violations
            #:boolean-lattice #:boolean-p #:bottom #:bounded-p #:cardinality
@@ -591,7 +598,7 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:make-hyperlattice #:make-lattice #:make-m-hyperlattice
            #:make-probabilistic-hyperlattice #:make-probabilistic-lattice
            #:make-superlattice #:maximum-antichain #:meet #:meet-set #:meet-sets
-           #:modular-p #:not-an-element #:not-an-element-object #:not-single-valued
+           #:modular-p #:not-an-element #:not-an-element-object #:not-enumerable #:not-single-valued
            #:operation-from-table #:pentagon-lattice #:prime-ideal-p #:principal-filter
            #:principal-ideal #:print-tables #:probabilistic-hyperlattice
            #:probabilistic-lattice #:probabilities #:probability #:probability-reading
@@ -628,5 +635,5 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:write-element
            #:conditional-state #:density-matrix #:equal-states-p
            #:make-projection-quantum-hyperlattice #:projection-quantum-hyperlattice
-           #:projection-quantum-lattice #:purity #:state-support
+           #:projection-quantum-lattice #:projection-structure #:purity #:state-support
            #:reduced-state #:schmidt-ranks #:split-basis #:tensor-product))

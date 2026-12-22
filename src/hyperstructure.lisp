@@ -120,7 +120,7 @@ Y. Signals NOT-SINGLE-VALUED when it has none or several."
 
 (defmethod join-leq ((structure hyperstructure) a b)
   "True when B is in A join B."
-  (encoded-in-join-p (encoding structure) structure b a b))
+  (in-join-p structure b a b))
 
 (defmethod join ((structure hyperstructure) a b)
   "Ask the encoding."
