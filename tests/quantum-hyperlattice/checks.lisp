@@ -100,3 +100,73 @@
         (expect-equal 1 (+ (probability p left) (probability p right)))))
     ;; Additivity alone forces it: 1 is their join in the lattice of the meet.
     (expect-equal '(:top . :top) (join (meet-lattice (direct-product first second)) left right))))
+
+(deftest what-additivity-cannot-tell-apart
+    (:suite roadmap-checks
+     :claim "On each of the 74 ortholattices of 2 to 12 elements that are not orthomodular, every map that adds over orthogonal pairs has one value on x and y whenever x < y and x' ^ y = 0, and there are such x and y; on the 10 orthomodular ones there are none")
+  (let ((lattices 0)
+        (pairs 0)
+        (wrong '()))
+    (dolist (m (small-ortholattices 12))
+      (let* ((n (model-n m))
+             (merged (loop for x below n
+                           nconc (loop for y below n
+                                       when (and (/= x y) (model-leq m x y)
+                                                 (= 0 (model-meet m (model-perp x) y)))
+                                         collect (list x y)))))
+        (if (model-orthomodular-p m)
+            (when merged (push m wrong))
+            ;; A row for each orthogonal pair: f(x u y) - f(x) - f(y) = 0.
+            (let ((maps (null-space
+                         (loop for x below n
+                               nconc (loop for y from x below n
+                                           when (model-orthogonal-p m x y)
+                                             collect (let ((row (make-list n :initial-element 0)))
+                                                       (incf (nth (model-join m x y) row))
+                                                       (decf (nth x row))
+                                                       (decf (nth y row))
+                                                       row)))
+                         n)))
+              (incf lattices)
+              (incf pairs (length merged))
+              (unless (and merged
+                           (loop for (x y) in merged
+                                 always (loop for map in maps
+                                              always (= (elt map x) (elt map y)))))
+                (push m wrong))))))
+    (expect-equal '(74 570) (list lattices pairs))
+    (expect-equal '() wrong)))
+
+(deftest the-readings-of-1-2-0-do-not-suit-states
+    (:suite roadmap-checks
+     :claim "Read at the least value on a join, the map that is 0 on both atoms of 2^2 passes on a strong hyperjoin with a v a' = {0, 1}, and it is no state; asked of every element, or as a bound, additivity fails for all 121 states of MO2 with probabilities in tenths on its superposition join")
+  (let ((h (make-orthomodular-hyperlattice
+            (make-hyperlattice '(0 1 2 3)
+                               (lambda (x y)
+                                 (cond ((= x 0) (list y))
+                                       ((= y 0) (list x))
+                                       ((= x y 3) '(0 1 2 3))
+                                       ((= x 3) (remove y '(0 1 2 3)))
+                                       ((= y 3) (remove x '(0 1 2 3)))
+                                       ((= x y) (list 0 3 x))
+                                       (t '(0 3))))
+                               #'logand :test 'eql)
+            (lambda (x) (logxor x 3))))
+        (s (lambda (x) (if (= x 3) 1 0))))
+    (expect (loop for x in (elements h)
+                  always (loop for y in (elements h)
+                               always (or (not (orthogonal-p h x y))
+                                          (= (+ (funcall s x) (funcall s y))
+                                             (reduce #'min (mapcar s (join-set h x y)))))))
+            "additive at the least value")
+    (expect-equal '(:state-additive 1 2) (nth-value 1 (state-p h s))))
+  (let ((h (superposition-hyperlattice (horizontal-lattice 2)))
+        (passing 0))
+    (dotimes (i 11)
+      (dotimes (j 11)
+        (let ((s (make-quantum-hyperlattice h (two-block-state (/ i 10) (/ j 10)))))
+          ;; 2 and -2 are in 1 v -1, and 1 = s(1) + s(-1) <= s(2), s(-2)
+          ;; can't hold, since s(2) + s(-2) = 1.
+          (when (every (lambda (z) (<= 1 (probability s z))) (join-set s 1 -1))
+            (incf passing)))))
+    (expect-equal 0 passing)))

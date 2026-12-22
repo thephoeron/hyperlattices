@@ -32,7 +32,7 @@
           (expect-equal '(:state-additive 2 -2)
                         (cons (axiom-violation-axiom c) (axiom-violation-witnesses c))))))))
 
-(deftest which-class-each-constructor-gives (:suite known-answers :claim "Every quantum lattice is a quantum hyperlattice, the constructors on a lattice make lattices, and the upset hyperlattice, the superposition join and MEET-LATTICE keep the state or the decoherence functional")
+(deftest constructors-that-keep-a-state (:suite known-answers :claim "Every quantum lattice is a quantum hyperlattice, the constructors on a lattice make lattices, and the upset hyperlattice, the superposition join and MEET-LATTICE keep the state or the decoherence functional")
   (let* ((mo2 (horizontal-lattice 2))
          (plain (find-state mo2))
          (qubit (born-lattice mo2 *z-and-x* (bloch-matrix 0 3/5 4/5)))

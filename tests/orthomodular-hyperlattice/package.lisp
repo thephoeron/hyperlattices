@@ -15,7 +15,7 @@
                 #:hexagon #:*hexagon-orthocomplement* #:refused-with-p)
   (:export #:all
            ;; The models, which the tests of quantum hyperlattices use too
-           #:orthomodular-models #:model-modular-p #:superposition-join
+           #:orthomodular-models
            ;; The search, which tests/tools/ uses too
            #:automorphisms #:identity-group #:image-of #:orthogonal-orbit-p #:pair-orbits
            #:join-candidates #:members #:visit-hyperjoins))
