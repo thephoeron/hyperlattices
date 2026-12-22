@@ -491,3 +491,52 @@ the outcome |+⟩, and the two parts are |0⟩ and |1⟩. Their probabilities st
 
 At phase −1 the first term is negative. No probability can be, and it is how
 the two parts cancel.
+
+## How much of a state sits across a cut
+
+A [projection hyperlattice](projection-hyperlattice.md) keeps a pure state as a
+tensor train, whose cuts are the Schmidt ranks. Put four Bell pairs in a row,
+with partners side by side, and then with the partner of each qubit four places
+on:
+
+```lisp
+(defparameter *eight* (make-projection-hyperlattice (make-list 8 :initial-element 2)))
+
+(defun pairs (partner)
+  "The state of eight qubits in which qubit K equals qubit PARTNER of K."
+  (projection-onto *eight*
+                   (list (loop for bits below 256
+                               collect (if (loop for k below 8
+                                                 always (eq (logbitp k bits) (logbitp (funcall partner k) bits)))
+                                           1 0)))))
+
+(schmidt-ranks (pairs (lambda (k) (logxor k 1))))        ; => (2 1 2 1 2 1 2)
+(schmidt-ranks (pairs (lambda (k) (mod (+ k 4) 8))))     ; => (2 4 8 16 8 4 2)
+(mapcar (lambda (x) (integer-length (element-key *eight* x)))
+        (list (pairs (lambda (k) (logxor k 1))) (pairs (lambda (k) (mod (+ k 4) 8)))))
+;; => (1177 21913)
+```
+
+The states are the same but for the order of the qubits, and one key is 19 times
+as long. Try a random order, or a GHZ state, which doesn't care.
+
+## A superposition or a mixture
+
+The Bell state and an even mixture of |00⟩ and |11⟩ give the same results when
+both qubits are measured along *z*. Measure both along *x*:
+
+```lisp
+(defparameter *q* (make-projection-hyperlattice 2))
+(defparameter *qq* (tensor-product *q* *q*))
+(defparameter *plus-plus* (projection-onto *qq* '((1 1 1 1))))
+(mapcar (lambda (state)
+          (let ((s (make-projection-quantum-hyperlattice *qq* state)))
+            (list (probability s (projection-onto *qq* '((1 0 0 0))))
+                  (probability s *plus-plus*)
+                  (decoherence s (projection-onto *qq* '((1 0 0 0))) *plus-plus*))))
+        '(((1 1 0 0 1)) ((1/2 1 0 0 0) (1/2 0 0 0 1))))
+;; => ((1/2 1/2 1/4) (1/2 1/4 1/8))
+```
+
+The hyperjoin of |00⟩ and |11⟩ is the same for both, since it describes the
+events and not the state. D is what tells them apart.

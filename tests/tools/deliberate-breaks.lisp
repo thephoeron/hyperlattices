@@ -605,7 +605,148 @@ system, which puts back each method and function a break redefined."
      (defun %hyperproduct (first second lattice check)
        (declare (ignore first second))
        (%with-joins lattice (join-table lattice) :check check))
-     (products-of-orthomodular-hyperlattices products-with-a-weight))))
+     (products-of-orthomodular-hyperlattices products-with-a-weight))
+    ("the hyperjoin of projections asks for one of its two spans"
+     (defmethod in-join-p ((structure hyperlattices/projection-hyperlattice:projection-hyperlattice) z x y)
+       (let ((span (hyperlattices/projection-hyperlattice::%span-of x y)))
+         (hyperlattices/projection-hyperlattice::%same-p
+          span (hyperlattices/projection-hyperlattice::%span-of x z))))
+     (a-qubit check-1-the-laws check-2-against-echelon-forms))
+    ("a complement is taken without conjugation"
+     (defun hyperlattices/projection-hyperlattice::%whole-complement (basis)
+       (let* ((vectors (decode-basis basis))
+              (null (hyperlattices/matrices:%null-vectors
+                     (make-array (list (length vectors)
+                                       (hyperlattices/projection-hyperlattice::%dimension basis))
+                                 :initial-contents vectors))))
+         (canonical-form
+          (encode-basis 'hyperlattices/tensor-train:tensor-train (factor-dimensions basis)
+                        (loop for i below (array-dimension null 0)
+                              collect (loop for j below (array-dimension null 1)
+                                            collect (aref null i j)))))))
+     (check-2-against-echelon-forms))
+    ("a canonical train keeps the cuts it was given"
+     (defmethod canonical-form ((basis hyperlattices/tensor-train:tensor-train)) basis)
+     (check-2-against-echelon-forms check-2-a-round-trip))
+    ("inner products are not conjugated"
+     (defmethod inner-products :around ((first hyperlattices/tensor-train:tensor-train)
+                                        (second hyperlattices/tensor-train:tensor-train))
+       (let ((products (call-next-method)))
+         (dotimes (k (array-total-size products) products)
+           (setf (row-major-aref products k) (conjugate (row-major-aref products k))))))
+     (check-2-operations-of-an-encoding check-2-against-echelon-forms))
+    ("a projection of more than half the rank keeps the basis of its range"
+     (defun hyperlattices/projection-hyperlattice::%projection (basis &optional complement)
+       (make-instance 'hyperlattices/projection-hyperlattice:projection
+                      :basis basis :complement (and complement t)))
+     (check-2-against-echelon-forms))
+    ("the key of a projection leaves out which side is kept"
+     (defmethod element-key ((structure hyperlattices/projection-hyperlattice:projection-hyperlattice) element)
+       (let ((key 1))
+         (write-basis (hyperlattices/projection-hyperlattice::%basis element)
+                      (lambda (octet) (setf key (+ octet (* 256 key)))))
+         key))
+     (an-index-of-a-qubit check-2-against-echelon-forms))
+    ("the stream of a train drops signs"
+     (defun hyperlattices/tensor-train::%write-rational (x sink)
+       (hyperlattices/tensor-train::%write-natural (* 2 (abs (numerator x))) sink)
+       (hyperlattices/tensor-train::%write-natural (denominator x) sink))
+     (check-2-a-round-trip))
+    ("the witness of associativity swaps two of its elements"
+     (defmethod associativity-witness
+         ((structure hyperlattices/projection-hyperlattice:projection-hyperlattice) x y w z)
+       (meet structure
+             (hyperlattices/projection-hyperlattice::%span-of y x)
+             (hyperlattices/projection-hyperlattice::%span-of w z)))
+     (check-1-the-laws))
+    ("a join that is infinite is listed as two elements"
+     (defun hyperlattices/projection-hyperlattice::%finite-join (structure x y)
+       (list (bottom structure) x y))
+     (joins-that-can-be-listed))
+    ("an index reads its order upside down"
+     (defmethod leq ((structure hyperlattices/projection-hyperlattice:projection-index) a b)
+       (logbitp b (aref (hyperlattices/projection-hyperlattice::%below structure) a)))
+     (an-index-of-a-qubit an-index-agrees-with-the-order))
+    ("D has its two arguments the other way round"
+     (defmethod decoherence :around
+         ((structure hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice) x y)
+       (call-next-method structure y x))
+     (a-qubit-in-a-state check-3-against-the-lattice-of-a-qubit check-3-kirkwood-dirac-values))
+    ("D is half of tr(p R q) and half of tr(q R p)"
+     (defmethod decoherence :around
+         ((structure hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice) x y)
+       (/ (+ (call-next-method) (call-next-method structure y x)) 2))
+     (a-qubit-in-a-state check-3-against-the-lattice-of-a-qubit check-3-kirkwood-dirac-values))
+    ("vectors of a mixture are taken as normalized"
+     (defun hyperlattices/projection-hyperlattice::%components (structure basis)
+       (let ((products (inner-products basis (hyperlattices/projection-hyperlattice::%support structure))))
+         (values products products)))
+     (a-qubit-in-a-state check-3-kirkwood-dirac-values))
+    ("a state keeps directions of weight 0"
+     (defun hyperlattices/projection-hyperlattice::%canonical-state (vectors weights)
+       (let ((basis (canonical-form vectors)))
+         (values basis (hyperlattices/projection-hyperlattice::%on-basis basis vectors weights))))
+     (mixtures-have-one-density-matrix check-3-after-an-event))
+    ("the state after an event is not rescaled"
+     (defmethod conditional-state :around
+         ((structure hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice) given)
+       (let ((after (call-next-method))
+             (weight (probability structure given)))
+         (make-instance (class-of after)
+                        :factors (factor-dimensions after)
+                        :encoding 'hyperlattices/tensor-train:tensor-train
+                        :support (hyperlattices/projection-hyperlattice::%support after)
+                        :weights (hyperlattices/matrices:%product
+                                  (make-array '(1 1) :initial-element weight)
+                                  (hyperlattices/projection-hyperlattice::%weights after)))))
+     (a-qubit-in-a-state check-3-after-an-event))
+    ("a matrix with a negative eigenvalue makes a state"
+     (defun hyperlattices/projection-hyperlattice::%check-density-matrix (matrix dimension)
+       (unless (equal (array-dimensions matrix) (list dimension dimension))
+         (hl-error "~S is no ~D by ~D matrix." matrix dimension dimension)))
+     (refusals-of-states-on-projections))
+    ("a partial trace multiplies by the inner products the wrong way round"
+     (defun hyperlattices/projection-hyperlattice::%kronecker (a b)
+       (let ((rows (array-dimension b 0))
+             (columns (array-dimension b 1)))
+         (hyperlattices/matrices:%matrix
+          (* rows (array-dimension a 0)) (* columns (array-dimension a 1))
+          (lambda (row column)
+            (* (aref a (floor row rows) (floor column columns))
+               (conjugate (aref b (mod row rows) (mod column columns))))))))
+     (check-5-reduced-states check-5-composites))
+    ("a reduced state counts its factors from the right"
+     (defmethod reduced-state :around
+         ((structure hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice) positions)
+       (let ((last (1- (length (factor-dimensions structure)))))
+         (call-next-method structure (reverse (mapcar (lambda (k) (- last k)) positions)))))
+     (check-5-reduced-states check-5-composites))
+    ("p (x) q is p (x) 1 when q is kept by its complement"
+     (defmethod tensor-product :around
+         ((first hyperlattices/projection-hyperlattice:projection)
+          (second hyperlattices/projection-hyperlattice:projection))
+       (if (hyperlattices/projection-hyperlattice::%complement-p second)
+           (call-next-method first (hyperlattices/projection-hyperlattice::%projection
+                                    (encode-basis 'hyperlattices/tensor-train:tensor-train
+                                                  (factor-dimensions second) '())
+                                    t))
+           (call-next-method)))
+     (check-5-composites))
+    ("a split train numbers its left part the other way round"
+     (defmethod split-basis :around ((basis hyperlattices/tensor-train:tensor-train) count)
+       (multiple-value-bind (left right) (call-next-method)
+         (let ((size (basis-size left)))
+           (values (combine-basis (hyperlattices/matrices:%matrix
+                                   size size (lambda (i j) (if (= j (- size 1 i)) 1 0)))
+                                  left)
+                   right))))
+     (check-5-split-bases check-5-a-bell-state))
+    ("a Schmidt rank is asked of any projection"
+     (defmethod schmidt-ranks :around ((object hyperlattices/projection-hyperlattice:projection))
+       (if (< 4 (projection-rank object))
+           (call-next-method)
+           (cut-sizes (hyperlattices/projection-hyperlattice::%range-basis object))))
+     (refusals-of-composites))))
 
 (defparameter *part*
   (let ((part (uiop:getenv "BREAKS_PART")))
@@ -631,14 +772,16 @@ system, which puts back each method and function a break redefined."
 (defun test-symbol (name)
   "The test NAME names, in the suite of the library, of probabilistic lattices, of
 probabilistic hyperlattices, of quantum measures, of ortholattices, of quantum
-lattices, of orthomodular hyperlattices or of quantum hyperlattices."
+lattices, of orthomodular hyperlattices, of quantum hyperlattices or of
+projection hyperlattices."
   (loop for package in '(:hyperlattices-test :hyperlattices/probabilistic-lattice-test
                          :hyperlattices/probabilistic-hyperlattice-test
                          :hyperlattices/quantum-measure-test
                          :hyperlattices/ortholattice-test
                          :hyperlattices/quantum-lattice-test
                          :hyperlattices/orthomodular-hyperlattice-test
-                         :hyperlattices/quantum-hyperlattice-test)
+                         :hyperlattices/quantum-hyperlattice-test
+                         :hyperlattices/projection-hyperlattice-test)
         for symbol = (find-symbol (symbol-name name) package)
         when (and symbol (eq (symbol-package symbol) (find-package package))) return symbol
         finally (error "No test is named ~A." name)))

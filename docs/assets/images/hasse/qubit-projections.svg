@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220" viewBox="0 0 420 220" role="img">
+<title>Hasse diagram of the projections of a qubit along three axes, with those in the join of |0&gt; and |1&gt; marked: |+&gt;, |-&gt;, |+i&gt;, |-i&gt; and 1</title>
+<rect width="100%" height="100%" fill="white"/>
+<line x1="210.0" y1="190.0" x2="35.0" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="210.0" y1="190.0" x2="105.0" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="210.0" y1="190.0" x2="175.0" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="210.0" y1="190.0" x2="245.0" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="210.0" y1="190.0" x2="315.0" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="210.0" y1="190.0" x2="385.0" y2="110.0" stroke="#333" stroke-width="1.5"/>
+<line x1="35.0" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<line x1="175.0" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<line x1="245.0" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<line x1="315.0" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<line x1="385.0" y1="110.0" x2="210.0" y2="30.0" stroke="#333" stroke-width="1.5"/>
+<circle cx="210.0" cy="190.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="210.0" y="194.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">0</text>
+<circle cx="35.0" cy="110.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="35.0" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">|0&gt;</text>
+<circle cx="105.0" cy="110.0" r="15" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">|1&gt;</text>
+<circle cx="175.0" cy="110.0" r="15" fill="#bcd9f5" stroke="#333" stroke-width="1.5"/>
+<text x="175.0" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">|+&gt;</text>
+<circle cx="245.0" cy="110.0" r="15" fill="#bcd9f5" stroke="#333" stroke-width="1.5"/>
+<text x="245.0" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">|-&gt;</text>
+<circle cx="315.0" cy="110.0" r="15" fill="#bcd9f5" stroke="#333" stroke-width="1.5"/>
+<text x="315.0" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">|+i&gt;</text>
+<circle cx="385.0" cy="110.0" r="15" fill="#bcd9f5" stroke="#333" stroke-width="1.5"/>
+<text x="385.0" y="114.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">|-i&gt;</text>
+<circle cx="210.0" cy="30.0" r="15" fill="#bcd9f5" stroke="#333" stroke-width="1.5"/>
+<text x="210.0" y="34.5" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle">1</text>
+</svg>

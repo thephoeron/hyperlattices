@@ -4,6 +4,62 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - UNRELEASED
+
+Roadmap milestone 1.6.0: projection hyperlattices, a postulate of this library
+built on published results. Every symbol 1.5.0 exported is still exported, with
+the same lambda list, and the class hierarchy of 1.5.0 is unchanged. The new
+classes stand beside it.
+
+### Added
+
+- `projection-hyperlattice`, all projections on a finite-dimensional complex
+  space with the superposition join, `projection-lattice`, the same projections
+  with the span for a single-valued join, and `projection`, their element, in
+  the package `hyperlattices/projection-hyperlattice`. Operations are computed
+  when asked for, in exact arithmetic on rationals and complex rationals.
+- `projection-index`, a growing set of projections under unique keys, with
+  their order.
+- `tensor-train`, an exact encoding of subspaces of a tensor product with one
+  form for each subspace, in the package `hyperlattices/tensor-train`, and the
+  generic functions that another encoding would specialize: `encode-basis`,
+  `encode-product`, `decode-basis`, `factor-dimensions`, `basis-size`,
+  `cut-sizes`, `canonical-form`, `basis-equal-p`, `append-bases`,
+  `combine-basis`, `inner-products`, `tensor-basis`, `write-basis` and
+  `read-basis`.
+- Generic functions for projections: `make-projection-hyperlattice`,
+  `make-projection-lattice`, `projection-onto`, `product-vector`, `superpose`,
+  `projection-rank`, `projection-basis`, `projection-matrix`,
+  `associativity-witness`, `element-key`, `write-element`, `read-element`,
+  `make-projection-index`, `index-structure`, `store-element`,
+  `stored-position` and `stored-element`.
+- `projection-quantum-hyperlattice` and `projection-quantum-lattice`, with a
+  density matrix R, the state s(p) = tr(p R) and the Kirkwood–Dirac values
+  D(p, q) = tr(p R q), and the generic functions
+  `make-projection-quantum-hyperlattice`, `density-matrix`, `state-support`,
+  `purity`, `equal-states-p` and `conditional-state`.
+- Composites of quantum systems: `tensor-product`, of two projection
+  hyperlattices with or without states and of two projections;
+  `reduced-state`, the state of a part; `schmidt-ranks`, which say across which
+  cuts a pure state is entangled; and `split-basis`, for encodings.
+- `in-join-p` and `equal-elements-p`, for every type.
+- The condition `infinite-join`, a `not-single-valued`.
+- Methods for the new classes on 30 generic functions of 1.5.0.
+- Tests of the new types against echelon forms written without the library's
+  matrices, the seven checks of [ROADMAP.md](ROADMAP.md) with what they found
+  recorded there, and 21 deliberate breaks.
+- Documentation: a page for each new package, three Hasse diagrams, and two
+  experiments.
+
+### Changed
+
+- The `type-error` that those 30 generic functions signal names the wider types
+  they apply to now.
+- ROADMAP.md: the postulate of 1.6.0, with five theorems and their proofs. Two
+  statements are corrected: the axioms of 1.4.0 admit functionals that are no
+  Kirkwood–Dirac distribution, and Youssef's axioms fail for the two outcomes
+  of a qubit. The milestone for composites is part of 1.6.0.
+
 ## [1.5.0] - UNRELEASED
 
 Roadmap milestone 1.5.0: orthomodular and quantum hyperlattices, a postulate

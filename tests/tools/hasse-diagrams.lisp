@@ -24,12 +24,11 @@
   "Hash table from each element to the length of a longest chain from the
 zero up to it."
   (let ((height (make-hash-table :test 'equal)))
-    (dolist (x (sort (elements lattice) #'<
-                     :key (lambda (x) (length (principal-ideal lattice x))))
-               height)
-      (setf (gethash x height)
-            (loop for y in (principal-ideal lattice x)
-                  unless (equal x y) maximize (1+ (gethash y height)))))))
+    (flet ((ideal (x) (remove-if-not (lambda (y) (leq lattice y x)) (elements lattice))))
+      (dolist (x (sort (elements lattice) #'< :key (lambda (x) (length (ideal x)))) height)
+        (setf (gethash x height)
+              (loop for y in (ideal x)
+                    unless (equal x y) maximize (1+ (gethash y height))))))))
 
 (defun escape (text)
   "TEXT with &, < and > as character references."
@@ -171,6 +170,53 @@ squared norm of the sum of their vectors B A psi."
   "The superposition join on MO2, with the Born probabilities of the qubit with
 Bloch vector (0, 3/5, 4/5) along z and x.")
 
+(defparameter *qubit-names* '("0" "|0>" "|1>" "|+>" "|->" "|+i>" "|-i>" "1")
+  "The projections of a qubit in *QUBIT-PROJECTIONS*, by position.")
+
+(defparameter *qubit-projections*
+  (let* ((h (make-projection-hyperlattice 2))
+         (index (make-projection-index h)))
+    (store-element index (bottom h))
+    (dolist (vector '((1 0) (0 1) (1 1) (1 -1) (1 #C(0 1)) (1 #C(0 -1))))
+      (store-element index (projection-onto h (list vector))))
+    (store-element index (top h))
+    index)
+  "An index of the projections of a qubit along three axes.")
+
+(defparameter *qubit-state*
+  (make-projection-quantum-hyperlattice (index-structure *qubit-projections*) '((1 3 #C(0 4))))
+  "The pure state 3/5 |0> + 4i/5 |1>.")
+
+(defun stored-join (index a b)
+  "The positions in INDEX of the elements of the join of those at A and B."
+  (remove-if-not (lambda (z)
+                   (in-join-p (index-structure index) (stored-element index z)
+                              (stored-element index a) (stored-element index b)))
+                 (elements index)))
+
+(defparameter *pair-names* '("0" "00" "11" "P+" "P-" "01" "10" "E" "A0" "1")
+  "The events in *PAIR-PROJECTIONS*, by position. P+ and P- are the Bell events
+|00> + |11> and |00> - |11>, E says that both bits are equal, and A0 that the first
+is 0.")
+
+(defparameter *pair-projections*
+  (let* ((qubit (make-projection-hyperlattice 2))
+         (h (tensor-product qubit qubit))
+         (index (make-projection-index h))
+         (zero (projection-onto qubit '((1 0)))))
+    (store-element index (bottom h))
+    (dolist (vector '((1 0 0 0) (0 0 0 1) (1 0 0 1) (1 0 0 -1) (0 1 0 0) (0 0 1 0)))
+      (store-element index (projection-onto h (list vector))))
+    (store-element index (projection-onto h '((1 0 0 0) (0 0 0 1))))
+    (store-element index (tensor-product zero (top qubit)))
+    (store-element index (top h))
+    index)
+  "An index of some events of two qubits.")
+
+(defparameter *pair-state*
+  (make-projection-quantum-hyperlattice (index-structure *pair-projections*) '((1 1 0 0 1)))
+  "The Bell state (|00> + |11>)/sqrt 2.")
+
 (let ((directory (merge-pathnames "docs/assets/images/hasse/" (uiop:getcwd))))
   (ensure-directories-exist directory)
   (loop for (name lattice label title . options)
@@ -226,7 +272,24 @@ Bloch vector (0, 3/5, 4/5) along z and x.")
                          :note (lambda (x) (princ-to-string (probability *superpositions* x))))
                    (list "o6-merged" *hexagon* #'pasted-label
                          "Hasse diagram of the hexagon O6 with the elements that no state tells apart marked alike: a and b, and b' and a'"
-                         :mark #'merged-mark))
+                         :mark #'merged-mark)
+                   (list "qubit-projections" *qubit-projections*
+                         (lambda (x) (nth x *qubit-names*))
+                         "Hasse diagram of the projections of a qubit along three axes, with those in the join of |0> and |1> marked: |+>, |->, |+i>, |-i> and 1"
+                         :mark (member-mark (stored-join *qubit-projections* 1 2)))
+                   (list "qubit-state" *qubit-projections*
+                         (lambda (x) (nth x *qubit-names*))
+                         "Hasse diagram of the projections of a qubit along three axes with their probabilities in the state 3/5 |0> + 4i/5 |1>: 9/25 and 16/25 along z, 1/2 and 1/2 along x, 49/50 and 1/50 along y"
+                         :note (lambda (x)
+                                 (princ-to-string
+                                  (probability *qubit-state* (stored-element *qubit-projections* x)))))
+                   (list "two-qubits" *pair-projections*
+                         (lambda (x) (nth x *pair-names*))
+                         "Hasse diagram of events of two qubits with their probabilities in the Bell state (|00> + |11>)/sqrt 2, with those in the join of |00> and |11> marked: the Bell events P+ and P- and the event E that both bits are equal"
+                         :mark (member-mark (stored-join *pair-projections* 1 2))
+                         :note (lambda (x)
+                                 (princ-to-string
+                                  (probability *pair-state* (stored-element *pair-projections* x))))))
         do (format t "~&wrote ~A~%"
                    (apply #'write-hasse-svg lattice label title
                           (merge-pathnames (format nil "~A.svg" name) directory)

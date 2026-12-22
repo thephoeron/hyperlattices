@@ -203,7 +203,11 @@ A qubit in the state 3/5 |0⟩ + 4*i*/5 |1⟩, measured along *z* (the atoms 1 a
 ### `make-decoherence-quantum-lattice` *lattice functional* `&key` *check*
 
 Make one from *functional* itself, a function of two elements or an alist from
-conses (*x* . *y*) to values, without any matrices.
+conses (*x* . *y*) to values, without any matrices. The axioms are what is
+checked, and they admit functionals that no density matrix gives, such as one on
+MO₂ that is certain of both |0⟩ and |+⟩. A
+[projection hyperlattice](projection-hyperlattice.md) has only the states of
+quantum mechanics.
 
 ```lisp
 (defparameter *copy*

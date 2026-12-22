@@ -154,7 +154,8 @@ product has no state, as for two quantum lattices in 1.4.0.
 
 The two probabilities add up to 1 for every state of a product: it describes
 one system or the other, never both. It is not the composite of two quantum
-systems, which has a milestone of its own in ROADMAP.md.
+systems, which [`tensor-product`](projection-hyperlattice.md#composites) makes
+from projections.
 
 ## What the tests found
 

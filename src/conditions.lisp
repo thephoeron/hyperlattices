@@ -48,3 +48,11 @@ where an element is needed. The object is the stranger."))
                      (not-single-valued-operation condition))))
   (:documentation "Signalled by JOIN or MEET when the result is not exactly one element.
 Use JOIN-SET or MEET-SET for the whole result."))
+
+(define-condition infinite-join (not-single-valued) ()
+  (:report (lambda (condition stream)
+             (format stream "The ~(~A~) of ~{~S~^ and ~} has infinitely many elements; use IN-JOIN-P to test one, or JOIN on the MEET-LATTICE for the span."
+                     (not-single-valued-operation condition)
+                     (not-single-valued-arguments condition))))
+  (:documentation "Signalled by JOIN and JOIN-SET when the join has infinitely many elements.
+IN-JOIN-P says of any element whether it is one of them."))

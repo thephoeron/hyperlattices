@@ -23,7 +23,10 @@ lattices: a state on the propositions about a quantum system, estimated from
 samples or given by a density matrix, with a decoherence functional that
 carries its phase. Version 1.5.0 adds quantum hyperlattices, whose join may be
 a set: the join of two outcomes of one measurement can hold the events that are
-superpositions of them.
+superpositions of them. Version 1.6.0 adds projection hyperlattices: all
+projections on a complex space, not a finite selection, with their quantum
+states and Kirkwood–Dirac values, and the composites of such systems, entangled
+events and states included.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -308,6 +311,43 @@ measurement.
 [docs/quantum-hyperlattice.md](./docs/quantum-hyperlattice.md) goes on from
 there.
 
+## Projection hyperlattices and composites
+
+The quantum types above are finite, and no finite type can be all of quantum
+mechanics. A *projection hyperlattice* holds every projection on ℂⁿ, or equally
+every subspace, with the axioms of an orthomodular hyperlattice except for being
+finite. Its events, its states tr(p ρ), the values tr(p ρ q) and its composites
+are those of quantum mechanics in dimension n, in exact arithmetic on complex
+rationals. It computes an operation when asked, and tests whether an element is
+in a join instead of listing the join. [ROADMAP.md](./ROADMAP.md) has the
+postulate, five theorems with their proofs, and what its checks found.
+
+| Projections of a qubit along three axes, with \|0⟩ ∨ \|1⟩ marked | Events of two qubits in a Bell state, with \|00⟩ ∨ \|11⟩ marked |
+|:-:|:-:|
+| ![Hasse diagram of the projections of a qubit along three axes, with those in the join of 0 and 1 marked](./docs/assets/images/hasse/qubit-projections.svg) | ![Hasse diagram of events of two qubits with their probabilities in a Bell state, with those in the join of 00 and 11 marked](./docs/assets/images/hasse/two-qubits.svg) |
+
+```lisp
+(defvar *q* (hl:make-projection-hyperlattice 2))
+(defvar *zero* (hl:projection-onto *q* '((1 0))))
+(defvar *one* (hl:projection-onto *q* '((0 1))))
+(defvar *plus* (hl:projection-onto *q* '((1 1))))
+(hl:in-join-p *q* *plus* *zero* *one*)          ; => T
+
+;; Two qubits, and the Bell state (|00> + |11>)/sqrt 2. Vectors need no norm.
+(defvar *pair* (hl:tensor-product *q* *q*))
+(defvar *bell* (hl:make-projection-quantum-hyperlattice *pair* '((1 1 0 0 1))))
+(hl:probability *bell* (hl:tensor-product *zero* *zero*))              ; => 1/2
+(hl:decoherence *bell* (hl:tensor-product *zero* *zero*)
+                       (hl:tensor-product *plus* *plus*))              ; => 1/4
+(hl:density-matrix (hl:reduced-state *bell* '(0)))  ; => #2A((1/2 0) (0 1/2))
+```
+
+A projection is kept as an exact *tensor train*, which has one form for each
+subspace and room for a GHZ state of 64 qubits. States with no structure still
+need about 2ⁿ numbers, and gates have no function yet.
+[docs/projection-hyperlattice.md](./docs/projection-hyperlattice.md) goes on from
+there.
+
 ## API
 
 The library has a package for each type, a package for its generic
@@ -317,8 +357,8 @@ one. [docs/](./docs/index.md) has a page for each package.
 
 | Package | Exports |
 |---|---|
-| `hyperlattices/generic-interface` | One generic function for each operation, 96 in all |
-| `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` and their readers |
+| `hyperlattices/generic-interface` | One generic function for each operation, 139 in all |
+| `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` `infinite-join` and their readers |
 | `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the class every type specializes; `axiom-description` `operation-from-table` |
 | `hyperlattices/superlattice` | `superlattice` `make-superlattice` |
 | `hyperlattices/hyperlattice` | `hyperlattice` `make-hyperlattice` `lashkenari-davvaz-hyperlattice` |
@@ -331,6 +371,8 @@ one. [docs/](./docs/index.md) has a page for each package.
 | `hyperlattices/quantum-lattice` | `quantum-lattice` `decoherence-quantum-lattice` |
 | `hyperlattices/orthomodular-hyperlattice` | `orthomodular-hyperlattice` |
 | `hyperlattices/quantum-hyperlattice` | `quantum-hyperlattice` `decoherence-quantum-hyperlattice` |
+| `hyperlattices/projection-hyperlattice` | `projection-hyperlattice` `projection-lattice` `projection-quantum-hyperlattice` `projection-quantum-lattice` `projection` `projection-index` |
+| `hyperlattices/tensor-train` | `tensor-train` |
 
 The generic functions, by area:
 
@@ -348,6 +390,11 @@ The generic functions, by area:
 | Ortholattices | `make-ortholattice` `make-orthomodular-lattice` `orthocomplementations` `orthocomplement` `orthogonal-p` `commutes-p` `orthomodular-p` `blocks` |
 | Quantum lattices | `make-quantum-lattice` `state-p` `find-state` `estimate-state` `mix-states` `make-decoherence-quantum-lattice` `born-lattice` `conditional-quasiprobability` `representing-density-matrix`, and `probability` `probabilities` `decoherence` `strongly-positive-p` from above |
 | Quantum hyperlattices | `make-orthomodular-hyperlattice` `superposition-hyperlattice` `meet-lattice` `make-quantum-hyperlattice` `make-decoherence-quantum-hyperlattice` |
+| Projections | `make-projection-hyperlattice` `make-projection-lattice` `projection-onto` `product-vector` `superpose` `projection-rank` `projection-basis` `projection-matrix` `in-join-p` `equal-elements-p` `associativity-witness` `element-key` `write-element` `read-element` |
+| States on projections | `make-projection-quantum-hyperlattice` `density-matrix` `state-support` `purity` `equal-states-p` `conditional-state`, and `probability` `decoherence` `conditional-quasiprobability` `mix-states` from above |
+| Composites | `tensor-product` `reduced-state` `schmidt-ranks` |
+| Indexes of projections | `make-projection-index` `index-structure` `store-element` `stored-position` `stored-element` |
+| Encodings | `encode-basis` `encode-product` `decode-basis` `factor-dimensions` `basis-size` `cut-sizes` `canonical-form` `basis-equal-p` `append-bases` `combine-basis` `inner-products` `tensor-basis` `split-basis` `write-basis` `read-basis` |
 | Display | `print-tables` |
 
 Every operation that applies to every type has its method on
@@ -364,7 +411,9 @@ and quantum lattices have theirs on `lattice`, `ortholattice`,
 the first of these that has what the operation needs, and those that depend on
 the meet lattice alone also on `orthomodular-hyperlattice`,
 `quantum-hyperlattice` and `decoherence-quantum-hyperlattice`. An argument of
-no type a generic function applies to signals `type-error`.
+no type a generic function applies to signals `type-error`. The operations that
+don't list every element have methods on `projection-hyperlattice` too, and
+those of a state on `projection-quantum-hyperlattice`.
 Predicates that can fail return a second value with witnesses.
 
 The order is x ≤ y iff x ∈ x ∧ y. For hyperlattices that means x ∧ y = x,
@@ -417,6 +466,11 @@ judge them:
 - **Equality.** Each structure has a carrier test: `eq`, `eql`, `equal` (the
   default) or `equalp`, given as a symbol or a function. Elements can be any
   objects that test tells apart; duplicates keep their first occurrence.
+- **Projections.** A projection holds no table. It is a basis of its range, or
+  of the complement when that is smaller, as a tensor train in reduced row
+  echelon form at each cut. Order, meet, span and Kirkwood–Dirac values come from
+  matrices of inner products as small as the ranks, so their cost depends on the
+  ranks and the cuts and not on the dimension.
 - **Packages.** One package for each type, one for the generic functions,
   one for the conditions, and `hyperlattices`, which exports them all; no
   global nicknames. Use package-local nicknames
@@ -437,8 +491,9 @@ are in `hyperlattices/quantum-measure` since 1.3.0, and quantum lattices, a
 postulate over orthomodular lattices, in `hyperlattices/quantum-lattice`
 since 1.4.0. Quantum hyperlattices, for which no published definition was
 found, are a postulate too, in `hyperlattices/quantum-hyperlattice` since
-1.5.0. The composite of two quantum systems is not included; it has a milestone
-of its own in [ROADMAP.md](./ROADMAP.md).
+1.5.0. Projection hyperlattices, a postulate built on published theorems, and
+the composites of quantum systems are in `hyperlattices/projection-hyperlattice`
+since 1.6.0. Gates and circuits are not included.
 
 ## Running the Tests
 
@@ -461,7 +516,9 @@ to 6 elements and every join hyperlattice on the meet of a lattice up to 4,
 those of quantum measures over every lattice up to 8 elements and the
 two-time histories of a qubit, and those of quantum lattices and quantum
 hyperlattices over every ortholattice up to 12 elements and exact density
-matrices of size 2 and 3.
+matrices of size 2 and 3. Those of projection hyperlattices compare drawn
+subspaces, states and composites of up to four factors with matrices written out
+in full.
 Passing results mean the predictions survived the trials run: they are
 corroborated, not proven.
 
@@ -494,15 +551,15 @@ cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 159 tests, 4210 trials |
-| Clozure CL | 1.14 (binary release) | passes: 159 tests, 4210 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 159 tests, 4210 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 159 tests, 4210 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 159 tests, 4210 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 159 tests, 4210 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 159 tests, 4210 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 159 tests, 4210 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 159 tests, 4210 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 195 tests, 6301 trials |
+| Clozure CL | 1.14 (binary release) | passes: 195 tests, 6301 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 195 tests, 6301 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 195 tests, 6301 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 195 tests, 6301 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 195 tests, 6301 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 195 tests, 6301 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 195 tests, 6301 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 195 tests, 6301 trials |
 | LispWorks on Windows | 8.1 | not in CI; run by hand with `tests/tools/run-tests-lispworks.ps1` |
 
 The three SBCL jobs decide whether a CI run passes; each of the others shows
@@ -510,7 +567,7 @@ its own pass or fail. On Windows every text file is checked out with CR LF
 line ends, and the tests need cl-falsify 0.1.2 or later, the first version
 that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from the CI run on 2026-12-22, on PR 10.
+Results are from the CI run on 2026-12-22, on PR 12.
 
 ## References
 
@@ -555,6 +612,12 @@ Results are from the CI run on 2026-12-22, on PR 10.
 - B. D. McKay, N. D. Megill, M. Pavičić, "Algorithms for Greechie Diagrams",
   *Int. J. Theor. Phys.* 39 (2000) 2381–2406, arXiv:quant-ph/0009039: when
   blocks can be pasted into a lattice.
+- V. Fiorentino, S. Weigert, "Gleason's Theorem for a Qubit as Part of a
+  Composite System", *Phys. Rev. A* 113, 062221, arXiv:2511.15607: a state of a
+  qubit that extends to a composite is a density matrix.
+- M. Amy, A. N. Glaudell, N. J. Ross, "Number-Theoretic Characterizations of Some
+  Restricted Clifford+T Circuits", *Quantum* 4 (2020), arXiv:1908.06076: the
+  exact universal gates over the complex rationals.
 - OEIS A006966 (lattices) and A006981 (modular lattices), and J. Kohonen,
   "Generating modular lattices of up to 30 elements", arXiv:1708.03750: the
   counts of unlabeled lattices that the enumeration in the tests is checked
@@ -571,7 +634,8 @@ organization by type, with their tests and documentation, was likewise
 written by Claude and orchestrated by Colin, and so were release 1.2.0, the
 probabilistic hyperlattices, release 1.3.0, the quantum measures and
 decoherence functionals, release 1.4.0, the ortholattices and quantum
-lattices, and release 1.5.0, the quantum hyperlattices.
+lattices, release 1.5.0, the quantum hyperlattices, and release 1.6.0, the
+projection hyperlattices and composites.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

@@ -208,8 +208,8 @@ ortholattice, with the orthocomplement taken in each factor, and that of two
 orthomodular lattices is an orthomodular lattice. Up to 1.3.0 every product of
 lattices was a plain `lattice`; it still is when a factor has no
 orthocomplement. A product is two systems side by side of which only one is
-there; it is not the composite of two quantum systems, which has a milestone
-of its own in ROADMAP.md.
+there; it is not the composite of two quantum systems, which
+[`tensor-product`](projection-hyperlattice.md#composites) makes from projections.
 
 ```lisp
 (defparameter *product* (direct-product *mo2* *mo2*))
