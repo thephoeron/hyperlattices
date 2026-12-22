@@ -1170,7 +1170,9 @@ from unitary matrices, are not built, and have no milestone yet.
 
 **Status.** Next, and planned: the plan waits for the maintainer's approval, and no
 library code is written before that. The numbers below come from scripts run on
-1.6.0 and on a prototype.
+1.6.0 and on a prototype. Three points are settled: posets come
+back, strong hyperlattices are the default with an opt-out, and finite tables give way
+to bit vectors.
 
 The class hierarchy is to be restructured strictly according to type
 theory, and derived axiomatically rather than guessed. In the present one
@@ -1191,8 +1193,15 @@ define ∨ differently: for a ray x, 0 ∈ x ∨ x holds in the second only.
   the operations they share mean the same*. The class order is read off that
   relation, with multiple inheritance where the relation calls for it.
 - **Types apart from encodings.** A class says which axioms hold. How the carrier
-  and the operations are kept is an *encoding*, held in one slot: finite tables,
-  the projections on ℂⁿ, and later others. A type can then be infinite.
+  and the operations are kept is an *encoding*, held in one slot, so a type can be
+  infinite. Posets and lattices are kept as bit vectors: for each element the
+  irreducible elements below it and those above it (P15). A hyperlattice adds its
+  hyperjoin, as a rule where there is one and otherwise as sets of bits. The
+  projections on ℂⁿ keep their exact tensor trains. Finite tables move to the tests,
+  as an independent check.
+- **Posets above, strong by default.** `poset` and `generalized-lattice`, dropped in
+  1.0.0, return where the axioms put them. `make-hyperlattice` asks for a strong
+  hyperlattice unless told otherwise, and returns a `strong-hyperlattice`.
 - **Checked.** Brute force over every small structure confirms that the
   class order matches the entailment between the axiom sets, in both
   directions: every structure of a subtype satisfies its supertypes'
@@ -1203,8 +1212,8 @@ define ∨ differently: for a ray x, 0 ∈ x ∨ x holds in the second only.
 - **A major release.** A change to the hierarchy changes which structures
   are of which type, so under SemVer it is a major release.
 
-**What the axioms say.** Of the 462 ordered pairs of types, counting the readings
-of a law as types of their own, 116 are entailments with a proof, and 346 have a
+**What the axioms say.** Of the 870 ordered pairs of types, counting the readings
+of a law as types of their own, 246 are entailments with a proof, and 624 have a
 counterexample.
 
 - lattice ⟹ hyperlattice ⟹ superlattice holds, as in 1.0.0 to 1.6.0. The order of
@@ -1212,6 +1221,13 @@ counterexample.
   ∧ is no lattice.
 - lattice ⟹ m-hyperlattice ⟹ superlattice holds too, and the classes lack both
   steps. A structure that is both a hyperlattice and an m-hyperlattice is a lattice.
+- hyperlattice ⟹ poset holds, by the meet. A superlattice need not have an order, and
+  an m-hyperlattice has a preorder.
+- A *generalized lattice* is a poset with two hyperoperations that agree with its
+  order: x ≤ y, y ∈ x ∨ y and x ∈ x ∧ y say the same. Strong hyperlattices are of this
+  type, and others are not. With the minimal upper and maximal lower bounds for ∨ and
+  ∧ it is a *multilattice* (M. Benado, 1955), and an associative multilattice is a
+  lattice.
 - With reading (B) of 1.2.0, a probabilistic hyperlattice of any size is a
   probabilistic lattice. 1.2.0 found this by counting, up to 4 elements.
 - The projection hyperlattice satisfies the axioms of an orthomodular hyperlattice,
@@ -1281,6 +1297,42 @@ elements. For z ∈ x ∨ y the law is P(z) = P(x) + P(y) − P(x ∧ y).
 3. Let z, w ∈ x ∨ y. Then z ∨ w ⊆ (x ∨ y) ∨ (x ∨ y) = x ∨ y, so
    P(z) = P(w) = P(z) + P(w) − P(z ∧ w), and P(z ∧ w) = P(z) = P(w). Hence
    z = z ∧ w = w, and x ∨ y has one element. ∎
+
+**P10. A multilattice is a generalized lattice.** If x ≤ y then y is the only minimal
+upper bound of the two, so y ∈ x ∨ y. If y ∈ x ∨ y then y is an upper bound, so x ≤ y.
+The same holds for ∧. ∎
+
+**P11. An m-hyperlattice gives one preorder by both operations.** If x ≤ y then y is an
+upper bound of the two and below every other, so y ∈ x ∨ y. The converse is as in
+P10. ∎
+
+**P12. A lattice is a multilattice.** The least upper bound is the only minimal one, and
+every upper bound is above it. ∎
+
+**P13. Every hyperlattice is a poset by its meet**, strong or not. A single-valued,
+idempotent, commutative and associative operation is a semilattice, and x ∧ y = x is
+its partial order. ∎
+
+**P14. An associative multilattice is a lattice.** Let c and d be two minimal upper bounds
+of a and b. Since a ≤ c and b ≤ c, a ∨ (b ∨ c) = a ∨ c = {c}. But (a ∨ b) ∨ c contains
+d ∨ c, so d ∨ c = {c} and d ≤ c. Then d = c, since c is minimal. The same holds for
+∧. ∎ So `lattice` is where `multilattice` and `superlattice` meet.
+
+**P15. Bits.** *In a finite poset call j join-irreducible if it isn't the least upper bound of
+the elements strictly below it, and let J(x) be the join-irreducible elements at or
+below x. Then x ≤ y exactly when J(x) ⊆ J(y), and z is the greatest lower bound of x
+and y exactly when J(z) = J(x) ∩ J(y).*
+Each x is the least upper bound of J(x), by induction from below: either x ∈ J(x), or x
+is the least upper bound of elements y < x, each of which is that of J(y) ⊆ J(x). So
+J(x) ⊆ J(y) gives x ≤ y, and the converse is clear. An irreducible j is below the
+greatest lower bound exactly when it is below both. If J(z) = J(x) ∩ J(y), then z is
+below both, and any w below both has J(w) ⊆ J(z). ∎ Turned upside down, the same holds
+for least upper bounds and meet-irreducible elements. Nothing here asks for a
+distributive lattice.
+
+**P16. No finite lattice with N₅ inside is made of subspaces with their span and
+intersection.** The modular law is an identity for x ≤ z, so it passes to every part closed
+under both operations. The subspaces of a vector space satisfy it, and N₅ doesn't. ∎
 
 ## Examples of quantum states
 
