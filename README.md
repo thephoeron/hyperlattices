@@ -605,14 +605,14 @@ cancels the run still going for an older one.
 | CMUCL | 21f (common-lisp.net binary release) | passes: 218 tests, 6779 trials |
 | SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 218 tests, 6779 trials |
 | SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 218 tests, 6779 trials |
-| LispWorks on Windows | 8.1 | not in CI; run by hand with `tests/tools/run-tests-lispworks.ps1` |
+| LispWorks on Windows | 8.1.2 | passes: 218 tests, 6779 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
 
 The three SBCL jobs decide whether a CI run passes; each of the others shows
 its own pass or fail. On Windows every text file is checked out with CR LF
 line ends, and the tests need cl-falsify 0.1.2 or later, the first version
 that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from the CI run on 2026-12-22, on PR 13.
+Results are from the CI run and the LispWorks run on 2026-12-22, on PR 13.
 
 ## References
 
