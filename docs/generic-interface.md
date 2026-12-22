@@ -253,6 +253,7 @@ class.
 | `combine-basis` *weights* *basis* | [`tensor-train`](tensor-train.md) |
 | `inner-products` *first* *second* | [`tensor-train`](tensor-train.md) |
 | `tensor-basis` *first* *second* | [`tensor-train`](tensor-train.md) |
+| `split-basis` *basis* *count* | [`tensor-train`](tensor-train.md) |
 | `write-basis` *basis* *sink* | [`tensor-train`](tensor-train.md) |
 | `read-basis` *encoding* *source* | the name [`tensor-train`](tensor-train.md) |
 
@@ -281,6 +282,9 @@ functions above that apply to them.
 | `purity` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `equal-states-p` *first* *second* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `conditional-state` *structure* *given* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `tensor-product` *first* *second* | two of [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection`](projection-hyperlattice.md) |
+| `reduced-state` *structure* *positions* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `schmidt-ranks` *object* | [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `make-projection-index` *structure* | [`projection-hyperlattice`](projection-hyperlattice.md) |
 | `store-element` *index* *x* | [`projection-index`](projection-hyperlattice.md) |
 | `stored-position` *index* *x* | [`projection-index`](projection-hyperlattice.md) |

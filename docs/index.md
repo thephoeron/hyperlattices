@@ -1,11 +1,13 @@
 # HYPERLATTICES documentation
 
-These pages document version 1.5.0. HYPERLATTICES builds finite lattices,
+These pages document version 1.6.0. HYPERLATTICES builds finite lattices,
 join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
 lattices, probabilistic hyperlattices, quantum measures, ortholattices,
 quantum lattices and quantum hyperlattices from tables or from functions,
 checks every axiom when it builds one, and reports the elements that break
-an axiom when one fails. It is portable ANSI Common Lisp with no
+an axiom when one fails. It also computes with all projections on a
+finite-dimensional complex space, with their quantum states, and with the
+composites of such systems. It is portable ANSI Common Lisp with no
 dependencies.
 
 The library is organized by algebraic data type. Each type has a class and
@@ -32,7 +34,7 @@ so code that uses the library needs only that one.
 | [Quantum lattices](quantum-lattice.md) | `hyperlattices/quantum-lattice` | Orthomodular lattices with a state, estimated from samples or given by a density matrix, and with a decoherence functional and its conditional form. |
 | [Orthomodular hyperlattices](orthomodular-hyperlattice.md) | `hyperlattices/orthomodular-hyperlattice` | Strong hyperlattices whose meet gives an orthomodular lattice, and the superposition join. |
 | [Quantum hyperlattices](quantum-hyperlattice.md) | `hyperlattices/quantum-hyperlattice` | Orthomodular hyperlattices with a state or a decoherence functional. |
-| [Projection hyperlattices](projection-hyperlattice.md) | `hyperlattices/projection-hyperlattice` | All projections on a complex space, computed when asked for, with or without a density matrix, and an index that stores some of them. |
+| [Projection hyperlattices](projection-hyperlattice.md) | `hyperlattices/projection-hyperlattice` | All projections on a complex space, computed when asked for, with or without a density matrix, composites of such systems, and an index that stores some projections. |
 | [Tensor trains](tensor-train.md) | `hyperlattices/tensor-train` | The encoding that keeps a projection, and what another encoding would have to supply. |
 
 [Experiments](experiments.md) has things to try at the REPL, and
@@ -203,6 +205,16 @@ what it is asked:
 (defun ray (a b) (projection-onto *p* (list (list a b))))
 (in-join-p *p* (ray 3 #C(0 4)) (ray 1 0) (ray 0 1))  ; => T
 (projection-matrix (ray 3 #C(0 4)))  ; => #2A((9/25 #C(0 -12/25)) (#C(0 12/25) 16/25))
+```
+
+Two qubits in a Bell state: each alone is in no pure state, and together they
+are.
+
+```lisp
+(defparameter *bell*
+  (make-projection-quantum-hyperlattice (tensor-product *p* *p*) '((1 1 0 0 1))))
+(probability *bell* (tensor-product (ray 1 0) (ray 0 1)))  ; => 0
+(list (purity *bell*) (purity (reduced-state *bell* '(0))))  ; => (1 1/2)
 ```
 
 ---

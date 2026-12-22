@@ -317,7 +317,18 @@
     (hyperlattices:equal-states-p (first second)
      (hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-hyperlattice))
     (hyperlattices:conditional-state (structure given)
-     (hyperlattices:projection-quantum-hyperlattice)))
+     (hyperlattices:projection-quantum-hyperlattice))
+    (hyperlattices:split-basis (basis count)
+     (hyperlattices:tensor-train))
+    (hyperlattices:tensor-product (first second)
+     ((or hyperlattices:projection
+          hyperlattices:projection-hyperlattice)
+      (or hyperlattices:projection
+          hyperlattices:projection-hyperlattice)))
+    (hyperlattices:reduced-state (structure positions)
+     (hyperlattices:projection-quantum-hyperlattice))
+    (hyperlattices:schmidt-ranks (object)
+     ((or hyperlattices:projection hyperlattices:projection-quantum-hyperlattice))))
   "Every generic function with a method on T, with its lambda list and the
 types its leading required arguments must have: the interface the tests
 hold the library to.")

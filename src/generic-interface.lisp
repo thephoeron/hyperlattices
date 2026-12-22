@@ -1245,3 +1245,49 @@ HYPERLATTICE-ERROR when GIVEN has probability 0.")
     (declare (ignore given))
     (%no-method-applies 'conditional-state (list structure)
                         '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+
+;;; Composites of quantum systems
+
+(defgeneric split-basis (basis count)
+  (:documentation "Two bases for the factors of BASIS before COUNT and for the others. With R
+vectors in the second, vector i of BASIS is the sum over k below R of the
+tensor product of vector i R + k of the first with vector k of the second.
+COUNT is at least 1 and less than the number of factors.")
+  (:method (basis count)
+    (declare (ignore count))
+    (%no-method-applies 'split-basis (list basis) '(hyperlattices/tensor-train:tensor-train))))
+
+(defgeneric tensor-product (first second)
+  (:documentation "The composite of FIRST and SECOND, with the factors of FIRST before those of
+SECOND. For two projection hyperlattices it is that of the tensor product of
+their spaces, and in the product of their states when both have one, which
+describes independent systems. For two projections P and Q it is the event \"P
+of the first system and Q of the second\"; with the TOP of one system in place
+of P or Q, it is an event of the other alone.")
+  (:method (first second)
+    (%no-method-applies 'tensor-product (list first second)
+                        '((or hyperlattices/projection-hyperlattice:projection
+                              hyperlattices/projection-hyperlattice:projection-hyperlattice)
+                          (or hyperlattices/projection-hyperlattice:projection
+                              hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
+
+(defgeneric reduced-state (structure positions)
+  (:documentation "The state that STRUCTURE gives to a part of its system: a structure on the
+factors at POSITIONS alone, an increasing list of numbers counted from 0, with
+the partial trace of the density matrix over the other factors. It gives an
+event P of the part the probability that STRUCTURE gives P together with
+anything of the rest.")
+  (:method (structure positions)
+    (declare (ignore positions))
+    (%no-method-applies 'reduced-state (list structure)
+                        '(hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice))))
+
+(defgeneric schmidt-ranks (object)
+  (:documentation "For a pure state or a projection of rank 1, the Schmidt rank at the cut after
+each factor but the last: the least number of product vectors, one part on each
+side of the cut, whose sum the vector is. It is entangled across a cut exactly
+when that is more than 1. Signals HYPERLATTICE-ERROR at any other rank.")
+  (:method (object)
+    (%no-method-applies 'schmidt-ranks (list object)
+                        '((or hyperlattices/projection-hyperlattice:projection
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice)))))

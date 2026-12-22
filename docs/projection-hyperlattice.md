@@ -320,6 +320,95 @@ by that of *given*. An event of probability 0 signals `hyperlattice-error`.
 ;; => 1/2
 ```
 
+## Composites
+
+The composite of two systems is the projection hyperlattice of the tensor
+product of their spaces. Its events and states include all the entangled ones,
+which no combination of finite [quantum lattices](quantum-lattice.md) in this
+library has.
+
+![Hasse diagram of events of two qubits with their probabilities in the Bell state (|00> + |11>)/sqrt 2, with those in the join of |00> and |11> marked: the Bell events P+ and P- and the event E that both bits are equal](assets/images/hasse/two-qubits.svg)
+
+Ten events of two qubits, with their probabilities in the Bell state
+|00⟩ + |11⟩, scaled. *P+* and *P−* are the events |00⟩ ± |11⟩, *E* says that both
+bits are equal and *A0* that the first is 0. The marked ones are in the join of
+the product events 00 and 11.
+
+### `tensor-product` *first second*
+
+The composite of two of a kind, with the factors of *first* before those of
+*second*:
+
+- **Two structures** give the projections on the product of the spaces.
+- **Two structures with states** give it with the product of the states, which
+  describes independent systems: *s* and D multiply.
+- **Two projections** *p* and *q* give the event *p* ⊗ *q*, "*p* of the first
+  system and *q* of the second". With the [`top`](finite-hyperstructure.md) of a
+  system for one of them, it is an event of the other alone.
+
+Structures with different kinds of join, or of which only one has a state,
+signal [`hyperlattice-error`](conditions.md).
+
+```lisp
+(defparameter *pair* (tensor-product *qubit* *qubit*))
+*pair*                             ; => #<PROJECTION-HYPERLATTICE on 2^2>
+(defparameter *bell* (make-projection-quantum-hyperlattice *pair* '((1 1 0 0 1))))
+(probability *bell* (tensor-product *zero* *zero*))       ; => 1/2
+(probability *bell* (tensor-product *zero* *one*))        ; => 0
+(probability *bell* (tensor-product *zero* (top *qubit*)))  ; => 1/2
+(in-join-p *pair* (state-support *bell*) (tensor-product *zero* *zero*) (tensor-product *one* *one*))
+;; => T
+```
+
+The outcomes 1 and −1 along two axes with cosine *c* and sine *s* have the
+correlation that quantum mechanics gives them, and the four of the CHSH
+inequality add up to more than 2, the most that shared chance allows:
+
+```lisp
+(defun correlation (state axis-1 axis-2)
+  "The mean product of the outcomes along two axes, each a list of a cosine and a sine."
+  (flet ((up (axis) (projection-onto *qubit* (list (list (+ 1 (first axis)) (second axis))))))
+    (let* ((p (up axis-1)) (q (up axis-2))
+           (p* (orthocomplement *qubit* p)) (q* (orthocomplement *qubit* q)))
+      (- (+ (probability state (tensor-product p q)) (probability state (tensor-product p* q*)))
+         (probability state (tensor-product p q*)) (probability state (tensor-product p* q))))))
+(let ((z '(1 0)) (x '(0 1)) (u '(20/29 21/29)) (v '(20/29 -21/29)))
+  (+ (correlation *bell* z u) (correlation *bell* z v)
+     (correlation *bell* x u) (- (correlation *bell* x v))))
+;; => 82/29
+```
+
+82/29 is about 2.8276, just below 2√2, which no quantum state exceeds. The axes
+that reach 2√2 need √2.
+
+### `reduced-state` *structure positions*
+
+The state of a part of the system: a structure on the factors at *positions*
+alone, an increasing list counted from 0. The rest is traced out, whole runs of
+factors at a time, so the cost depends on the cuts and not on the dimension.
+
+```lisp
+(density-matrix (reduced-state *bell* '(0)))  ; => #2A((1/2 0) (0 1/2))
+(density-matrix (reduced-state (conditional-state *bell* (tensor-product *zero* (top *qubit*))) '(1)))
+;; => #2A((1 0) (0 0))
+(reduced-state *ghz-state* '(5 40))  ; => #<PROJECTION-QUANTUM-HYPERLATTICE on 2^2 with a state of rank 2>
+```
+
+For one qubit among many, ask the reduced state: *p* ⊗ 1 on 64 qubits has a rank
+of 2⁶³ and can't be kept.
+
+### `schmidt-ranks` *object*
+
+For a pure state or a ray, the Schmidt rank at the cut after each factor but the
+last. It is entangled across a cut exactly when that is more than 1. Any other
+rank signals `hyperlattice-error`, and whether a mixed state is entangled is not
+answered here.
+
+```lisp
+(schmidt-ranks *bell*)             ; => (2)
+(schmidt-ranks (tensor-product *plus* *zero*))  ; => (1)
+```
+
 ## Keys and streams
 
 ### `element-key` *structure element*
@@ -398,7 +487,9 @@ The projection hyperlattice that the index is for.
   no structure.
 - **Events of middle rank.** A projection is kept as a basis of its range or of
   its complement, so one of rank 2¹⁹ on 20 qubits, such as "qubit 5 is 0",
-  needs 2¹⁹ vectors.
+  needs 2¹⁹ vectors. Its probability is that of |0⟩ in the
+  [`reduced-state`](#reduced-state-structure-positions) of that qubit.
+- **Gates.** There is no function for unitary maps yet.
 - **Numbers.** (|0⟩ + e^(iπ/4) |1⟩)/√2 has no complex rational multiple, so it
   is only approached.
 - **Finite dimension.** The closed subspaces of an infinite-dimensional space

@@ -704,7 +704,49 @@ system, which puts back each method and function a break redefined."
      (defun hyperlattices/projection-hyperlattice::%check-density-matrix (matrix dimension)
        (unless (equal (array-dimensions matrix) (list dimension dimension))
          (hl-error "~S is no ~D by ~D matrix." matrix dimension dimension)))
-     (refusals-of-states-on-projections))))
+     (refusals-of-states-on-projections))
+    ("a partial trace multiplies by the inner products the wrong way round"
+     (defun hyperlattices/projection-hyperlattice::%kronecker (a b)
+       (let ((rows (array-dimension b 0))
+             (columns (array-dimension b 1)))
+         (hyperlattices/matrices:%matrix
+          (* rows (array-dimension a 0)) (* columns (array-dimension a 1))
+          (lambda (row column)
+            (* (aref a (floor row rows) (floor column columns))
+               (conjugate (aref b (mod row rows) (mod column columns))))))))
+     (check-5-reduced-states check-5-composites))
+    ("a reduced state counts its factors from the right"
+     (defmethod reduced-state :around
+         ((structure hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice) positions)
+       (let ((last (1- (length (factor-dimensions structure)))))
+         (call-next-method structure (reverse (mapcar (lambda (k) (- last k)) positions)))))
+     (check-5-reduced-states check-5-composites))
+    ("p (x) q is p (x) 1 when q is kept by its complement"
+     (defmethod tensor-product :around
+         ((first hyperlattices/projection-hyperlattice:projection)
+          (second hyperlattices/projection-hyperlattice:projection))
+       (if (hyperlattices/projection-hyperlattice::%complement-p second)
+           (call-next-method first (hyperlattices/projection-hyperlattice::%projection
+                                    (encode-basis 'hyperlattices/tensor-train:tensor-train
+                                                  (factor-dimensions second) '())
+                                    t))
+           (call-next-method)))
+     (check-5-composites))
+    ("a split train numbers its left part the other way round"
+     (defmethod split-basis :around ((basis hyperlattices/tensor-train:tensor-train) count)
+       (multiple-value-bind (left right) (call-next-method)
+         (let ((size (basis-size left)))
+           (values (combine-basis (hyperlattices/matrices:%matrix
+                                   size size (lambda (i j) (if (= j (- size 1 i)) 1 0)))
+                                  left)
+                   right))))
+     (check-5-split-bases check-5-a-bell-state))
+    ("a Schmidt rank is asked of any projection"
+     (defmethod schmidt-ranks :around ((object hyperlattices/projection-hyperlattice:projection))
+       (if (< 4 (projection-rank object))
+           (call-next-method)
+           (cut-sizes (hyperlattices/projection-hyperlattice::%range-basis object))))
+     (refusals-of-composites))))
 
 (defparameter *part*
   (let ((part (uiop:getenv "BREAKS_PART")))

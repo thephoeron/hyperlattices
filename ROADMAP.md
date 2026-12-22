@@ -32,8 +32,7 @@ the literature. Each milestone states its postulates, the published results
 they lean on, and the brute-force checks that could falsify them. Nothing here
 is a promise of a release date.
 
-**What is left, in order.** Projection hyperlattices and composites of quantum
-systems (in progress), examples of quantum states, machine-checked proofs,
+**What is left, in order.** Examples of quantum states, machine-checked proofs,
 ε-machines, the class hierarchy, papers, and a full review of the code at the
 end.
 
@@ -892,11 +891,15 @@ hyperjoin. Quantum hyperlattices give quantum measures no new support.
 
 ## 1.6.0: Projection hyperlattices and composites (postulate built on published results)
 
-**Status.** In progress. The maintainer gave the go-ahead on 2026-12-22, before
-the plan was finished, so this milestone only adds: nothing of 1.0.0 to 1.5.0 is
-removed, renamed or changed. It is built from the bottom up in four stages: this
-postulate, the projection hyperlattice, states with their Kirkwood–Dirac values,
-and composites.
+**Status.** Implemented in 1.6.0 as the classes `projection-hyperlattice`,
+`projection-lattice`, `projection-quantum-hyperlattice`,
+`projection-quantum-lattice`, `projection` and `projection-index`, in the package
+`hyperlattices/projection-hyperlattice`, and `tensor-train`, in the package
+`hyperlattices/tensor-train`. The maintainer gave the go-ahead on 2026-12-22,
+before the plan was finished, and has not yet reviewed this postulate or the
+choices below. So the milestone only adds: nothing of 1.0.0 to 1.5.0 is removed
+or renamed. The tests in `tests/projection-hyperlattice/` run the checks at the
+end of this section.
 
 The types of 1.4.0 and 1.5.0 are finite, and that is what kept them from being
 quantum mechanics (Theorem 3). This milestone drops "finite" and keeps the
@@ -1121,6 +1124,46 @@ found, but the search was not thorough.
 6. One order: the functional that reverses one of two parts gives a value other
    than 0 on some orthogonal pair of entangled events.
 7. States of 64 qubits, which no list of amplitudes could hold.
+
+**What the checks found.** No check failed. All arithmetic is exact, on SBCL
+2.6.11. Passing them corroborates the postulate and the code; the theorems rest
+on their proofs.
+
+1. Holds on 150 drawn systems with dimensions 1 to 8, in up to three factors: the
+   witness v is in y ∨ w and z in x ∨ v each time. The six subspaces of a qubit
+   along z and x have the order, meets, commutation and hyperjoins of the
+   superposition hyperlattice on MO₂.
+2. Holds on 150 drawn systems with dimensions up to 16, in up to four factors,
+   for each of the 9 pairs and 27 triples of three subspaces. Equal subspaces have
+   equal keys and different ones different keys.
+3. Holds: on MO₂ for 60 drawn density matrices, s, D and the conditional form are
+   those of `born-lattice`, and on 150 drawn systems D(p, q) is tr(p ρ q) for the
+   matrices written out, Hermitian, 0 and additive on orthogonal pairs, and
+   strongly positive on the events drawn. For orthogonal x and y and z in x ∨ y,
+   s(z) = D(z, x) + D(z, y), as in 1.5.0.
+4. Holds: a product of eight gates, six CNOT or Toffoli gates with one S and one
+   e^(iπ/4)H on three qubits, has |tr U|² = 1/2; W and W² have all entries of
+   modulus² 1/2 and W³ is a phase; and the forms that vanish on orthogonal rays
+   have at most 7, 17 and 31 dimensions for n = 2, 3 and 4. That bound is computed
+   modulo the prime 1000033, where a rank can only fall, and the forms of
+   Goldstein's theorem reach it.
+5. Holds on 150 drawn pairs of systems: the projector of p ⊗ q is the Kronecker
+   product, s and D multiply, and each part keeps its state. The reduced state is
+   the partial trace on 150 drawn systems and choices of factors. The Bell state
+   |00⟩ + |11⟩ has the correlation a·b between axes a and b in the z–x plane. For
+   the axes z and x of one qubit and (20/29, ±21/29) of the other the CHSH value is
+   82/29 ≈ 2.8276, below 2√2 ≈ 2.8284.
+6. Holds: for 60 drawn pairs of pure states, tr(p ρ q) on one qubit with
+   tr(q σ p) on the other is not 0 on some of 6 drawn orthogonal pairs of rays,
+   and with equal orders it is 0 on all of them.
+7. Holds: on 64 qubits the ray of |0…0⟩ + |1…1⟩ is in |0…0⟩ ∨ |1…1⟩ and that of
+   |+…+⟩ is not, and the state gives any two of the qubits the even mixture of
+   |00⟩ and |11⟩.
+
+**What stays open.** Whether every additive s on the complex rational subspaces
+of dimension 3 or more comes from a density matrix: no other was found, and
+that was not proved. The library doesn't rely on it. Gates, as automorphisms
+from unitary matrices, are not built, and have no milestone yet.
 
 ## Examples of quantum states
 

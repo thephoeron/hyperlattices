@@ -99,7 +99,9 @@ signals TYPE-ERROR.")
    #:stored-element
    ;; States on projection hyperlattices
    #:make-projection-quantum-hyperlattice #:density-matrix #:state-support #:purity
-   #:equal-states-p #:conditional-state))
+   #:equal-states-p #:conditional-state
+   ;; Composites of quantum systems
+   #:split-basis #:tensor-product #:reduced-state #:schmidt-ranks))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -294,7 +296,9 @@ x + y }. PROJECTION-LATTICE has the span for its join. Their elements are
 instances of PROJECTION, computed when asked for, and a PROJECTION-INDEX stores
 some of them under unique keys with their order. With a density matrix R they
 become a PROJECTION-QUANTUM-HYPERLATTICE and a PROJECTION-QUANTUM-LATTICE, with
-s(P) = tr(P R) and D(P, Q) = tr(P R Q). The postulate of the 1.6.0 roadmap.")
+s(P) = tr(P R) and D(P, Q) = tr(P R Q). TENSOR-PRODUCT makes the composite of two
+systems, of their states and of their events. The postulate of the 1.6.0
+roadmap.")
   (:export #:projection-hyperlattice #:projection-lattice #:projection #:projection-index
            #:projection-quantum-hyperlattice #:projection-quantum-lattice))
 
@@ -332,7 +336,8 @@ They compute an operation when it is asked for, keep a PROJECTION as a
 TENSOR-TRAIN, and answer the same generic functions, but they are not subclasses
 of the finite types. A PROJECTION-INDEX stores projections under unique keys. A
 PROJECTION-QUANTUM-HYPERLATTICE and a PROJECTION-QUANTUM-LATTICE have a density
-matrix, which gives them a state and a decoherence functional.
+matrix, which gives them a state and a decoherence functional. TENSOR-PRODUCT
+makes the composite of two systems, whose events include the entangled ones.
 
 This package exports every public symbol of HYPERLATTICES/GENERIC-INTERFACE,
 HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
@@ -376,7 +381,8 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:projection-rank #:read-element #:store-element #:stored-element
                 #:stored-position #:superpose #:write-element
                 #:conditional-state #:density-matrix #:equal-states-p
-                #:make-projection-quantum-hyperlattice #:purity #:state-support)
+                #:make-projection-quantum-hyperlattice #:purity #:state-support
+                #:reduced-state #:schmidt-ranks #:split-basis #:tensor-product)
   (:import-from #:hyperlattices/conditions
                 #:axiom-violation #:axiom-violation-axiom #:axiom-violation-structure
                 #:axiom-violation-witnesses #:hyperlattice-error #:infinite-join #:not-an-element
@@ -463,4 +469,5 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:write-element
            #:conditional-state #:density-matrix #:equal-states-p
            #:make-projection-quantum-hyperlattice #:projection-quantum-hyperlattice
-           #:projection-quantum-lattice #:purity #:state-support))
+           #:projection-quantum-lattice #:purity #:state-support
+           #:reduced-state #:schmidt-ranks #:split-basis #:tensor-product))

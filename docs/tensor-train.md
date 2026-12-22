@@ -165,6 +165,21 @@ of *first* come before those of *second*.
 ;; => ((1 0 0 2 0 0) (0 1 1 0 2 2))
 ```
 
+### `split-basis` *basis count*
+
+Two trains: one for the factors before *count*, and one for the others. With *r*
+vectors in the second, vector *i* of *basis* is the sum over *k* of the tensor
+product of vector *i r* + *k* of the first and vector *k* of the second.
+
+```lisp
+(mapcar #'decode-basis
+        (multiple-value-list (split-basis (encode-basis 'tensor-train '(2 2) '((1 2 1 2))) 1)))
+;; => (((1 1)) ((1 2)))
+(mapcar #'decode-basis
+        (multiple-value-list (split-basis (encode-basis 'tensor-train '(2 2) '((1 0 0 1))) 1)))
+;; => (((1 0) (0 1)) ((1 0) (0 1)))
+```
+
 ## An encoding of your own
 
 Define a class, and methods for it on `encode-basis`, `encode-product` and

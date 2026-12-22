@@ -57,7 +57,8 @@ literature."
                 :components ((:file "projection")
                              (:file "structure")
                              (:file "index")
-                             (:file "states"))))
+                             (:file "states")
+                             (:file "composites"))))
   :in-order-to ((test-op (test-op "hyperlattices/test"))))
 
 (defsystem "hyperlattices/test"
@@ -133,6 +134,7 @@ literature."
                              (:file "known-answers")
                              (:file "checks")
                              (:file "states")
+                             (:file "composites")
                              (:file "theorems")
                              (:file "hardening"))))
   :perform (test-op (op c)

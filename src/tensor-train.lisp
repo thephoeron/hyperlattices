@@ -269,6 +269,36 @@ the vector of SECOND, which each core of FIRST then has to carry along."
                                            0))))))))
       (tensor-train-cores second)))))
 
+(defmethod split-basis ((basis tensor-train) count)
+  "Cut the train. The right part is the cores after the cut, whose left index now
+numbers its vectors. Each core of the left part has to carry that number along
+until the last one, where it chooses the right index."
+  (let* ((factors (factor-dimensions basis))
+         (cores (tensor-train-cores basis))
+         (last (1- count))
+         (carried (array-dimension (nth count cores) 0)))
+    (values
+     (%train
+      (subseq factors 0 count)
+      (loop for core in cores
+            for d in factors
+            for position from 0 to last
+            for right = (floor (array-dimension core 1) d)
+            collect
+            (let ((core core) (right right) (last-p (= position last)))
+              ;; left index (i, n); right index (k, n), or none for the last
+              (%matrix (* carried (array-dimension core 0)) (if last-p d (* d right carried))
+                       (lambda (row column)
+                         (multiple-value-bind (i n) (floor row carried)
+                           (if last-p
+                               (aref core i (+ n (* column right)))
+                               (multiple-value-bind (value rest) (floor column (* right carried))
+                                 (multiple-value-bind (k m) (floor rest carried)
+                                   (if (= n m)
+                                       (aref core i (+ k (* value right)))
+                                       0))))))))))
+     (%train (nthcdr count factors) (nthcdr count cores)))))
+
 ;;; A stream of octets
 
 (defun %write-natural (n sink)
