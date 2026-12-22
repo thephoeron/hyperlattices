@@ -1036,20 +1036,20 @@ hidden Markov model (HMM) under them need not:
 
 1. For a model of any size over a finite alphabet, conditioning on the observed
    symbols gives a unifilar presentation with the same word probabilities. One
-   theorem covers both constructions above. It asks for a cone of states, a linear map for each
-   symbol that keeps the cone, and a linear total weight that the maps together
-   preserve: the sum of the entries for an HMM, and the trace for a hidden
-   quantum Markov model.
+   theorem covers both constructions above. It asks for a cone of states, a
+   linear map for each symbol that keeps the cone, and a linear total weight
+   that the maps together preserve: the sum of the entries for an HMM, and the
+   trace for a hidden quantum Markov model.
 2. Both kinds of model satisfy those assumptions.
 3. Merging the states that give every word the same probability keeps the
    presentation unifilar and its word probabilities, and leaves no two states
    alike.
 
 The theorem in 1 has been proved in a trial, and the other two have not been
-tried. The proofs enter the repository with this milestone. Whether 3 gives the ε-machine itself, whose states are defined by
-infinite pasts, is still to be settled. None of this says that a set-valued
-transition of a hyperlattice is the right model of a process; check 2 below only
-measures how it behaves.
+tried. The proofs enter the repository with this milestone. Whether 3 gives the
+ε-machine itself, whose states are defined by infinite pasts, is still to be
+settled. None of this says that a set-valued transition of a hyperlattice is the
+right model of a process; check 2 below only measures how it behaves.
 
 **Brute-force checks.** Checks 1 and 3 test code against the theorem, and check
 2 is a count that no proof here gives:
