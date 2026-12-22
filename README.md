@@ -494,15 +494,15 @@ cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 129 tests, 4180 trials |
-| Clozure CL | 1.14 (binary release) | passes: 129 tests, 4180 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 129 tests, 4180 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 129 tests, 4180 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 129 tests, 4180 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 129 tests, 4180 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 129 tests, 4180 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 129 tests, 4180 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 129 tests, 4180 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 159 tests, 4210 trials |
+| Clozure CL | 1.14 (binary release) | passes: 159 tests, 4210 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 159 tests, 4210 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 159 tests, 4210 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 159 tests, 4210 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 159 tests, 4210 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 159 tests, 4210 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 159 tests, 4210 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 159 tests, 4210 trials |
 | LispWorks on Windows | 8.1 | not in CI; run by hand with `tests/tools/run-tests-lispworks.ps1` |
 
 The three SBCL jobs decide whether a CI run passes; each of the others shows
@@ -510,7 +510,7 @@ its own pass or fail. On Windows every text file is checked out with CR LF
 line ends, and the tests need cl-falsify 0.1.2 or later, the first version
 that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from the CI run on 2026-12-21, on PR 9.
+Results are from the CI run on 2026-12-22, on PR 10.
 
 ## References
 
