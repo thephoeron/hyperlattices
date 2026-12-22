@@ -24,12 +24,11 @@
   "Hash table from each element to the length of a longest chain from the
 zero up to it."
   (let ((height (make-hash-table :test 'equal)))
-    (dolist (x (sort (elements lattice) #'<
-                     :key (lambda (x) (length (principal-ideal lattice x))))
-               height)
-      (setf (gethash x height)
-            (loop for y in (principal-ideal lattice x)
-                  unless (equal x y) maximize (1+ (gethash y height)))))))
+    (flet ((ideal (x) (remove-if-not (lambda (y) (leq lattice y x)) (elements lattice))))
+      (dolist (x (sort (elements lattice) #'< :key (lambda (x) (length (ideal x)))) height)
+        (setf (gethash x height)
+              (loop for y in (ideal x)
+                    unless (equal x y) maximize (1+ (gethash y height))))))))
 
 (defun escape (text)
   "TEXT with &, < and > as character references."
@@ -171,6 +170,26 @@ squared norm of the sum of their vectors B A psi."
   "The superposition join on MO2, with the Born probabilities of the qubit with
 Bloch vector (0, 3/5, 4/5) along z and x.")
 
+(defparameter *qubit-names* '("0" "|0>" "|1>" "|+>" "|->" "|+i>" "|-i>" "1")
+  "The projections of a qubit in *QUBIT-PROJECTIONS*, by position.")
+
+(defparameter *qubit-projections*
+  (let* ((h (make-projection-hyperlattice 2))
+         (index (make-projection-index h)))
+    (store-element index (bottom h))
+    (dolist (vector '((1 0) (0 1) (1 1) (1 -1) (1 #C(0 1)) (1 #C(0 -1))))
+      (store-element index (projection-onto h (list vector))))
+    (store-element index (top h))
+    index)
+  "An index of the projections of a qubit along three axes.")
+
+(defun stored-join (index a b)
+  "The positions in INDEX of the elements of the join of those at A and B."
+  (remove-if-not (lambda (z)
+                   (in-join-p (index-structure index) (stored-element index z)
+                              (stored-element index a) (stored-element index b)))
+                 (elements index)))
+
 (let ((directory (merge-pathnames "docs/assets/images/hasse/" (uiop:getcwd))))
   (ensure-directories-exist directory)
   (loop for (name lattice label title . options)
@@ -226,7 +245,11 @@ Bloch vector (0, 3/5, 4/5) along z and x.")
                          :note (lambda (x) (princ-to-string (probability *superpositions* x))))
                    (list "o6-merged" *hexagon* #'pasted-label
                          "Hasse diagram of the hexagon O6 with the elements that no state tells apart marked alike: a and b, and b' and a'"
-                         :mark #'merged-mark))
+                         :mark #'merged-mark)
+                   (list "qubit-projections" *qubit-projections*
+                         (lambda (x) (nth x *qubit-names*))
+                         "Hasse diagram of the projections of a qubit along three axes, with those in the join of |0> and |1> marked: |+>, |->, |+i>, |-i> and 1"
+                         :mark (member-mark (stored-join *qubit-projections* 1 2))))
         do (format t "~&wrote ~A~%"
                    (apply #'write-hasse-svg lattice label title
                           (merge-pathnames (format nil "~A.svg" name) directory)

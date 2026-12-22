@@ -185,6 +185,14 @@ AXIOM-VIOLATION with witnesses for the first that fails."
 (defmethod meet-set ((structure finite-hyperstructure) a b)
   (bitset-elements structure (%op structure (meet-table structure) a b)))
 
+(defmethod in-join-p ((structure finite-hyperstructure) z x y)
+  "Read one bit of the join table."
+  (logbitp (element-index structure z) (%op structure (join-table structure) x y)))
+
+(defmethod equal-elements-p ((structure finite-hyperstructure) x y)
+  "Compare the indices, which go by the test of the carrier."
+  (= (element-index structure x) (element-index structure y)))
+
 (defun %single (structure table name a b)
   (let ((set (%op structure table a b)))
     (if (singleton-bitset-p set)

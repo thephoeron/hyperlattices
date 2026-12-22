@@ -605,7 +605,68 @@ system, which puts back each method and function a break redefined."
      (defun %hyperproduct (first second lattice check)
        (declare (ignore first second))
        (%with-joins lattice (join-table lattice) :check check))
-     (products-of-orthomodular-hyperlattices products-with-a-weight))))
+     (products-of-orthomodular-hyperlattices products-with-a-weight))
+    ("the hyperjoin of projections asks for one of its two spans"
+     (defmethod in-join-p ((structure hyperlattices/projection-hyperlattice:projection-hyperlattice) z x y)
+       (let ((span (hyperlattices/projection-hyperlattice::%span-of x y)))
+         (hyperlattices/projection-hyperlattice::%same-p
+          span (hyperlattices/projection-hyperlattice::%span-of x z))))
+     (a-qubit check-1-the-laws check-2-against-echelon-forms))
+    ("a complement is taken without conjugation"
+     (defun hyperlattices/projection-hyperlattice::%whole-complement (basis)
+       (let* ((vectors (decode-basis basis))
+              (null (hyperlattices/matrices:%null-vectors
+                     (make-array (list (length vectors)
+                                       (hyperlattices/projection-hyperlattice::%dimension basis))
+                                 :initial-contents vectors))))
+         (canonical-form
+          (encode-basis 'hyperlattices/tensor-train:tensor-train (factor-dimensions basis)
+                        (loop for i below (array-dimension null 0)
+                              collect (loop for j below (array-dimension null 1)
+                                            collect (aref null i j)))))))
+     (check-2-against-echelon-forms))
+    ("a canonical train keeps the cuts it was given"
+     (defmethod canonical-form ((basis hyperlattices/tensor-train:tensor-train)) basis)
+     (check-2-against-echelon-forms check-2-a-round-trip))
+    ("inner products are not conjugated"
+     (defmethod inner-products :around ((first hyperlattices/tensor-train:tensor-train)
+                                        (second hyperlattices/tensor-train:tensor-train))
+       (let ((products (call-next-method)))
+         (dotimes (k (array-total-size products) products)
+           (setf (row-major-aref products k) (conjugate (row-major-aref products k))))))
+     (check-2-operations-of-an-encoding check-2-against-echelon-forms))
+    ("a projection of more than half the rank keeps the basis of its range"
+     (defun hyperlattices/projection-hyperlattice::%projection (basis &optional complement)
+       (make-instance 'hyperlattices/projection-hyperlattice:projection
+                      :basis basis :complement (and complement t)))
+     (check-2-against-echelon-forms))
+    ("the key of a projection leaves out which side is kept"
+     (defmethod element-key ((structure hyperlattices/projection-hyperlattice:projection-hyperlattice) element)
+       (let ((key 1))
+         (write-basis (hyperlattices/projection-hyperlattice::%basis element)
+                      (lambda (octet) (setf key (+ octet (* 256 key)))))
+         key))
+     (an-index-of-a-qubit check-2-against-echelon-forms))
+    ("the stream of a train drops signs"
+     (defun hyperlattices/tensor-train::%write-rational (x sink)
+       (hyperlattices/tensor-train::%write-natural (* 2 (abs (numerator x))) sink)
+       (hyperlattices/tensor-train::%write-natural (denominator x) sink))
+     (check-2-a-round-trip))
+    ("the witness of associativity swaps two of its elements"
+     (defmethod associativity-witness
+         ((structure hyperlattices/projection-hyperlattice:projection-hyperlattice) x y w z)
+       (meet structure
+             (hyperlattices/projection-hyperlattice::%span-of y x)
+             (hyperlattices/projection-hyperlattice::%span-of w z)))
+     (check-1-the-laws))
+    ("a join that is infinite is listed as two elements"
+     (defun hyperlattices/projection-hyperlattice::%finite-join (structure x y)
+       (list (bottom structure) x y))
+     (joins-that-can-be-listed))
+    ("an index reads its order upside down"
+     (defmethod leq ((structure hyperlattices/projection-hyperlattice:projection-index) a b)
+       (logbitp b (aref (hyperlattices/projection-hyperlattice::%below structure) a)))
+     (an-index-of-a-qubit an-index-agrees-with-the-order))))
 
 (defparameter *part*
   (let ((part (uiop:getenv "BREAKS_PART")))
@@ -631,14 +692,16 @@ system, which puts back each method and function a break redefined."
 (defun test-symbol (name)
   "The test NAME names, in the suite of the library, of probabilistic lattices, of
 probabilistic hyperlattices, of quantum measures, of ortholattices, of quantum
-lattices, of orthomodular hyperlattices or of quantum hyperlattices."
+lattices, of orthomodular hyperlattices, of quantum hyperlattices or of
+projection hyperlattices."
   (loop for package in '(:hyperlattices-test :hyperlattices/probabilistic-lattice-test
                          :hyperlattices/probabilistic-hyperlattice-test
                          :hyperlattices/quantum-measure-test
                          :hyperlattices/ortholattice-test
                          :hyperlattices/quantum-lattice-test
                          :hyperlattices/orthomodular-hyperlattice-test
-                         :hyperlattices/quantum-hyperlattice-test)
+                         :hyperlattices/quantum-hyperlattice-test
+                         :hyperlattices/projection-hyperlattice-test)
         for symbol = (find-symbol (symbol-name name) package)
         when (and symbol (eq (symbol-package symbol) (find-package package))) return symbol
         finally (error "No test is named ~A." name)))

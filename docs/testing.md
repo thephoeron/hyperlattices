@@ -34,6 +34,7 @@ the trials run: they are corroborated, not proven.
 | `hyperlattices/quantum-lattice-test:all` | `tests/quantum-lattice/` | States and decoherence functionals: known answers, refusals, laws on drawn qubits and counts, and checks 1 to 3 and 6 to 8 of milestone 1.4.0, against exact matrices written without the library's. |
 | `hyperlattices/orthomodular-hyperlattice-test:all` | `tests/orthomodular-hyperlattice/` | Orthomodular hyperlattices and the superposition join: known answers, refusals, and checks 2, 3 and 6 of milestone 1.5.0, over every ortholattice of up to 12 elements and every strong hyperjoin on 2², against the postulate written without the library's tables. |
 | `hyperlattices/quantum-hyperlattice-test:all` | `tests/quantum-hyperlattice/` | Quantum hyperlattices: known answers, refusals, and checks 1, 2, 4 and 5 of milestone 1.5.0. |
+| `hyperlattices/projection-hyperlattice-test:all` | `tests/projection-hyperlattice/` | Projection hyperlattices, tensor trains and indexes: known answers, refusals, and the checks of milestone 1.6.0 on drawn subspaces, against echelon forms written on lists without the library's matrices. |
 
 The run on SBCL 2.6.11 is 159 tests and 4210 trials, in about 16 seconds.
 The enumeration of lattices is checked against OEIS A006966 (1, 1, 1, 2,

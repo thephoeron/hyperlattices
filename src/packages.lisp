@@ -23,9 +23,12 @@
 ;;;;   hyperlattices/ortholattice           lattices with an orthocomplement
 ;;;;   hyperlattices/quantum-hyperlattice   orthomodular hyperlattices with a state
 ;;;;   hyperlattices/quantum-lattice        orthomodular lattices with a state
+;;;;   hyperlattices/tensor-train           an encoding of subspaces
+;;;;   hyperlattices/projection-hyperlattice  all projections on a complex space
 ;;;;   hyperlattices                        all of the above
 ;;;;
-;;;; HYPERLATTICES/INTERNALS names the helpers the type packages share. It is
+;;;; HYPERLATTICES/INTERNALS names the helpers the type packages share, and
+;;;; HYPERLATTICES/MATRICES the exact matrices under the encodings. They are
 ;;;; not part of the API.
 
 (in-package :cl-user)
@@ -80,7 +83,20 @@ signals TYPE-ERROR.")
    #:make-decoherence-quantum-lattice #:conditional-quasiprobability
    #:born-lattice #:representing-density-matrix
    ;; Quantum hyperlattices
-   #:make-quantum-hyperlattice #:make-decoherence-quantum-hyperlattice))
+   #:make-quantum-hyperlattice #:make-decoherence-quantum-hyperlattice
+   ;; Elements compared and joins tested without listing them
+   #:equal-elements-p #:in-join-p
+   ;; Encodings of a basis
+   #:encode-basis #:encode-product #:decode-basis #:factor-dimensions #:basis-size
+   #:cut-sizes #:canonical-form #:basis-equal-p #:append-bases #:combine-basis
+   #:inner-products #:tensor-basis #:write-basis #:read-basis
+   ;; Projection hyperlattices
+   #:make-projection-hyperlattice #:make-projection-lattice #:product-vector #:superpose
+   #:projection-onto #:projection-rank #:projection-basis #:projection-matrix
+   #:associativity-witness #:write-element #:read-element #:element-key
+   ;; Indexes of projections
+   #:make-projection-index #:index-structure #:store-element #:stored-position
+   #:stored-element))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -93,7 +109,8 @@ signals TYPE-ERROR.")
    #:axiom-violation-structure
    #:not-an-element
    #:not-an-element-object
-   #:not-single-valued))
+   #:not-single-valued
+   #:infinite-join))
 
 (defpackage #:hyperlattices/internals
   (:use #:common-lisp)
@@ -123,7 +140,9 @@ signals TYPE-ERROR.")
    #:%atoms #:%maximal-orthogonal-sets #:%join-of #:%orthocomplement-vector
    ;; Orthomodular and quantum hyperlattices
    #:orthocomplements #:state #:state-vector #:lattice-join-table #:%lattice-join
-   #:%rejoin #:%with-joins #:%superposition-joins #:%check-modular #:%hyperproduct))
+   #:%rejoin #:%with-joins #:%superposition-joins #:%check-modular #:%hyperproduct
+   ;; Encodings
+   #:%factors-name #:%check-numbers))
 
 (defpackage #:hyperlattices/finite-hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
@@ -247,6 +266,33 @@ strongly positive. Exact in rationals and complex rationals. The postulate of
 the 1.4.0 roadmap.")
   (:export #:quantum-lattice #:decoherence-quantum-lattice))
 
+(defpackage #:hyperlattices/matrices
+  (:use #:common-lisp)
+  (:documentation "Exact matrices of rationals and complex rationals, for the encodings of
+HYPERLATTICES. Not part of the API.")
+  (:export #:%matrix #:%product #:%adjoint #:%columns #:%zero-matrix-p
+           #:%echelon #:%null-vectors #:%solve))
+
+(defpackage #:hyperlattices/tensor-train
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals
+        #:hyperlattices/matrices)
+  (:documentation "TENSOR-TRAIN: a list of vectors in a tensor product of spaces, as one matrix
+for each factor, in exact arithmetic. In canonical form each matrix is in
+reduced row echelon form, so that lists with one span have one train. The
+first encoding of the 1.6.0 roadmap.")
+  (:export #:tensor-train))
+
+(defpackage #:hyperlattices/projection-hyperlattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/matrices #:hyperlattices/tensor-train)
+  (:documentation "PROJECTION-HYPERLATTICE: all projections on a finite-dimensional complex
+space, or all its subspaces, with the superposition join { z : x + z = y + z =
+x + y }. PROJECTION-LATTICE has the span for its join. Their elements are
+instances of PROJECTION, computed when asked for, and a PROJECTION-INDEX stores
+some of them under unique keys with their order. The postulate of the 1.6.0
+roadmap.")
+  (:export #:projection-hyperlattice #:projection-lattice #:projection #:projection-index))
+
 (defpackage #:hyperlattices
   (:use)
   (:documentation "Finite lattices and their multi-valued generalizations, organized by
@@ -273,6 +319,13 @@ orthomodular lattice, a QUANTUM-HYPERLATTICE one with a state of that lattice,
 and a DECOHERENCE-QUANTUM-HYPERLATTICE one with a decoherence functional;
 every ORTHOMODULAR-LATTICE, QUANTUM-LATTICE and DECOHERENCE-QUANTUM-LATTICE is
 one of these with a single-valued join.
+
+Those types are finite. A PROJECTION-HYPERLATTICE holds all projections on a
+finite-dimensional complex space, with the superposition join, and a
+PROJECTION-LATTICE the same projections with the span for a single-valued join.
+They compute an operation when it is asked for, keep a PROJECTION as a
+TENSOR-TRAIN, and answer the same generic functions, but they are not subclasses
+of the finite types. A PROJECTION-INDEX stores projections under unique keys.
 
 This package exports every public symbol of HYPERLATTICES/GENERIC-INTERFACE,
 HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
@@ -305,10 +358,19 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:make-decoherence-quantum-lattice #:make-quantum-lattice #:mix-states
                 #:representing-density-matrix #:state-p
                 #:make-decoherence-quantum-hyperlattice #:make-orthomodular-hyperlattice
-                #:make-quantum-hyperlattice #:meet-lattice #:superposition-hyperlattice)
+                #:make-quantum-hyperlattice #:meet-lattice #:superposition-hyperlattice
+                #:equal-elements-p #:in-join-p
+                #:append-bases #:basis-equal-p #:basis-size #:canonical-form #:combine-basis
+                #:cut-sizes #:decode-basis #:encode-basis #:encode-product
+                #:factor-dimensions #:inner-products #:read-basis #:tensor-basis #:write-basis
+                #:associativity-witness #:element-key #:index-structure
+                #:make-projection-hyperlattice #:make-projection-index #:make-projection-lattice
+                #:product-vector #:projection-basis #:projection-matrix #:projection-onto
+                #:projection-rank #:read-element #:store-element #:stored-element
+                #:stored-position #:superpose #:write-element)
   (:import-from #:hyperlattices/conditions
                 #:axiom-violation #:axiom-violation-axiom #:axiom-violation-structure
-                #:axiom-violation-witnesses #:hyperlattice-error #:not-an-element
+                #:axiom-violation-witnesses #:hyperlattice-error #:infinite-join #:not-an-element
                 #:not-an-element-object #:not-single-valued)
   (:import-from #:hyperlattices/finite-hyperstructure
                 #:axiom-description #:finite-hyperstructure #:operation-from-table)
@@ -336,6 +398,10 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:decoherence-quantum-hyperlattice #:quantum-hyperlattice)
   (:import-from #:hyperlattices/quantum-lattice
                 #:decoherence-quantum-lattice #:quantum-lattice)
+  (:import-from #:hyperlattices/tensor-train
+                #:tensor-train)
+  (:import-from #:hyperlattices/projection-hyperlattice
+                #:projection #:projection-hyperlattice #:projection-index #:projection-lattice)
   (:export #:axiom-description #:axiom-violation #:axiom-violation-axiom
            #:axiom-violation-structure #:axiom-violation-witnesses #:axiom-violations
            #:boolean-lattice #:boolean-p #:bottom #:bounded-p #:cardinality
@@ -374,4 +440,14 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:decoherence-quantum-hyperlattice #:make-decoherence-quantum-hyperlattice
            #:make-orthomodular-hyperlattice #:make-quantum-hyperlattice #:meet-lattice
            #:orthomodular-hyperlattice #:quantum-hyperlattice
-           #:superposition-hyperlattice))
+           #:superposition-hyperlattice
+           #:append-bases #:associativity-witness #:basis-equal-p #:basis-size
+           #:canonical-form #:combine-basis #:cut-sizes #:decode-basis #:element-key
+           #:encode-basis #:encode-product #:equal-elements-p #:factor-dimensions
+           #:in-join-p #:index-structure #:infinite-join #:inner-products
+           #:make-projection-hyperlattice #:make-projection-index #:make-projection-lattice
+           #:product-vector #:projection #:projection-basis #:projection-hyperlattice
+           #:projection-index #:projection-lattice #:projection-matrix #:projection-onto
+           #:projection-rank #:read-basis #:read-element #:store-element #:stored-element
+           #:stored-position #:superpose #:tensor-basis #:tensor-train #:write-basis
+           #:write-element))

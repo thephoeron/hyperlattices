@@ -32,6 +32,8 @@ so code that uses the library needs only that one.
 | [Quantum lattices](quantum-lattice.md) | `hyperlattices/quantum-lattice` | Orthomodular lattices with a state, estimated from samples or given by a density matrix, and with a decoherence functional and its conditional form. |
 | [Orthomodular hyperlattices](orthomodular-hyperlattice.md) | `hyperlattices/orthomodular-hyperlattice` | Strong hyperlattices whose meet gives an orthomodular lattice, and the superposition join. |
 | [Quantum hyperlattices](quantum-hyperlattice.md) | `hyperlattices/quantum-hyperlattice` | Orthomodular hyperlattices with a state or a decoherence functional. |
+| [Projection hyperlattices](projection-hyperlattice.md) | `hyperlattices/projection-hyperlattice` | All projections on a complex space, computed when asked for, and an index that stores some of them. |
+| [Tensor trains](tensor-train.md) | `hyperlattices/tensor-train` | The encoding that keeps a projection, and what another encoding would have to supply. |
 
 [Experiments](experiments.md) has things to try at the REPL, and
 [Testing](testing.md) says how the library is tested and what the tools in
@@ -75,6 +77,18 @@ finite-hyperstructure
 │               └── decoherence-quantum-hyperlattice
 │                   └── decoherence-quantum-lattice
 └── m-hyperlattice
+```
+
+The types above are finite. The projections on a complex space are infinitely
+many, so their types hold no tables and stand beside `finite-hyperstructure`,
+with methods on the same generic functions:
+
+```
+projection-hyperlattice
+└── projection-lattice
+projection
+projection-index
+tensor-train
 ```
 
 ## Loading
@@ -144,7 +158,7 @@ class:
 ;; => #<STANDARD-CLASS HYPERLATTICES/HYPERLATTICE:HYPERLATTICE>
 (handler-case (modular-p (lashkenari-davvaz-hyperlattice))
   (type-error (c) (type-error-expected-type c)))
-;; => LATTICE
+;; => (OR LATTICE PROJECTION-LATTICE)
 ```
 
 A probabilistic lattice:
@@ -176,6 +190,16 @@ holds their superpositions, the outcomes of the other:
    '((:bottom . 0) (1 . 9/10) (-1 . 1/10) (2 . 1/2) (-2 . 1/2) (:top . 1))))
 (join-set *q* 1 -1)                ; => (2 -2 :TOP)
 (mapcar (lambda (z) (probability *q* z)) (join-set *q* 1 -1))  ; => (1/2 1/2 1)
+```
+
+A projection hyperlattice, which holds every projection of a qubit and computes
+what it is asked:
+
+```lisp
+(defparameter *p* (make-projection-hyperlattice 2))
+(defun ray (a b) (projection-onto *p* (list (list a b))))
+(in-join-p *p* (ray 3 #C(0 4)) (ray 1 0) (ray 0 1))  ; => T
+(projection-matrix (ray 3 #C(0 4)))  ; => #2A((9/25 #C(0 -12/25)) (#C(0 12/25) 16/25))
 ```
 
 ---

@@ -13,6 +13,7 @@ error
     ├── axiom-violation
     ├── not-an-element
     └── not-single-valued
+        └── infinite-join
 ```
 
 The examples use N₅ and Example 3 of Soltani Lashkenari and Davvaz:
@@ -75,4 +76,18 @@ result.
 ```lisp
 (join *h* :b :c)
 ;; signals NOT-SINGLE-VALUED: The join of :B and :C is (:A :B :C), not a single element; use JOIN-SET for the full result.
+```
+
+### `infinite-join`
+
+Signalled by `join` and `join-set` on a
+[projection hyperlattice](projection-hyperlattice.md) when the join has
+infinitely many elements. [`in-join-p`](finite-hyperstructure.md) tests one of
+them.
+
+```lisp
+(let ((h (make-projection-hyperlattice 2)))
+  (handler-case (join-set h (top h) (top h))
+    (infinite-join () :infinite)))
+;; => :INFINITE
 ```

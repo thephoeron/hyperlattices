@@ -97,6 +97,20 @@ The single element *a* ∨ *b*, or *a* ∧ *b*. When the result is a set of
 more than one element, or empty, they signal
 [`not-single-valued`](conditions.md).
 
+### `in-join-p` *structure z x y*
+
+True when *z* is in *x* ∨ *y*. It also answers where the join has infinitely
+many elements, on a [projection hyperlattice](projection-hyperlattice.md).
+
+### `equal-elements-p` *structure x y*
+
+True when *x* and *y* are the same element, by the test of the carrier.
+
+```lisp
+(in-join-p *h* :a :b :c)           ; => T
+(equal-elements-p *n5* :a :b)      ; => NIL
+```
+
 ### `join-sets` *structure as bs*
 
 ### `meet-sets` *structure as bs*

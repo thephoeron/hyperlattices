@@ -49,7 +49,14 @@ literature."
                 :serial t
                 :components ((:file "linear")
                              (:file "quantum-lattice")
-                             (:file "decoherence"))))
+                             (:file "decoherence")))
+               (:file "matrices")
+               (:file "tensor-train")
+               (:module "projection-hyperlattice"
+                :serial t
+                :components ((:file "projection")
+                             (:file "structure")
+                             (:file "index"))))
   :in-order-to ((test-op (test-op "hyperlattices/test"))))
 
 (defsystem "hyperlattices/test"
@@ -117,6 +124,14 @@ literature."
                              (:file "models")
                              (:file "known-answers")
                              (:file "checks")
+                             (:file "hardening")))
+               (:module "projection-hyperlattice"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")
+                             (:file "theorems")
                              (:file "hardening"))))
   :perform (test-op (op c)
              (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))
