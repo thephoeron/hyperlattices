@@ -63,6 +63,13 @@ instances with ENCODE-BASIS, ENCODE-PRODUCT or READ-BASIS."))
     (hl-error "~S has the entry ~S, which is no rational or complex rational."
               vector (find-if-not #'%exact-number-p vector))))
 
+(defun %check-factors (factors)
+  "Signal an error unless FACTORS is a list of dimensions of factors."
+  (unless (and factors
+               (proper-list-p factors)
+               (every (lambda (d) (typep d '(integer 1))) factors))
+    (hl-error "~S is no list of one or more positive integers." factors)))
+
 (defun %check-vector (vector dimension)
   "Signal an error unless VECTOR is a sequence of DIMENSION exact numbers."
   (check-type vector sequence)
@@ -222,6 +229,41 @@ Then, from the right, put each core in reduced row echelon form."
   (let ((cores (tensor-train-cores basis)))
     (%train (factor-dimensions basis)
             (cons (%product weights (first cores)) (rest cores)))))
+
+(defun %core-image (core matrix)
+  "CORE with MATRIX applied to the value of its factor."
+  (let* ((d (array-dimension matrix 0))
+         (right (floor (array-dimension core 1) d)))
+    (%matrix (array-dimension core 0) (* d right)
+             (lambda (i j)
+               (multiple-value-bind (value k) (floor j right)
+                 (let ((sum 0))
+                   (dotimes (b d sum)
+                     (let ((x (aref matrix value b)))
+                       (unless (eql x 0)
+                         (incf sum (* x (aref core i (+ k (* b right))))))))))))))
+
+(defun %term-image (term train)
+  "The images of the vectors of TRAIN under one TERM of a linear map. No cut
+changes."
+  (%train (factor-dimensions train)
+          (loop for core in (tensor-train-cores train)
+                for position from 0
+                for part = (assoc position term)
+                collect (if part (%core-image core (cdr part)) core))))
+
+(defmethod transform-basis ((map linear-map) (basis tensor-train))
+  "Each term acts on the cores of its factors. The sum over the terms has every cut
+as often as there are terms."
+  (unless (equal (factor-dimensions map) (factor-dimensions basis))
+    (hl-error "~S does not act on the space of ~S." map basis))
+  (let ((images (mapcar (lambda (term) (%term-image term basis)) (linear-map-terms map)))
+        (size (basis-size basis)))
+    (cond ((null images) (combine-basis (%matrix size size (constantly 0)) basis))
+          ((null (rest images)) (first images))
+          (t (combine-basis (%matrix size (* size (length images))
+                                     (lambda (i j) (if (= i (mod j size)) 1 0)))
+                            (reduce #'append-bases images))))))
 
 (defmethod inner-products ((first tensor-train) (second tensor-train))
   "Contract both trains together, from the right."

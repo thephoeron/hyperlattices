@@ -23,7 +23,7 @@
     :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure
     :hyperlattices/orthomodular-hyperlattice :hyperlattices/ortholattice
     :hyperlattices/quantum-hyperlattice :hyperlattices/quantum-lattice
-    :hyperlattices/tensor-train :hyperlattices/projection-hyperlattice)
+    :hyperlattices/linear-map :hyperlattices/tensor-train :hyperlattices/projection-hyperlattice)
   "The packages whose external symbols HYPERLATTICES re-exports.")
 
 (defparameter *signatures*
@@ -240,6 +240,7 @@
      (hyperlattices:tensor-train))
     (hyperlattices:factor-dimensions (object)
      ((or hyperlattices:tensor-train
+          hyperlattices:linear-map
           hyperlattices:projection
           hyperlattices:projection-structure)))
     (hyperlattices:basis-size (basis)
@@ -320,6 +321,18 @@
      ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:schmidt-ranks (object)
      ((or hyperlattices:projection
+          hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+    (hyperlattices:make-linear-map (factors terms)
+     ((or integer list)))
+    (hyperlattices:linear-map-terms (map)
+     (hyperlattices:linear-map))
+    (hyperlattices:unitary-factor (map)
+     (hyperlattices:linear-map))
+    (hyperlattices:transform-basis (map basis)
+     (hyperlattices:linear-map hyperlattices:tensor-train))
+    (hyperlattices:transform (map object)
+     (hyperlattices:linear-map
+      (or hyperlattices:projection
           hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice))))
   "Every generic function with a method on T, with its lambda list and the
 types its leading required arguments must have: the interface the tests
@@ -344,6 +357,7 @@ file tests."
         (array (make-array '(1 1) :initial-element 1)))))
   (ecase (first-type type)
     (integer 2)
+    (hyperlattices:linear-map (hyperlattices:make-linear-map 2 '(())))
     (hyperlattices:tensor-train (hyperlattices:encode-basis 'hyperlattices:tensor-train '(2) '((1 0))))
     (hyperlattices:projection (hyperlattices:top (sample-of 'hyperlattices:projection-hyperlattice)))
     ((hyperlattices:projection-structure hyperlattices:projection-hyperlattice)
@@ -392,6 +406,7 @@ none above it a number or a name that is no instance."
   (ecase (first-type type)
     (integer 5/2)
     ((hyperlattices:hyperstructure hyperlattices:finite-hyperstructure hyperlattices:tensor-train
+      hyperlattices:linear-map
       hyperlattices:projection hyperlattices:projection-structure hyperlattices:projection-index)
      5/2)
     ((hyperlattices:projection-lattice hyperlattices:projection-quantum-hyperlattice)

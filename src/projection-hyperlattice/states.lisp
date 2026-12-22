@@ -263,6 +263,27 @@ same encoding."
                                    (* (- 1 weight) (aref b (- i m) (- j m))))
                                   (t 0)))))))
 
+(defmethod transform ((map linear-map) (object projection))
+  "Move the basis that is kept. A multiple of a unitary map takes the
+orthocomplement of a range to the orthocomplement of its image."
+  (unless (unitary-factor map)
+    (hl-error "~S is no multiple of a unitary map, so it has no image of an event." map))
+  (%projection (canonical-form (transform-basis map (%basis object)))
+               (%complement-p object)))
+
+(defmethod transform ((map linear-map) (object projection-quantum-structure))
+  "K R K* / tr(K R K*), for the density matrix R and the map K, on the images of the
+support."
+  (let* ((vectors (transform-basis map (%support object)))
+         (weights (%weights object))
+         (trace (realpart (%trace-of-product weights (inner-products vectors vectors)))))
+    (when (zerop trace)
+      (hl-error "~S takes the state of ~S to 0." map object))
+    (values (%with-state object vectors
+                         (%matrix (array-dimension weights 0) (array-dimension weights 1)
+                                  (lambda (i j) (/ (aref weights i j) trace))))
+            trace)))
+
 (defmethod conditional-state ((structure projection-quantum-structure) given)
   "X R X / tr(X R), for the projection X = GIVEN, on the basis of X, or for the
 complement 1 - P of a span on the support followed by the basis of P."

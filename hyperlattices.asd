@@ -63,6 +63,7 @@ the axioms, behind one generic interface."
                 :components ((:file "linear")
                              (:file "quantum-lattice")
                              (:file "decoherence")))
+               (:file "linear-map")
                (:file "tensor-train")
                (:module "projection-hyperlattice"
                 :serial t
@@ -154,6 +155,7 @@ the axioms, behind one generic interface."
                              (:file "states")
                              (:file "composites")
                              (:file "theorems")
+                             (:file "linear-maps")
                              (:file "hardening")))
                (:module "encodings"
                 :serial t

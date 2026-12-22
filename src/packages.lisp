@@ -30,6 +30,7 @@
 ;;;;   hyperlattices/ortholattice           lattices with an orthocomplement
 ;;;;   hyperlattices/quantum-hyperlattice   orthomodular hyperlattices with a state
 ;;;;   hyperlattices/quantum-lattice        orthomodular lattices with a state
+;;;;   hyperlattices/linear-map             linear maps of tensor products of spaces
 ;;;;   hyperlattices/tensor-train           an encoding of subspaces
 ;;;;   hyperlattices/projection-hyperlattice  all projections on a complex space
 ;;;;   hyperlattices                        all of the above
@@ -116,7 +117,9 @@ signals TYPE-ERROR.")
    #:make-projection-quantum-hyperlattice #:density-matrix #:state-support #:purity
    #:equal-states-p #:conditional-state
    ;; Composites of quantum systems
-   #:split-basis #:tensor-product #:reduced-state #:schmidt-ranks))
+   #:split-basis #:tensor-product #:reduced-state #:schmidt-ranks
+   ;; Linear maps
+   #:make-linear-map #:linear-map-terms #:unitary-factor #:transform-basis #:transform))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -175,7 +178,7 @@ signals TYPE-ERROR.")
    #:lattice-join-operation #:%lattice-join
    #:%rejoin #:%with-joins #:%upset-joins #:%superposition-joins #:%rule-or-stored #:%check-modular #:%hyperproduct
    ;; Encodings
-   #:%factors-name #:%check-numbers))
+   #:%factors-name #:%check-factors #:%check-numbers))
 
 (defpackage #:hyperlattices/hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
@@ -419,9 +422,20 @@ strongly positive. Exact in rationals and complex rationals. The postulate of
 the 1.4.0 roadmap.")
   (:export #:quantum-lattice #:decoherence-quantum-lattice))
 
-(defpackage #:hyperlattices/tensor-train
+(defpackage #:hyperlattices/linear-map
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals
         #:hyperlattices/matrices)
+  (:documentation "LINEAR-MAP: a linear map of a tensor product of spaces to itself, as a sum
+of products of one matrix for each factor it touches, in exact arithmetic.
+TRANSFORM-BASIS applies one to the vectors of a basis, and TRANSFORM to an event or
+to a structure with a state. A map U with U* U = c for a number c > 0, its
+UNITARY-FACTOR, keeps the order, the operations and the orthocomplement of the
+projections.")
+  (:export #:linear-map))
+
+(defpackage #:hyperlattices/tensor-train
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals
+        #:hyperlattices/matrices #:hyperlattices/linear-map)
   (:documentation "TENSOR-TRAIN: a list of vectors in a tensor product of spaces, as one matrix
 for each factor, in exact arithmetic. In canonical form each matrix is in
 reduced row echelon form, so that lists with one span have one train. The
@@ -433,7 +447,7 @@ first encoding of the 1.6.0 roadmap.")
         #:hyperlattices/internals #:hyperlattices/hyperstructure #:hyperlattices/poset
         #:hyperlattices/orthomodular-hyperlattice #:hyperlattices/ortholattice
         #:hyperlattices/quantum-hyperlattice #:hyperlattices/quantum-lattice
-        #:hyperlattices/matrices #:hyperlattices/tensor-train)
+        #:hyperlattices/matrices #:hyperlattices/linear-map #:hyperlattices/tensor-train)
   (:documentation "PROJECTION-HYPERLATTICE: all projections on a finite-dimensional complex
 space, or all its subspaces, with the superposition join { z : x + z = y + z =
 x + y }. PROJECTION-LATTICE has the span for its join, and PROJECTION-STRUCTURE is
@@ -484,7 +498,8 @@ listed. A PROJECTION-HYPERLATTICE holds all projections on a finite-dimensional
 complex space, with the superposition join. It is an ORTHOMODULAR-HYPERLATTICE, and a
 PROJECTION-LATTICE, the same projections with the span for a single-valued join, is an
 ORTHOMODULAR-LATTICE. They compute an operation when it is asked for, and keep a
-PROJECTION as a TENSOR-TRAIN. A PROJECTION-INDEX stores projections under unique keys. A
+PROJECTION as a TENSOR-TRAIN. A LINEAR-MAP acts on their elements and states with
+TRANSFORM. A PROJECTION-INDEX stores projections under unique keys. A
 PROJECTION-QUANTUM-HYPERLATTICE and a PROJECTION-QUANTUM-LATTICE have a density
 matrix, which gives them a state and a decoherence functional. TENSOR-PRODUCT
 makes the composite of two systems, whose events include the entangled ones.
@@ -494,6 +509,7 @@ HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
 defined. Use a package-local nickname if you want a short prefix, e.g.
 (:local-nicknames (#:hl #:hyperlattices)).")
   (:import-from #:hyperlattices/generic-interface
+                #:linear-map-terms #:make-linear-map #:transform #:transform-basis #:unitary-factor
                 #:axiom-violations #:boolean-p #:bottom #:bounded-p #:cardinality
                 #:check-axioms #:complemented-p #:complements #:congruence-p #:covers
                 #:direct-product #:distributive-p #:element-p #:elements #:filter-p
@@ -578,6 +594,7 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:decoherence-quantum-hyperlattice #:quantum-hyperlattice)
   (:import-from #:hyperlattices/quantum-lattice
                 #:decoherence-quantum-lattice #:quantum-lattice)
+  (:import-from #:hyperlattices/linear-map #:linear-map)
   (:import-from #:hyperlattices/tensor-train
                 #:tensor-train)
   (:import-from #:hyperlattices/projection-hyperlattice
@@ -640,4 +657,6 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:conditional-state #:density-matrix #:equal-states-p
            #:make-projection-quantum-hyperlattice #:projection-quantum-hyperlattice
            #:projection-quantum-lattice #:projection-structure #:purity #:state-support
-           #:reduced-state #:schmidt-ranks #:split-basis #:tensor-product))
+           #:reduced-state #:schmidt-ranks #:split-basis #:tensor-product
+           #:linear-map #:linear-map-terms #:make-linear-map #:transform #:transform-basis
+           #:unitary-factor))

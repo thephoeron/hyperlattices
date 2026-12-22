@@ -978,10 +978,11 @@ one vector for each of FACTORS. It never lists the entries of the product.")
 
 (defgeneric factor-dimensions (object)
   (:documentation "The list of the dimensions of the factors of the space of OBJECT, from left to
-right: an encoded basis, a projection, or a PROJECTION-HYPERLATTICE.")
+right: an encoded basis, a linear map, a projection, or a PROJECTION-HYPERLATTICE.")
   (:method (object)
     (%no-method-applies 'factor-dimensions (list object)
                         '((or hyperlattices/tensor-train:tensor-train
+                              hyperlattices/linear-map:linear-map
                               hyperlattices/projection-hyperlattice:projection
                               hyperlattices/projection-hyperlattice:projection-structure)))))
 
@@ -1291,5 +1292,56 @@ when that is more than 1. Signals HYPERLATTICE-ERROR at any other rank.")
   (:method (object)
     (%no-method-applies 'schmidt-ranks (list object)
                         '((or hyperlattices/projection-hyperlattice:projection
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+
+;;; Linear maps
+
+(defgeneric make-linear-map (factors terms)
+  (:documentation "The linear map of a tensor product of spaces to itself that is the sum of
+TERMS. FACTORS is a list of the dimensions of the spaces, or one dimension. A
+term is a list of conses of the position of a factor, counted from 0, and a
+square matrix of rationals and complex rationals, and stands for the tensor
+product of its matrices with 1 on every other factor. So the term () is the
+identity, and no terms at all are the map to 0.")
+  (:method (factors terms)
+    (declare (ignore terms))
+    (%no-method-applies 'make-linear-map (list factors) '((or integer list)))))
+
+(defgeneric linear-map-terms (map)
+  (:documentation "The terms of MAP, a list as MAKE-LINEAR-MAP takes it. Don't change it, nor its
+matrices.")
+  (:method (map)
+    (%no-method-applies 'linear-map-terms (list map) '(hyperlattices/linear-map:linear-map))))
+
+(defgeneric unitary-factor (map)
+  (:documentation "The number c > 0 with U* U = c for the linear MAP U, or NIL when there is none.
+U is then a unitary map times the root of c, which no projection shows. These are
+the linear maps that keep the orthocomplement of the projections, besides their
+order, meet, span and superposition join.")
+  (:method (map)
+    (%no-method-applies 'unitary-factor (list map) '(hyperlattices/linear-map:linear-map))))
+
+(defgeneric transform-basis (map basis)
+  (:documentation "The images of the vectors of BASIS under the linear MAP, exactly and in their
+order, in the encoding of BASIS. They need not be in canonical form, nor
+independent. An encoding has a method for its own bases.")
+  (:method (map basis)
+    (%no-method-applies 'transform-basis (list map basis)
+                        '(hyperlattices/linear-map:linear-map hyperlattices/tensor-train:tensor-train))))
+
+(defgeneric transform (map object)
+  (:documentation "The image of OBJECT under the linear MAP K.
+For a projection it is the projection onto the image of its range, and K must have
+a UNITARY-FACTOR. For a structure with the density matrix R it is the same
+structure with the state K R K* / tr(K R K*), and a second value, that trace. The
+trace is the UNITARY-FACTOR when there is one. For a projection K it is the
+probability of K, and the state is that of CONDITIONAL-STATE. Signals
+HYPERLATTICE-ERROR for a projection when K has no UNITARY-FACTOR, and for a state
+that K takes to 0.")
+  (:method (map object)
+    (%no-method-applies 'transform (list map object)
+                        '(hyperlattices/linear-map:linear-map
+                          (or hyperlattices/projection-hyperlattice:projection
                               hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
