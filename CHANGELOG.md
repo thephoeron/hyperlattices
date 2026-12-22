@@ -12,6 +12,14 @@ Roadmap milestone "The class hierarchy, from type theory".
 
 - `hyperstructure`, the class above every type with a join and a meet, in the
   package `hyperlattices/hyperstructure`.
+- `preordered-set` and `poset`, carriers with a preorder and with a partial
+  order, with `make-preordered-set` and `make-poset`. The functions on elements,
+  on the order and on axioms apply to them.
+- `generalized-lattice`, a partial order that a join and a meet both give, and
+  `multilattice`, a poset with its minimal upper and maximal lower bounds, with
+  `make-generalized-lattice` and `make-multilattice`. `poset` and
+  `generalized-lattice` were types of 0.1.5 that 1.0.0 dropped. The code is new.
+- The axioms `:antisymmetric`, `:order` and `:minimal-bounds`.
 
 ### Changed
 
@@ -22,6 +30,8 @@ Roadmap milestone "The class hierarchy, from type theory".
   the operations. The slots with tables and with the vectors for orthocomplements,
   probabilities, measures, states and decoherence functionals have left the
   classes. None of them was exported.
+- The axiom `:preorder` applies to every structure. It signalled an error on all
+  but an `m-hyperlattice`.
 
 ### Fixed
 

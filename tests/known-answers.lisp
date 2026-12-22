@@ -277,9 +277,8 @@
   (expect-signals hyperlattices:axiom-violation
                   (hyperlattices:make-m-hyperlattice '(0 1) (lambda (a b) (and (= a 0) (= b 1))) :test 'eql)
                   :description "a relation that is not reflexive fails :PREORDER")
-  (expect-signals hyperlattices:hyperlattice-error
-                  (hyperlattices:valid-p (hyperlattices:chain-lattice 2) :axioms '(:preorder))
-                  :description ":PREORDER applies only to m-hyperlattices"))
+  (expect (hyperlattices:valid-p (hyperlattices:chain-lattice 2) :axioms '(:preorder))
+          ":PREORDER applies to every structure"))
 
 (deftest axioms-api (:suite known-answers :claim "Axiom names, descriptions and the class's axiom sets")
   (expect-equal '(:join-nonempty :meet-nonempty :join-idempotent :meet-idempotent

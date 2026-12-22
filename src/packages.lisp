@@ -13,6 +13,10 @@
 ;;;;   hyperlattices/conditions             the conditions
 ;;;;   hyperlattices/hyperstructure         the root of every type, and what an encoding answers
 ;;;;   hyperlattices/finite-hyperstructure  finite carriers: their encoding, and the methods that list them
+;;;;   hyperlattices/preordered-set         carriers with a preorder
+;;;;   hyperlattices/poset                  carriers with a partial order
+;;;;   hyperlattices/generalized-lattice    partial orders that a join and a meet both give
+;;;;   hyperlattices/multilattice           posets with minimal upper and maximal lower bounds
 ;;;;   hyperlattices/superlattice           superlattices
 ;;;;   hyperlattices/hyperlattice           join hyperlattices
 ;;;;   hyperlattices/lattice                lattices and their properties
@@ -136,6 +140,7 @@ signals TYPE-ERROR.")
    #:orthocomplement-vector #:values-vector #:decoherence-matrix
    #:operation-set #:operation-index #:operation-member-p #:%same-operation-p
    #:table-operation #:%tabulate #:%changed-encoding #:%derive
+   #:%test-name #:%product-test
    #:%cardinality #:%ref #:element-index #:index-element #:bitset-elements #:elements-bitset
    #:proper-list-p #:*carrier-tests* #:%carrier #:%make
    #:%extend #:%leq #:%lt #:%upper-rows #:%row-preorder-witness
@@ -143,6 +148,7 @@ signals TYPE-ERROR.")
    ;; Axioms
    #:*axioms* #:required-axioms
    ;; Orders and tables
+   #:%ordered-encoding #:%product-order #:%preorder-witness #:%antisymmetry-witness
    #:%relation-rows #:%transpose-rows #:%check-partial-order
    ;; Probabilities
    #:%probability-vector
@@ -171,6 +177,40 @@ a meet: a carrier with two hyperoperations, which its encoding computes.")
   (:documentation "FINITE-HYPERSTRUCTURE, the type of the hyperstructures whose elements can be
 listed. The methods here go through a whole carrier.")
   (:export #:finite-hyperstructure #:axiom-description #:operation-from-table))
+
+(defpackage #:hyperlattices/preordered-set
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure)
+  (:documentation "PREORDERED-SET: a carrier with a reflexive and transitive relation. It has
+no join or meet of its own.")
+  (:export #:preordered-set #:make-preordered-set))
+
+(defpackage #:hyperlattices/poset
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure #:hyperlattices/preordered-set)
+  (:documentation "POSET: a carrier with a partial order. It has no join or meet of its own.")
+  (:export #:poset #:make-poset))
+
+(defpackage #:hyperlattices/generalized-lattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure #:hyperlattices/poset)
+  (:documentation "GENERALIZED-LATTICE: a partial order with two hyperoperations that agree
+with it, the type above lattices, strong hyperlattices, ordered superlattices
+and multilattices.")
+  (:export #:generalized-lattice #:make-generalized-lattice))
+
+(defpackage #:hyperlattices/multilattice
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure #:hyperlattices/poset
+        #:hyperlattices/generalized-lattice)
+  (:documentation "MULTILATTICE: a poset with the minimal upper bounds for its join and the
+maximal lower bounds for its meet (Benado, 1955), also called a generalised
+lattice.")
+  (:export #:multilattice #:make-multilattice))
 
 (defpackage #:hyperlattices/superlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
@@ -416,6 +456,14 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:hyperstructure)
   (:import-from #:hyperlattices/finite-hyperstructure
                 #:axiom-description #:finite-hyperstructure #:operation-from-table)
+  (:import-from #:hyperlattices/preordered-set
+                #:make-preordered-set #:preordered-set)
+  (:import-from #:hyperlattices/poset
+                #:make-poset #:poset)
+  (:import-from #:hyperlattices/generalized-lattice
+                #:generalized-lattice #:make-generalized-lattice)
+  (:import-from #:hyperlattices/multilattice
+                #:make-multilattice #:multilattice)
   (:import-from #:hyperlattices/superlattice
                 #:make-superlattice #:superlattice)
   (:import-from #:hyperlattices/hyperlattice
@@ -452,7 +500,8 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:covers #:diamond-lattice #:direct-product #:distributive-p #:element-p
            #:elements #:filter-p #:finite-hyperstructure #:height #:height-probability
            #:heyting-implication #:heyting-p #:homomorphism-p #:hyper-valuation-p
-           #:hyperstructure
+           #:hyperstructure #:preordered-set #:make-preordered-set #:poset #:make-poset
+           #:generalized-lattice #:make-generalized-lattice #:multilattice #:make-multilattice
            #:hyperlattice #:hyperlattice-error #:ideal-p #:isomorphic-p #:isomorphism
            #:join #:join-leq #:join-set #:join-sets #:konstantinidou-mittas-p
            #:l-probabilistic-p #:lashkenari-davvaz-hyperlattice #:lattice

@@ -7,9 +7,10 @@
 
 ;;; The type
 
-(defun finite-structure-p (structure)
-  "True when the elements of STRUCTURE, an ENCODED-SET, can be listed."
-  (typep (encoding structure) 'finite-encoding))
+(defun finite-structure-p (object)
+  "True when OBJECT is an ENCODED-SET whose elements can be listed."
+  (and (typep object 'encoded-set)
+       (typep (encoding object) 'finite-encoding)))
 
 (deftype finite-hyperstructure ()
   "A HYPERSTRUCTURE whose elements can be listed. This is a property of the
@@ -320,6 +321,13 @@ is enough to form that join and test it."
   (declare (ignore check))
   (hl-error "No direct product is defined for ~S and ~S." first second))
 
+(defun %product-test (first second)
+  "The equality of pairs of an element of FIRST and one of SECOND."
+  (if (or (eq (carrier-test first) 'equalp)
+          (eq (carrier-test second) 'equalp))
+      'equalp
+      'equal))
+
 (defun %direct-product (class first second check)
   "The direct product of FIRST and SECOND as an instance of CLASS."
   (labels ((pairs (xs ys)
@@ -332,8 +340,5 @@ is enough to form that join and test it."
            (pairs (elements first) (elements second))
            (componentwise #'join-set) t
            (componentwise #'meet-set) t
-           :test (if (or (eq (carrier-test first) 'equalp)
-                         (eq (carrier-test second) 'equalp))
-                     'equalp
-                     'equal)
+           :test (%product-test first second)
            :check check)))

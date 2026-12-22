@@ -34,6 +34,10 @@ literature."
                              (:file "properties")
                              (:file "morphisms")
                              (:file "tables")))
+               (:file "preordered-set")
+               (:file "poset")
+               (:file "generalized-lattice")
+               (:file "multilattice")
                (:file "superlattice")
                (:file "hyperlattice")
                (:module "lattice"
@@ -79,6 +83,12 @@ literature."
                (:file "properties")
                (:file "hardening")
                (:file "generic-interface")
+               (:module "poset"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")))
                (:module "probabilistic-lattice"
                 :serial t
                 :components ((:file "package")

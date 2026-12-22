@@ -34,6 +34,7 @@ leading required arguments it has types for."
   (:method (structure)
     (%no-method-applies 'elements (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
 (defgeneric cardinality (structure)
@@ -41,6 +42,7 @@ leading required arguments it has types for."
   (:method (structure)
     (%no-method-applies 'cardinality (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
 (defgeneric element-p (structure object)
@@ -49,6 +51,7 @@ leading required arguments it has types for."
     (declare (ignore object))
     (%no-method-applies 'element-p (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
@@ -104,7 +107,8 @@ more than one element; use MEET-SET in that case.")
   (:documentation "Every axiom STRUCTURE is required to satisfy: its class's, then its extras.")
   (:method (structure)
     (%no-method-applies 'structure-axioms (list structure)
-                        '(hyperlattices/finite-hyperstructure:finite-hyperstructure))))
+                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric axiom-violations (structure &key axioms)
   (:documentation "Check AXIOMS against STRUCTURE. Return a list of (AXIOM . WITNESSES), one
@@ -112,14 +116,16 @@ for each failing axiom, where WITNESSES are elements for which it fails.")
   (:method (structure &key axioms)
     (declare (ignore axioms))
     (%no-method-applies 'axiom-violations (list structure)
-                        '(hyperlattices/finite-hyperstructure:finite-hyperstructure))))
+                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric valid-p (structure &key axioms)
   (:documentation "True when STRUCTURE satisfies every one of AXIOMS.")
   (:method (structure &key axioms)
     (declare (ignore axioms))
     (%no-method-applies 'valid-p (list structure)
-                        '(hyperlattices/finite-hyperstructure:finite-hyperstructure))))
+                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric check-axioms (structure &key axioms)
   (:documentation "Signal AXIOM-VIOLATION for the first of AXIOMS that STRUCTURE fails.
@@ -127,7 +133,8 @@ Return STRUCTURE otherwise.")
   (:method (structure &key axioms)
     (declare (ignore axioms))
     (%no-method-applies 'check-axioms (list structure)
-                        '(hyperlattices/finite-hyperstructure:finite-hyperstructure))))
+                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric strong-p (structure)
   (:documentation "True when y in x join y implies x meet y = x: a strong join hyperlattice
@@ -154,6 +161,7 @@ property rather than part of the definition, as this library does.")
     (declare (ignore a b))
     (%no-method-applies 'leq (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
@@ -163,6 +171,7 @@ property rather than part of the definition, as this library does.")
     (declare (ignore a b))
     (%no-method-applies 'lt (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
@@ -179,6 +188,7 @@ with LEQ on lattices; STRONG-P holds when it implies LEQ.")
   (:method (structure)
     (%no-method-applies 'covers (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-index)))))
 
 (defgeneric bottom (structure)
@@ -186,6 +196,7 @@ with LEQ on lattices; STRONG-P holds when it implies LEQ.")
   (:method (structure)
     (%no-method-applies 'bottom (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
 
 (defgeneric top (structure)
@@ -193,6 +204,7 @@ with LEQ on lattices; STRONG-P holds when it implies LEQ.")
   (:method (structure)
     (%no-method-applies 'top (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
 
 (defgeneric bounded-p (structure)
@@ -200,6 +212,7 @@ with LEQ on lattices; STRONG-P holds when it implies LEQ.")
   (:method (structure)
     (%no-method-applies 'bounded-p (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
 
 (defgeneric principal-ideal (structure a)
@@ -207,20 +220,23 @@ with LEQ on lattices; STRONG-P holds when it implies LEQ.")
   (:method (structure a)
     (declare (ignore a))
     (%no-method-applies 'principal-ideal (list structure)
-                        '(hyperlattices/finite-hyperstructure:finite-hyperstructure))))
+                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric principal-filter (structure a)
   (:documentation "The elements above A (the up-set of A).")
   (:method (structure a)
     (declare (ignore a))
     (%no-method-applies 'principal-filter (list structure)
-                        '(hyperlattices/finite-hyperstructure:finite-hyperstructure))))
+                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric longest-chain (structure)
   (:documentation "A longest chain, listed from the bottom up.")
   (:method (structure)
     (%no-method-applies 'longest-chain (list structure)
-                        '(hyperlattices/finite-hyperstructure:finite-hyperstructure))))
+                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric height (structure)
   (:documentation "The length of a longest chain, counted as its number of elements minus one
@@ -228,6 +244,7 @@ with LEQ on lattices; STRONG-P holds when it implies LEQ.")
   (:method (structure)
     (%no-method-applies 'height (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-hyperlattice)))))
 
 (defgeneric maximum-antichain (structure)
@@ -235,13 +252,15 @@ with LEQ on lattices; STRONG-P holds when it implies LEQ.")
 the comparability graph, so it runs in polynomial time.")
   (:method (structure)
     (%no-method-applies 'maximum-antichain (list structure)
-                        '(hyperlattices/finite-hyperstructure:finite-hyperstructure))))
+                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric width (structure)
   (:documentation "The size of a largest antichain.")
   (:method (structure)
     (%no-method-applies 'width (list structure)
-                        '(hyperlattices/finite-hyperstructure:finite-hyperstructure))))
+                        '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set)))))
 
 (defgeneric complements (structure x)
   (:documentation "The complements of X: elements y with the unit in x join y and the zero in
@@ -941,6 +960,7 @@ they have the same range.")
     (declare (ignore x y))
     (%no-method-applies 'equal-elements-p (list structure)
                         '((or hyperlattices/finite-hyperstructure:finite-hyperstructure
+                              hyperlattices/preordered-set:preordered-set
                               hyperlattices/projection-hyperlattice:projection-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-index)))))
 

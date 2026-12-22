@@ -12,17 +12,6 @@
 upper bounds of {x, y} and x meet y the set of greatest lower bounds, both
 required to be non-empty (Morgado, Introducao a Teoria dos Reticulados)."))
 
-(defun %preorder-witness (s)
-  "An element at which the preorder of the M-HYPERLATTICE S is not
-reflexive, as a one-element list, or a pair (i j) with i <= j through which
-it is not transitive, or NIL."
-  (unless (typep s 'm-hyperlattice)
-    (hl-error "The axiom :PREORDER applies only to an M-HYPERLATTICE, not to ~S." s))
-  (%row-preorder-witness (%upper-rows s)))
-
-(setf (gethash :preorder *axioms*)
-      (cons "the underlying relation is reflexive and transitive" #'%preorder-witness))
-
 (defmethod required-axioms append ((structure m-hyperlattice))
   '(:preorder :join-nonempty :meet-nonempty))
 

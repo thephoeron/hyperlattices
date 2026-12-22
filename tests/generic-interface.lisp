@@ -15,7 +15,8 @@
 
 (defparameter *component-packages*
   '(:hyperlattices/generic-interface :hyperlattices/conditions :hyperlattices/hyperstructure
-    :hyperlattices/finite-hyperstructure
+    :hyperlattices/finite-hyperstructure :hyperlattices/preordered-set :hyperlattices/poset
+    :hyperlattices/generalized-lattice :hyperlattices/multilattice
     :hyperlattices/superlattice :hyperlattices/hyperlattice :hyperlattices/lattice
     :hyperlattices/m-hyperlattice :hyperlattices/probabilistic-hyperlattice
     :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure
@@ -26,11 +27,11 @@
 
 (defparameter *signatures*
   '((hyperlattices:elements (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-index)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-index)))
     (hyperlattices:cardinality (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-index)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-index)))
     (hyperlattices:element-p (structure object)
-     ((or hyperlattices:finite-hyperstructure
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set
           hyperlattices:projection-hyperlattice
           hyperlattices:projection-index)))
     (hyperlattices:join-set (structure a b)
@@ -46,47 +47,47 @@
     (hyperlattices:meet-sets (structure as bs)
      (hyperlattices:finite-hyperstructure))
     (hyperlattices:structure-axioms (structure)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:axiom-violations (structure common-lisp:&key axioms)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:valid-p (structure common-lisp:&key axioms)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:check-axioms (structure common-lisp:&key axioms)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:strong-p (structure)
      ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
     (hyperlattices:konstantinidou-mittas-p (structure)
      ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
     (hyperlattices:leq (structure a b)
-     ((or hyperlattices:finite-hyperstructure
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set
           hyperlattices:projection-hyperlattice
           hyperlattices:projection-index)))
     (hyperlattices:lt (structure a b)
-     ((or hyperlattices:finite-hyperstructure
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set
           hyperlattices:projection-hyperlattice
           hyperlattices:projection-index)))
     (hyperlattices:join-leq (structure a b)
      (hyperlattices:finite-hyperstructure))
     (hyperlattices:covers (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-index)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-index)))
     (hyperlattices:bottom (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-hyperlattice)))
     (hyperlattices:top (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-hyperlattice)))
     (hyperlattices:bounded-p (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-hyperlattice)))
     (hyperlattices:principal-ideal (structure a)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:principal-filter (structure a)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:longest-chain (structure)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:height (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-hyperlattice)))
     (hyperlattices:maximum-antichain (structure)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:width (structure)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:complements (structure x)
      (hyperlattices:finite-hyperstructure))
     (hyperlattices:complemented-p (structure)
@@ -238,7 +239,7 @@
     (hyperlattices:make-decoherence-quantum-hyperlattice (hyperlattice functional &key check)
      (hyperlattices:orthomodular-hyperlattice))
     (hyperlattices:equal-elements-p (structure x y)
-     ((or hyperlattices:finite-hyperstructure
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set
           hyperlattices:projection-hyperlattice
           hyperlattices:projection-index)))
     (hyperlattices:in-join-p (structure z x y)
