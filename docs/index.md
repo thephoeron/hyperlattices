@@ -1,9 +1,9 @@
 # HYPERLATTICES documentation
 
-These pages document version 1.4.0. HYPERLATTICES builds finite lattices,
+These pages document version 1.5.0. HYPERLATTICES builds finite lattices,
 join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
-lattices, probabilistic hyperlattices, quantum measures, ortholattices and
-quantum lattices from tables or from functions,
+lattices, probabilistic hyperlattices, quantum measures, ortholattices,
+quantum lattices and quantum hyperlattices from tables or from functions,
 checks every axiom when it builds one, and reports the elements that break
 an axiom when one fails. It is portable ANSI Common Lisp with no
 dependencies.
@@ -30,6 +30,8 @@ so code that uses the library needs only that one.
 | [Quantum measures](quantum-measure.md) | `hyperlattices/quantum-measure` | Bounded hyperlattices with a quantum measure in the sense of Sorkin, and decoherence functionals. |
 | [Ortholattices](ortholattice.md) | `hyperlattices/ortholattice` | Lattices with an orthocomplement, orthomodular lattices, their blocks, and pasting them together. |
 | [Quantum lattices](quantum-lattice.md) | `hyperlattices/quantum-lattice` | Orthomodular lattices with a state, estimated from samples or given by a density matrix, and with a decoherence functional and its conditional form. |
+| [Orthomodular hyperlattices](orthomodular-hyperlattice.md) | `hyperlattices/orthomodular-hyperlattice` | Strong hyperlattices whose meet gives an orthomodular lattice, and the superposition join. |
+| [Quantum hyperlattices](quantum-hyperlattice.md) | `hyperlattices/quantum-hyperlattice` | Orthomodular hyperlattices with a state or a decoherence functional. |
 
 [Experiments](experiments.md) has things to try at the REPL, and
 [Testing](testing.md) says how the library is tested and what the tools in
@@ -40,7 +42,9 @@ The classes follow the inclusion of the structures they model.
 `probabilistic-hyperlattice`, so it appears under both, and so do
 `quantum-measure-lattice` (under `lattice` and
 `quantum-measure-hyperlattice`) and `decoherence-lattice` (under
-`quantum-measure-lattice` and `decoherence-hyperlattice`):
+`quantum-measure-lattice` and `decoherence-hyperlattice`). In the same way
+`orthomodular-lattice`, `quantum-lattice` and `decoherence-quantum-lattice`
+are also under the hyperlattices of their kind:
 
 ```
 finite-hyperstructure
@@ -56,11 +60,20 @@ finite-hyperstructure
 │       │               └── decoherence-quantum-lattice
 │       ├── probabilistic-hyperlattice
 │       │   └── probabilistic-lattice
-│       └── quantum-measure-hyperlattice
-│           ├── quantum-measure-lattice
-│           │   └── decoherence-lattice
-│           └── decoherence-hyperlattice
-│               └── decoherence-lattice
+│       ├── quantum-measure-hyperlattice
+│       │   ├── quantum-measure-lattice
+│       │   │   └── decoherence-lattice
+│       │   └── decoherence-hyperlattice
+│       │       └── decoherence-lattice
+│       └── orthomodular-hyperlattice
+│           ├── orthomodular-lattice
+│           │   └── quantum-lattice
+│           │       └── decoherence-quantum-lattice
+│           └── quantum-hyperlattice
+│               ├── quantum-lattice
+│               │   └── decoherence-quantum-lattice
+│               └── decoherence-quantum-hyperlattice
+│                   └── decoherence-quantum-lattice
 └── m-hyperlattice
 ```
 
@@ -151,6 +164,18 @@ A quantum measure, which need not be monotone:
 (quantum-measure-p (diamond-lattice)
                    '((:bottom . 0) (:a . 1/2) (:b . 1/2) (:c . 1/2) (:top . 1)))
 ;; => NIL, (:THIRD-SUM-RULE :A :B :C)
+```
+
+A quantum hyperlattice, in which the join of two outcomes of one measurement
+holds their superpositions, the outcomes of the other:
+
+```lisp
+(defparameter *q*
+  (make-quantum-hyperlattice
+   (superposition-hyperlattice (horizontal-lattice 2))
+   '((:bottom . 0) (1 . 9/10) (-1 . 1/10) (2 . 1/2) (-2 . 1/2) (:top . 1))))
+(join-set *q* 1 -1)                ; => (2 -2 :TOP)
+(mapcar (lambda (z) (probability *q* z)) (join-set *q* 1 -1))  ; => (1/2 1/2 1)
 ```
 
 ---

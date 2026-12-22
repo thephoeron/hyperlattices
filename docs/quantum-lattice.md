@@ -47,6 +47,10 @@ relation. On MO₂ they are not: the axioms of 1.3.0 refuse the functional of a
 qubit there, and accept no functional at all. The two kinds stay beside each
 other, for histories and for contexts.
 
+Every quantum lattice is also a [quantum hyperlattice](quantum-hyperlattice.md),
+whose join may be a set: `quantum-lattice` and `decoherence-quantum-lattice`
+have the classes of that page as their second superclasses.
+
 The generic functions on this page are in
 [the generic interface](generic-interface.md): those that take a state, a
 functional, counts or projectors have their methods on `orthomodular-lattice`,
@@ -134,6 +138,9 @@ signal `hyperlattice-error`.
 (probabilities (mix-states *sure* *other* 1/4))
 ;; => ((:BOTTOM . 0) (1 . 1/4) (-1 . 3/4) (2 . 5/8) (-2 . 3/8) (:TOP . 1))
 ```
+
+The [`direct-product`](superlattice.md) of two quantum lattices has no state,
+unless you give [`:weight`](quantum-hyperlattice.md#direct-products-and-the-weight).
 
 ### `estimate-state` *lattice contexts*
 

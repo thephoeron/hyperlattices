@@ -41,11 +41,12 @@ zero up to it."
                (#\> (write-string "&gt;" out))
                (t (write-char char out))))))
 
-(defun write-hasse-svg (lattice label title path &key note)
+(defun write-hasse-svg (lattice label title path &key note mark)
   "Write the Hasse diagram of LATTICE to PATH. LABEL maps an element to its
 text; TITLE is the SVG's title, for screen readers. NOTE, when given, maps an
 element to a short text written to the right of its node, such as its
-probability."
+probability. MARK, when given, maps an element to the color that fills its
+node, or to NIL for white."
   (let* ((height (heights lattice))
          (top (loop for h being the hash-values of height maximize h))
          (rows (loop for r from 0 to top
@@ -82,7 +83,8 @@ probability."
                          x1 y1 x2 y2)))
       (dolist (x (elements lattice))
         (destructuring-bind (cx . cy) (gethash x position)
-          (format out "<circle cx=\"~,1F\" cy=\"~,1F\" r=\"15\" fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>~%" cx cy)
+          (format out "<circle cx=\"~,1F\" cy=\"~,1F\" r=\"15\" fill=\"~A\" stroke=\"#333\" stroke-width=\"1.5\"/>~%"
+                  cx cy (or (and mark (funcall mark x)) "white"))
           (format out "<text x=\"~,1F\" y=\"~,1F\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" text-anchor=\"middle\">~A</text>~%"
                   cx (+ cy 4.5) (escape (funcall label x)))
           (when note
@@ -104,6 +106,22 @@ orthocomplement of an atom."
   (cond ((integerp x) (format nil "~:[~D~;~D'~]" (minusp x) (abs x)))
         ((consp x) (format nil "~A'" (keyword-label (second x))))
         (t (keyword-label x))))
+
+(defun outcome-label (x)
+  "An element of MO2, with a and a' for the outcomes of the first measurement
+and b and b' for those of the second."
+  (case x (1 "a") (-1 "a'") (2 "b") (-2 "b'") (t (keyword-label x))))
+
+(defun member-mark (elements)
+  "A function that marks ELEMENTS, for the MARK of WRITE-HASSE-SVG."
+  (lambda (x) (and (member x elements :test #'equal) "#bcd9f5")))
+
+(defun merged-mark (x)
+  "The color of the elements of O6 that no state tells apart: one for a and b,
+another for b' and a'."
+  (cond ((member x '(:a :b)) "#bcd9f5")
+        ((consp x) "#f8d9a8")
+        (t nil)))
 
 (defun subset-label (x)
   "A subset of atoms a, b, c, ... given as a bit mask, or 0 for the empty set."
@@ -137,6 +155,21 @@ squared norm of the sum of their vectors B A psi."
                         (cons -2 (matrix '(1/2 -1/2) '(-1/2 1/2))))
                   (matrix '(9/25 #C(0 -12/25)) '(#C(0 12/25) 16/25))))
   "The qubit 3/5 |0> + 4i/5 |1> measured along z, block 1, and x, block 2.")
+
+(defparameter *hexagon*
+  (lattice-from-order '(:bottom :a (:not :b) :b (:not :a) :top)
+                      (lambda (x y)
+                        (or (equal x y) (eq x :bottom) (eq y :top)
+                            (and (eq x :a) (eq y :b))
+                            (and (equal x '(:not :b)) (equal y '(:not :a))))))
+  "The hexagon O6.")
+
+(defparameter *superpositions*
+  (superposition-hyperlattice
+   (make-quantum-lattice (horizontal-lattice 2)
+                         '((:bottom . 0) (1 . 9/10) (-1 . 1/10) (2 . 1/2) (-2 . 1/2) (:top . 1))))
+  "The superposition join on MO2, with the Born probabilities of the qubit with
+Bloch vector (0, 3/5, 4/5) along z and x.")
 
 (let ((directory (merge-pathnames "docs/assets/images/hasse/" (uiop:getcwd))))
   (ensure-directories-exist directory)
@@ -176,16 +209,24 @@ squared norm of the sum of their vectors B A psi."
                    (list "mo2-qubit" (horizontal-lattice 2) #'pasted-label
                          "Hasse diagram of MO2 with the Born probabilities of the qubit 3/5 |0> + 4i/5 |1>: 9/25 and 16/25 along z, 1/2 and 1/2 along x"
                          :note (lambda (x) (princ-to-string (probability *qubit* x))))
-                   (list "o6" (lattice-from-order
-                               '(:bottom :a (:not :b) :b (:not :a) :top)
-                               (lambda (x y)
-                                 (or (equal x y) (eq x :bottom) (eq y :top)
-                                     (and (eq x :a) (eq y :b))
-                                     (and (equal x '(:not :b)) (equal y '(:not :a))))))
-                         #'pasted-label
+                   (list "o6" *hexagon* #'pasted-label
                          "Hasse diagram of the hexagon O6: 0 < a < b < 1 beside 0 < b' < a' < 1")
                    (list "two-blocks" (pasted-lattice '((:a :b :c) (:c :d :e))) #'pasted-label
-                         "Hasse diagram of the pasting of the blocks {a, b, c} and {c, d, e}, with five atoms and their orthocomplements"))
+                         "Hasse diagram of the pasting of the blocks {a, b, c} and {c, d, e}, with five atoms and their orthocomplements")
+                   (list "mo2-superposition-join" *superpositions* #'outcome-label
+                         "Hasse diagram of MO2 with the superposition join of a and a' marked: the unit, b and b'"
+                         :mark (member-mark (join-set *superpositions* 1 -1)))
+                   (list "mo2-upset-join" (upset-hyperlattice (horizontal-lattice 2)) #'outcome-label
+                         "Hasse diagram of MO2 with the upset join of a and 0 marked: a and the unit"
+                         :mark (member-mark (join-set (upset-hyperlattice (horizontal-lattice 2))
+                                                      1 :bottom)))
+                   (list "mo2-superposition-qubit" *superpositions* #'outcome-label
+                         "Hasse diagram of MO2 with the superposition join of a and a' marked and the probabilities of a qubit: 9/10 and 1/10 for a and a', 1/2 for b and b'"
+                         :mark (member-mark (join-set *superpositions* 1 -1))
+                         :note (lambda (x) (princ-to-string (probability *superpositions* x))))
+                   (list "o6-merged" *hexagon* #'pasted-label
+                         "Hasse diagram of the hexagon O6 with the elements that no state tells apart marked alike: a and b, and b' and a'"
+                         :mark #'merged-mark))
         do (format t "~&wrote ~A~%"
                    (apply #'write-hasse-svg lattice label title
                           (merge-pathnames (format nil "~A.svg" name) directory)

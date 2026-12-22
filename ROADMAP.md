@@ -667,9 +667,14 @@ stays. All arithmetic is exact, on SBCL 2.6.11.
 
 ## 1.5.0: Quantum hyperlattices (postulate)
 
-**Status.** In progress. The maintainer approved the postulate below on
-2026-12-21. It revises the one this roadmap had before; what the revision
-rests on is under "What planning found".
+**Status.** Implemented in 1.5.0 as the class `orthomodular-hyperlattice`, in
+the package `hyperlattices/orthomodular-hyperlattice`, and
+`quantum-hyperlattice` and `decoherence-quantum-hyperlattice`, in the package
+`hyperlattices/quantum-hyperlattice`. The maintainer approved the postulate
+below on 2026-12-21. It revises the one this roadmap had before; what the
+revision rests on is under "What planning found". The tests in
+`tests/orthomodular-hyperlattice/` and `tests/quantum-hyperlattice/` run the
+checks at the end of this section.
 
 *Notation.* L is the lattice that the meet of a hyperlattice gives, x ⊔ y the
 join of L, x ∨ y the hyperjoin, a set, and x⊥ the orthocomplement. x and y are
@@ -705,6 +710,12 @@ other elements z of x ∨ y were tried, with w = x ⊔ y:
 - *D(z, w) = min(s(z), s(w)).* This already follows from D on L when z is above
   or below w, which covers every element of both of those joins.
 
+The first two have short reasons. On the superposition join of MO₂ both
+outcomes z and z' of one measurement are in the join of the outcomes of the
+other. So the first law gives s(z) = s(z') = 1 and the second at least that,
+where s(z) + s(z') = 1. And 0 ∨ 0 holds 1 in an upset hyperlattice, where the
+first law gives s(1) = s(0) + s(0).
+
 On MO₂ nothing better can be found for those two joins: a law either holds for
 every density matrix of a qubit, and then it follows from D on L, or it fails
 for one, and then it forbids a state that a qubit can have. So s and D are read
@@ -712,14 +723,14 @@ at x ⊔ y, and the other elements of a join carry no condition.
 
 *None of the readings of 1.2.0 suits a state.* (A) admits maps that are not
 states: on 2², with both 0 and 1 in the join of an atom and its complement, it
-allows both atoms the value 0. (B) leaves 5 of the 46 strong hyperjoins on 2².
-(C), which (A) and (B) each imply, leaves no state on the superposition join of
-MO₂.
+allows both atoms the value 0. (B) is the first law above, and (C) asks at
+least as much of the superposition join of MO₂ as the second, so neither leaves
+a state there.
 
 *A lattice that is not orthomodular loses nothing by being left out.* If x < y
 and x⊥ ∧ y = 0, additivity gives D(x, ·) = D(y, ·), so no D and no state can
 tell x from y. That happens on each of the other 74 ortholattices of 2 to 12
-elements.
+elements, for 570 pairs in all.
 
 **The superposition join.** T. Nakano, "Rings and partly ordered systems",
 *Math. Z.* 99 (1967) 355–376 (not read; cited through the next paper), defined
@@ -763,20 +774,27 @@ x ∘ y whenever the two commute, so it is not strong. On the 10 orthomodular
 lattices above it is associative on the 3 Boolean ones only. The paper defines
 no state and no decoherence functional.
 
-**How many there are.** Hyperjoins that satisfy the postulate, counted by the
-values they give to joins of orthogonal elements, which are the only ones the
-postulate constrains beyond being a strong hyperlattice:
+**How many there are.** `tests/tools/hyperjoin-counts.lisp` counts the ways to
+join the orthogonal pairs of L that some strong hyperjoin completes, and those
+of them that satisfy the last condition of the postulate:
 
-| L | Which | Ways |
-| --- | --- | ---: |
-| 2² | all | 46 |
-| MO₂ | all | 1633 |
-| MO₂ | kept by all 8 automorphisms | 19 |
-| 2³ | kept by all 6 automorphisms | 553 |
+| L | Which | Strong | With x ⊔ y ∈ x ∨ y for x ⊥ y |
+| --- | --- | ---: | ---: |
+| 2² | all | 46 | 46 |
+| MO₂ | all | 1633 | 1633 |
+| MO₂ | kept by all 8 automorphisms | 19 | 19 |
+| MO₃ | kept by all 48 automorphisms | 19 | 19 |
+| 2³ | kept by all 6 automorphisms | 903 | 553 |
 
-On O₆, which the postulate leaves out, 88 strong hyperjoins are kept by both
-automorphisms, and 16 of them have orthogonal x and y with x ⊔ y not in x ∨ y.
-The upset hyperlattice and the superposition join are both among the 19 on MO₂.
+So the last condition does not follow from the others, and of these lattices
+only 2³ shows it. A witness there, on the subsets of three atoms, has 0 ∨ x = {x}, 1 ∨ 1 = L, 1 ∨ x = L without x, x ∨ y = {0, 1} for
+incomparable x and y, and {0, 1, y} for x ≤ y, where x and y are not 0 or 1.
+The join of two atoms lacks their union. The upset hyperlattice and the
+superposition join are both among the 19 on MO₂ and on MO₃.
+
+On O₆, which the postulate leaves out, 144 ways are kept by both automorphisms.
+The earlier condition admits 88 of them, 16 of which have orthogonal x and y
+with x ⊔ y not in x ∨ y.
 
 **What the search of 1.4.0 found.** `tests/tools/join-readings.lisp`
 asks each reading for a D with D(1, 1) = 1, whether it tells apart two
@@ -824,7 +842,30 @@ hyperjoin. Quantum hyperlattices give quantum measures no new support.
    the two states, and gives (1, 0) and (0, 1) total probability 1: one system
    or the other, never both.
 6. The counts in the table above, the small ones in the tests and the others
-   with a tool in `tests/tools/`.
+   with the tool.
+
+**What the checks found.** No check failed. All arithmetic is exact, on SBCL
+2.6.11.
+
+1. Holds on the 10 orthomodular lattices of 2 to 12 elements, with the state
+   that `find-state` gives.
+2. Holds: the 10 upset hyperlattices satisfy the postulate, checked without the
+   library's tables, and the other 74 are refused by the orthomodular law. On
+   the upset and the superposition hyperlattice of each orthomodular lattice of
+   up to 8 elements, a map is a state exactly when it adds over the orthogonal
+   pairs of L: for the 625 maps in quarters on the atoms of MO₂, and for a state
+   of each lattice changed by 1/4 at one element.
+3. Holds: 8 of the 10 are modular, and there the postulate holds; on the other
+   2 the join fails associativity and nothing else. No element of x ∨ y other
+   than x ⊔ y commutes with x or with y.
+4. Holds for 123 density matrices of a qubit on MO₂ and 5 pure states of ℂ³.
+   For the qubit with Bloch vector (0, 3/5, 4/5) and z = |+⟩ it reads
+   1/2 = (9 + 3i)/20 + (1 − 3i)/20.
+5. Holds for the weights 0, 1/4, 1/2, 3/4 and 1.
+6. The counts are those of the table. The library also agrees with the
+   postulate, checked without its tables, on all 81 tables with two elements,
+   on all 312 strong hyperjoins on 2² and the 367 symmetric ones on MO₂, and
+   on some of those with one element added to or taken from a join.
 
 ## Composites of quantum systems
 

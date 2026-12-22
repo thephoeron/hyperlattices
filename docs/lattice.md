@@ -108,7 +108,10 @@ elements above the lattice join of *a* and *b*, and the lattice's own
 meet. This standard example is strong and satisfies the
 Konstantinidou–Mittas axiom, and both are checked. With two or more
 elements it is never distributive: 0 ∧ (0 ∨ 0) = {0}, but
-(0 ∧ 0) ∨ (0 ∧ 0) is the whole carrier.
+(0 ∧ 0) ∨ (0 ∧ 0) is the whole carrier. That of an
+[orthomodular lattice](ortholattice.md) is an
+[orthomodular hyperlattice](orthomodular-hyperlattice.md), a subclass of
+`hyperlattice` that keeps the orthocomplement.
 
 ```lisp
 (defparameter *u* (upset-hyperlattice (chain-lattice 3)))
