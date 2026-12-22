@@ -7,9 +7,7 @@
 
 (in-package #:hyperlattices/m-hyperlattice)
 
-(defclass m-hyperlattice (finite-hyperstructure)
-  ((preorder-table :initarg :preorder-table :reader preorder-table
-                   :documentation "Simple vector; entry I is the bitset of J with I below-or-equal J."))
+(defclass m-hyperlattice (hyperstructure) ()
   (:documentation "Morgado hyperlattice: a preordered set in which x join y is the set of least
 upper bounds of {x, y} and x meet y the set of greatest lower bounds, both
 required to be non-empty (Morgado, Introducao a Teoria dos Reticulados)."))
@@ -20,13 +18,7 @@ reflexive, as a one-element list, or a pair (i j) with i <= j through which
 it is not transitive, or NIL."
   (unless (typep s 'm-hyperlattice)
     (hl-error "The axiom :PREORDER applies only to an M-HYPERLATTICE, not to ~S." s))
-  (let ((up (preorder-table s)))
-    (dotimes (i (%cardinality s) nil)
-      (unless (logbitp i (svref up i))
-        (return-from %preorder-witness (list i)))
-      (dolist (j (bitset-indices (svref up i)))
-        (unless (bitset-subset-p (svref up j) (svref up i))
-          (return-from %preorder-witness (list i j)))))))
+  (%row-preorder-witness (%upper-rows s)))
 
 (setf (gethash :preorder *axioms*)
       (cons "the underlying relation is reflexive and transitive" #'%preorder-witness))
@@ -53,12 +45,4 @@ ones. CHECK verifies that PREORDER is a preorder and no join or meet is empty."
                (lambda (a b) (extrema up a b)) t
                (lambda (a b) (extrema down a b)) t
                :test test :check check
-               :initargs (list :preorder-table up))))))
-
-
-;;; In a Morgado hyperlattice the order is the preorder it was built from, so
-;;; LEQ reads the preorder directly rather than recovering it from the meet.
-
-(defmethod leq ((structure m-hyperlattice) a b)
-  (logbitp (element-index structure b)
-           (svref (preorder-table structure) (element-index structure a))))
+               :order (make-instance 'relation-rows :rows up))))))

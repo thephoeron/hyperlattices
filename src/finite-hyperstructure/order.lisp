@@ -14,20 +14,12 @@
 (declaim (inline %leq %lt))
 
 (defun %leq (structure i j)
-  (logbitp i (%ref (meet-table structure) (%cardinality structure) i j)))
+  "True when the element with index I is below or equal to the one with J."
+  (%below-p (encoding structure) i j))
 
 (defun %lt (structure i j)
+  "True when the element with index I is strictly below the one with J."
   (and (%leq structure i j) (not (%leq structure j i))))
-
-(defmethod leq ((structure finite-hyperstructure) a b)
-  (%leq structure (element-index structure a) (element-index structure b)))
-
-(defmethod lt ((structure finite-hyperstructure) a b)
-  (%lt structure (element-index structure a) (element-index structure b)))
-
-(defmethod join-leq ((structure finite-hyperstructure) a b)
-  (logbitp (element-index structure b)
-           (%op structure (join-table structure) a b)))
 
 (defun %upper-rows (structure)
   "Simple vector; entry I is the bitset of the J with I <= J."
@@ -59,7 +51,7 @@ so that < has no cycles."
                 (index-element structure (first witness))
                 (index-element structure (first (last witness)))))))
 
-(defmethod covers ((structure finite-hyperstructure))
+(defmethod covers ((structure encoded-set))
   (%require-order structure)
   (let ((n (%cardinality structure))
         (result '()))
@@ -79,28 +71,28 @@ so that < has no cycles."
             return (values (index-element structure i) t)
           finally (return (values nil nil)))))
 
-(defmethod bottom ((structure finite-hyperstructure))
+(defmethod bottom ((structure encoded-set))
   (%extremum structure t))
 
-(defmethod top ((structure finite-hyperstructure))
+(defmethod top ((structure encoded-set))
   (%extremum structure nil))
 
-(defmethod bounded-p ((structure finite-hyperstructure))
+(defmethod bounded-p ((structure encoded-set))
   (and (nth-value 1 (bottom structure)) (nth-value 1 (top structure)) t))
 
-(defmethod principal-ideal ((structure finite-hyperstructure) a)
+(defmethod principal-ideal ((structure encoded-set) a)
   (let ((i (element-index structure a)))
     (loop for j below (%cardinality structure)
           when (%leq structure j i) collect (index-element structure j))))
 
-(defmethod principal-filter ((structure finite-hyperstructure) a)
+(defmethod principal-filter ((structure encoded-set) a)
   (let ((i (element-index structure a)))
     (loop for j below (%cardinality structure)
           when (%leq structure i j) collect (index-element structure j))))
 
 ;;; Chains
 
-(defmethod longest-chain ((structure finite-hyperstructure))
+(defmethod longest-chain ((structure encoded-set))
   (%require-order structure)
   (let* ((n (%cardinality structure))
          ;; Sorting by the number of elements strictly below is a linear
@@ -124,7 +116,7 @@ so that < has no cycles."
               collect (index-element structure i) into chain
               finally (return (nreverse chain)))))))
 
-(defmethod height ((structure finite-hyperstructure))
+(defmethod height ((structure encoded-set))
   (1- (length (longest-chain structure))))
 
 ;;; Antichains, by Dilworth's theorem through a maximum bipartite matching
@@ -155,7 +147,7 @@ vectors MATCH-LEFT (left i -> right j) and MATCH-RIGHT (right j -> left i)."
         (augment i (make-array n :initial-element nil))))
     (values match-left match-right)))
 
-(defmethod maximum-antichain ((structure finite-hyperstructure))
+(defmethod maximum-antichain ((structure encoded-set))
   (%require-order structure)
   (let* ((n (%cardinality structure))
          (successors (%strict-successors structure)))
@@ -181,5 +173,5 @@ vectors MATCH-LEFT (left i -> right j) and MATCH-RIGHT (right j -> left i)."
               when (and (svref left-reached i) (not (svref right-reached i)))
                 collect (index-element structure i))))))
 
-(defmethod width ((structure finite-hyperstructure))
+(defmethod width ((structure encoded-set))
   (length (maximum-antichain structure)))

@@ -23,8 +23,7 @@
 ;;; Classes
 
 (defclass ortholattice (lattice)
-  ((orthocomplements :initarg :orthocomplements :reader orthocomplement-vector
-                     :documentation "Simple vector of indices; entry I is the index of the orthocomplement of element I."))
+  ()
   (:documentation "A finite lattice with an orthocomplement: an order-reversing involution
 that sends each element to one of its complements. Make instances with
 MAKE-ORTHOLATTICE."))
@@ -104,17 +103,6 @@ one-element list, or NIL."
 
 ;;; Construction
 
-(defun %refine (class lattice &rest initargs)
-  "An instance of CLASS on the tables of LATTICE, with INITARGS."
-  (apply #'make-instance class
-         :elements (elements-vector lattice)
-         :index (index-table lattice)
-         :test (carrier-test lattice)
-         :join-table (join-table lattice)
-         :meet-table (meet-table lattice)
-         :extra-axioms (extra-axioms lattice)
-         initargs))
-
 (defun %orthocomplement-vector (lattice orthocomplement)
   "The index of the orthocomplement of each element of LATTICE, in index
 order. ORTHOCOMPLEMENT is a function of an element or an alist from elements
@@ -126,14 +114,14 @@ to elements."
 
 (defmethod make-ortholattice ((lattice lattice) orthocomplement &key (check t))
   "Read ORTHOCOMPLEMENT, then make the ortholattice."
-  (%refine 'ortholattice lattice
-           :orthocomplements (%orthocomplement-vector lattice orthocomplement)
+  (%derive 'ortholattice lattice
+           (list :orthocomplements (%orthocomplement-vector lattice orthocomplement))
            :check check))
 
 (defmethod make-orthomodular-lattice ((lattice lattice) orthocomplement &key (check t))
   "Read ORTHOCOMPLEMENT, then make the orthomodular lattice."
-  (%refine 'orthomodular-lattice lattice
-           :orthocomplements (%orthocomplement-vector lattice orthocomplement)
+  (%derive 'orthomodular-lattice lattice
+           (list :orthocomplements (%orthocomplement-vector lattice orthocomplement))
            :check check))
 
 ;;; Hyperjoins on an orthomodular lattice
@@ -149,7 +137,7 @@ to elements."
 (defmethod upset-hyperlattice ((lattice orthomodular-lattice) &key (check t))
   "The hyperlattice keeps the orthocomplement, and the state or the
 decoherence functional of a quantum lattice."
-  (%with-joins lattice (join-table (call-next-method lattice :check nil))
+  (%with-joins lattice (join-operation (call-next-method lattice :check nil))
                :extra-axioms '(:strong :konstantinidou-mittas)
                :check check))
 
@@ -285,12 +273,12 @@ with each free complement that keeps the order reversed so far."
   "The direct product of the ortholattices FIRST and SECOND as an instance of
 CLASS."
   (let ((product (%direct-product 'lattice first second nil)))
-    (%refine class product
-             :orthocomplements
-             (%orthocomplement-vector product
-                                      (lambda (pair)
-                                        (cons (orthocomplement first (car pair))
-                                              (orthocomplement second (cdr pair)))))
+    (%derive class product
+             (list :orthocomplements
+                   (%orthocomplement-vector product
+                                            (lambda (pair)
+                                              (cons (orthocomplement first (car pair))
+                                                    (orthocomplement second (cdr pair))))))
              :check check)))
 
 ;;; Examples and Greechie's pasting

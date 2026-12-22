@@ -8,6 +8,21 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 
 Roadmap milestone "The class hierarchy, from type theory".
 
+### Added
+
+- `hyperstructure`, the class above every type with a join and a meet, in the
+  package `hyperlattices/hyperstructure`.
+
+### Changed
+
+- `finite-hyperstructure` is a type and no longer a class: a `hyperstructure`
+  whose elements can be listed. `typep`, `check-type` and `typecase` work as
+  before. A method or a subclass must name `hyperstructure`.
+- A class says which axioms hold, and one slot keeps an encoding, which computes
+  the operations. The slots with tables and with the vectors for orthocomplements,
+  probabilities, measures, states and decoherence functionals have left the
+  classes. None of them was exported.
+
 ### Fixed
 
 - `longest-chain`, `height`, `covers`, `maximum-antichain` and `width` signal a

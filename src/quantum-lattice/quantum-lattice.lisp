@@ -24,8 +24,7 @@
 ;;; The class and its axioms
 
 (defclass quantum-lattice (orthomodular-lattice quantum-hyperlattice)
-  ((state :initarg :state :reader state-vector
-          :documentation "Simple vector of rationals; entry I is the probability of element I."))
+  ()
   (:documentation "A finite orthomodular lattice with a state s: s >= 0, s(0) = 0, s(1) = 1 and
 s(x join y) = s(x) + s(y) whenever x <= y'. It is also a QUANTUM-HYPERLATTICE,
 whose join is single-valued. Make instances with MAKE-QUANTUM-LATTICE,
@@ -41,7 +40,7 @@ FIND-STATE or ESTIMATE-STATE."))
 (defun %state-normalized-witness (s)
   "The zero, if its probability is not 0, or else the unit, if its
 probability is not 1, as a one-element list, or NIL."
-  (let ((state (state-vector s))
+  (let ((state (values-vector s))
         (zero (%zero s))
         (unit (%unit s)))
     (cond ((/= 0 (svref state zero)) (list zero))
@@ -50,12 +49,12 @@ probability is not 1, as a one-element list, or NIL."
 
 (defun %state-non-negative-witness (s)
   "An element whose probability is negative, as a one-element list, or NIL."
-  (let ((i (position-if #'minusp (state-vector s))))
+  (let ((i (position-if #'minusp (values-vector s))))
     (and i (list i))))
 
 (defun %state-additive-witness (s)
   "An orthogonal pair on which the state does not add, or NIL."
-  (let ((state (state-vector s)))
+  (let ((state (values-vector s)))
     (%pair-witness s (lambda (i j)
                        (or (not (%orthogonal s i j))
                            (= (svref state (%lattice-join s i j))
@@ -83,9 +82,8 @@ function of an element or an alist from elements to rationals."
 
 (defun %quantum-lattice (lattice vector &key check)
   "A QUANTUM-LATTICE on the orthomodular LATTICE with the state VECTOR."
-  (%refine 'quantum-lattice lattice
-           :orthocomplements (orthocomplement-vector lattice)
-           :state vector
+  (%derive 'quantum-lattice lattice
+           (list :orthocomplements (orthocomplement-vector lattice) :values vector)
            :check check))
 
 (defmethod make-quantum-lattice ((lattice orthomodular-lattice) state &key (check t))
@@ -104,18 +102,17 @@ that fails."
 
 (defmethod %with-joins ((lattice quantum-lattice) joins &key extra-axioms check)
   "With a state, a QUANTUM-HYPERLATTICE."
-  (%rejoin 'quantum-hyperlattice lattice joins
-           :state (state-vector lattice) :extra-axioms extra-axioms :check check))
+  (%rejoin 'quantum-hyperlattice lattice joins :extra-axioms extra-axioms :check check))
 
 ;;; Readers
 
 (defmethod probability ((structure quantum-lattice) x)
   "The probability of X in the state, from the state vector."
-  (svref (state-vector structure) (element-index structure x)))
+  (svref (values-vector structure) (element-index structure x)))
 
 (defmethod probabilities ((structure quantum-lattice))
   "A fresh alist of (element . probability), in carrier order."
-  (map 'list #'cons (elements-vector structure) (state-vector structure)))
+  (map 'list #'cons (elements-vector structure) (values-vector structure)))
 
 ;;; States from their values on the atoms
 
@@ -192,7 +189,8 @@ lattice: the same elements in the same order, with the same join, which fixes
 the meet, and the same orthocomplement."
   (unless (and (= (%cardinality first) (%cardinality second))
                (every (carrier-test first) (elements-vector first) (elements-vector second))
-               (equalp (join-table first) (join-table second))
+               (%same-operation-p (join-operation first) (join-operation second)
+                                  (%cardinality first))
                (equalp (orthocomplement-vector first) (orthocomplement-vector second)))
     (hl-error "~S and ~S are not states of one lattice, so they have no mixture." first second)))
 
@@ -209,7 +207,7 @@ the meet, and the same orthocomplement."
   "States form a convex set, so the mixture needs no check."
   (%check-same-lattice first second)
   (%check-weight weight)
-  (%quantum-lattice first (%mixture (state-vector first) (state-vector second) weight)))
+  (%quantum-lattice first (%mixture (values-vector first) (values-vector second) weight)))
 
 ;;; Products
 

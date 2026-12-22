@@ -9,7 +9,7 @@
 
 (in-package #:hyperlattices/superlattice)
 
-(defclass superlattice (finite-hyperstructure) ()
+(defclass superlattice (hyperstructure) ()
   (:documentation "Join and meet are both hyperoperations, each idempotent, commutative and
 associative, with absorption stated as membership (Mittas and Konstantinidou, 1989)."))
 

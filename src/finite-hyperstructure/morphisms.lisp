@@ -5,10 +5,9 @@
 
 (in-package #:hyperlattices/finite-hyperstructure)
 
-(defmethod homomorphism-p ((source finite-hyperstructure) (target finite-hyperstructure) function &key (mode :strong))
+(defmethod homomorphism-p ((source hyperstructure) (target hyperstructure) function &key (mode :strong))
   (check-type mode (member :strong :weak))
   (let* ((n (%cardinality source))
-         (m (%cardinality target))
          (image (make-array n)))
     (dotimes (i n)
       (setf (svref image i)
@@ -19,11 +18,11 @@
                  (setf result (logior result (bit-singleton (svref image k))))))))
       (dotimes (i n (values t nil))
         (dotimes (j n)
-          (loop for (source-table target-table)
-                  in (list (list (join-table source) (join-table target))
-                           (list (meet-table source) (meet-table target)))
-                for lhs = (image-of (%ref source-table n i j))
-                for rhs = (%ref target-table m (svref image i) (svref image j))
+          (loop for (source-operation target-operation)
+                  in (list (list (join-operation source) (join-operation target))
+                           (list (meet-operation source) (meet-operation target)))
+                for lhs = (image-of (operation-set source-operation i j))
+                for rhs = (operation-set target-operation (svref image i) (svref image j))
                 unless (if (eq mode :strong) (= lhs rhs) (bitset-subset-p lhs rhs))
                   do (return-from homomorphism-p
                        (values nil (list (index-element source i)
@@ -34,10 +33,10 @@
   (let ((n (%cardinality structure)))
     (list (loop for j below n count (%leq structure j i))
           (loop for j below n count (%leq structure i j))
-          (sort (loop for j below n collect (logcount (%ref (join-table structure) n i j))) #'<)
-          (sort (loop for j below n collect (logcount (%ref (meet-table structure) n i j))) #'<))))
+          (sort (loop for j below n collect (logcount (operation-set (join-operation structure) i j))) #'<)
+          (sort (loop for j below n collect (logcount (operation-set (meet-operation structure) i j))) #'<))))
 
-(defmethod isomorphism ((source finite-hyperstructure) (target finite-hyperstructure))
+(defmethod isomorphism ((source hyperstructure) (target hyperstructure))
   (let ((n (%cardinality source)))
     (unless (= n (%cardinality target))
       (return-from isomorphism nil))
@@ -47,15 +46,15 @@
                           (dotimes (i n v) (setf (svref v i) (%signature source i)))))
           (signatures-2 (let ((v (make-array n)))
                           (dotimes (i n v) (setf (svref v i) (%signature target i)))))
-          (tables (list (cons (join-table source) (join-table target))
-                        (cons (meet-table source) (meet-table target)))))
+          (operations (list (cons (join-operation source) (join-operation target))
+                            (cons (meet-operation source) (meet-operation target)))))
       (labels ((agrees-p (a b c)
                  ;; c in a*b exactly when f(c) in f(a)*f(b), for both operations.
-                 (loop for (t1 . t2) in tables
-                       ;; LOGBITP returns a generalized boolean: compare truth values.
-                       always (eq (not (logbitp c (%ref t1 n a b)))
-                                  (not (logbitp (svref f c)
-                                                (%ref t2 n (svref f a) (svref f b)))))))
+                 (loop for (first . second) in operations
+                       ;; A member test returns a generalized boolean: compare truth values.
+                       always (eq (not (operation-member-p first c a b))
+                                  (not (operation-member-p second (svref f c)
+                                                           (svref f a) (svref f b))))))
                (consistent-p (i)
                  ;; Check every triple whose largest index is I, now that
                  ;; indices 0..I are all mapped.
@@ -81,5 +80,5 @@
                 collect (cons (index-element source i)
                               (index-element target (svref f i)))))))))
 
-(defmethod isomorphic-p ((source finite-hyperstructure) (target finite-hyperstructure))
+(defmethod isomorphic-p ((source hyperstructure) (target hyperstructure))
   (and (isomorphism source target) t))

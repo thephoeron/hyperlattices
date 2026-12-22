@@ -11,7 +11,8 @@
 ;;;;
 ;;;;   hyperlattices/generic-interface      the generic functions
 ;;;;   hyperlattices/conditions             the conditions
-;;;;   hyperlattices/finite-hyperstructure  the base type and the methods every type shares
+;;;;   hyperlattices/hyperstructure         the root of every type, and what an encoding answers
+;;;;   hyperlattices/finite-hyperstructure  finite carriers: their encoding, and the methods that list them
 ;;;;   hyperlattices/superlattice           superlattices
 ;;;;   hyperlattices/hyperlattice           join hyperlattices
 ;;;;   hyperlattices/lattice                lattices and their properties
@@ -125,49 +126,64 @@ signals TYPE-ERROR.")
    #:hl-error #:simple-hyperlattice-error
    ;; Bitsets
    #:bit-singleton #:singleton-bitset-p #:singleton-index #:bitset-subset-p #:bitset-indices
-   ;; Structures
-   #:elements-vector #:index-table #:carrier-test #:join-table #:meet-table #:extra-axioms
+   ;; Structures and their encodings
+   #:encoded-set #:structure-encoding #:encoding #:extra-axioms #:write-carrier-size
+   #:encoded-element-p #:encoded-equal-p #:encoded-leq #:encoded-in-join-p
+   #:encoded-join-set #:encoded-meet-set #:encoded-join #:encoded-meet
+   ;; Finite carriers
+   #:finite-encoding #:finite-structure-p #:relation-rows #:related-p
+   #:elements-vector #:index-table #:carrier-test #:join-operation #:meet-operation
+   #:orthocomplement-vector #:values-vector #:decoherence-matrix
+   #:operation-set #:operation-index #:operation-member-p #:%same-operation-p
+   #:table-operation #:%tabulate #:%changed-encoding #:%derive
    #:%cardinality #:%ref #:element-index #:index-element #:bitset-elements #:elements-bitset
-   #:proper-list-p #:*carrier-tests* #:%carrier #:%fill-table #:%make
-   #:%extend #:%op #:%single #:%leq #:%lt
+   #:proper-list-p #:*carrier-tests* #:%carrier #:%make
+   #:%extend #:%leq #:%lt #:%upper-rows #:%row-preorder-witness
    #:%join #:%meet #:%zero #:%unit #:%index-elements #:%greatest #:%direct-product
    ;; Axioms
    #:*axioms* #:required-axioms
    ;; Orders and tables
    #:%relation-rows #:%transpose-rows #:%check-partial-order
    ;; Probabilities
-   #:probability-vector #:%probability-vector
+   #:%probability-vector
    ;; Quantum measures and quantum lattices
-   #:%element-values #:decoherence-matrix #:%decoherence-vector
+   #:%element-values #:%decoherence-vector
    #:%positive-semidefinite-witness
    ;; Ortholattices
-   #:orthocomplement-vector #:%perp #:%orthogonal #:%pair-witness #:%refine
+   #:%perp #:%orthogonal #:%pair-witness
    #:%atoms #:%maximal-orthogonal-sets #:%join-of #:%orthocomplement-vector
    ;; Orthomodular and quantum hyperlattices
-   #:orthocomplements #:state #:state-vector #:lattice-join-table #:%lattice-join
+   #:lattice-join-operation #:%lattice-join
    #:%rejoin #:%with-joins #:%superposition-joins #:%check-modular #:%hyperproduct
    ;; Encodings
    #:%factors-name #:%check-numbers))
 
-(defpackage #:hyperlattices/finite-hyperstructure
+(defpackage #:hyperlattices/hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals)
-  (:documentation "FINITE-HYPERSTRUCTURE, the type every other type of HYPERLATTICES
-specializes: a finite carrier with two hyperoperations stored as tables of
-bitsets. Its methods implement every generic function that applies to all
-types.")
+  (:documentation "HYPERSTRUCTURE, the class above every type of HYPERLATTICES with a join and
+a meet: a carrier with two hyperoperations, which its encoding computes.")
+  (:export #:hyperstructure))
+
+(defpackage #:hyperlattices/finite-hyperstructure
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
+        #:hyperlattices/internals #:hyperlattices/hyperstructure)
+  (:documentation "FINITE-HYPERSTRUCTURE, the type of the hyperstructures whose elements can be
+listed. The methods here go through a whole carrier.")
   (:export #:finite-hyperstructure #:axiom-description #:operation-from-table))
 
 (defpackage #:hyperlattices/superlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure)
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure)
   (:documentation "SUPERLATTICE: join and meet both hyperoperations (Mittas and
 Konstantinidou, 1989).")
   (:export #:superlattice #:make-superlattice))
 
 (defpackage #:hyperlattices/hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure
         #:hyperlattices/superlattice)
   (:documentation "HYPERLATTICE: a join hyperlattice, with a hyperoperation for join and an
 ordinary meet (Konstantinidou and Mittas, 1977).")
@@ -175,7 +191,8 @@ ordinary meet (Konstantinidou and Mittas, 1977).")
 
 (defpackage #:hyperlattices/lattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure
         #:hyperlattices/superlattice #:hyperlattices/hyperlattice)
   (:documentation "LATTICE: join and meet both single-valued. Its methods add the lattice
 properties: modularity, unique complementation, pseudocomplements, Heyting
@@ -185,13 +202,15 @@ implication, the refutation lattice and Stone lattices.")
 
 (defpackage #:hyperlattices/m-hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure)
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure)
   (:documentation "M-HYPERLATTICE: Morgado's hyperlattice of a preorder.")
   (:export #:m-hyperlattice #:make-m-hyperlattice))
 
 (defpackage #:hyperlattices/probabilistic-hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure
         #:hyperlattices/hyperlattice #:hyperlattices/lattice)
   (:documentation "PROBABILISTIC-HYPERLATTICE: a finite bounded join hyperlattice with a
 probability P into the rationals, ordered by its meet, with P(0) = 0,
@@ -203,7 +222,8 @@ The postulate of the 1.2.0 roadmap.")
 
 (defpackage #:hyperlattices/probabilistic-lattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure
         #:hyperlattices/lattice #:hyperlattices/probabilistic-hyperlattice)
   (:documentation "PROBABILISTIC-LATTICE: a finite lattice with an L-probability function
 (L. Narens, Probabilistic Lattices, World Scientific 2015, Def. 4.8): a map P
@@ -213,7 +233,8 @@ P(x join y) + P(x meet y) = P(x) + P(y) for all x and y.")
 
 (defpackage #:hyperlattices/quantum-measure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure
         #:hyperlattices/hyperlattice #:hyperlattices/lattice)
   (:documentation "QUANTUM-MEASURE-HYPERLATTICE: a finite bounded join hyperlattice with a
 quantum measure mu in the sense of Sorkin (Mod. Phys. Lett. A 9 (1994)):
@@ -229,7 +250,8 @@ and DECOHERENCE-LATTICE are their versions on a lattice. The postulate of the
 
 (defpackage #:hyperlattices/orthomodular-hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure
         #:hyperlattices/hyperlattice #:hyperlattices/lattice)
   (:documentation "ORTHOMODULAR-HYPERLATTICE: a finite strong join hyperlattice whose meet gives
 an orthomodular lattice L, with the join of x and y in L among the elements of
@@ -238,7 +260,8 @@ x join y whenever x <= y'. Part of the 1.5.0 roadmap.")
 
 (defpackage #:hyperlattices/ortholattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure
         #:hyperlattices/lattice #:hyperlattices/orthomodular-hyperlattice)
   (:documentation "ORTHOLATTICE: a finite lattice with an orthocomplement, an
 order-reversing involution that sends each element to a complement of it.
@@ -249,7 +272,8 @@ Part of the 1.4.0 roadmap.")
 
 (defpackage #:hyperlattices/quantum-hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure
         #:hyperlattices/orthomodular-hyperlattice #:hyperlattices/ortholattice)
   (:documentation "QUANTUM-HYPERLATTICE: a finite orthomodular hyperlattice with a state s of the
 lattice L of its meet. DECOHERENCE-QUANTUM-HYPERLATTICE has the state
@@ -260,7 +284,8 @@ roadmap.")
 
 (defpackage #:hyperlattices/quantum-lattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
-        #:hyperlattices/internals #:hyperlattices/finite-hyperstructure
+        #:hyperlattices/internals #:hyperlattices/hyperstructure
+        #:hyperlattices/finite-hyperstructure
         #:hyperlattices/lattice #:hyperlattices/ortholattice
         #:hyperlattices/quantum-hyperlattice)
   (:documentation "QUANTUM-LATTICE: a finite orthomodular lattice with a state s:
@@ -387,6 +412,8 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:axiom-violation #:axiom-violation-axiom #:axiom-violation-structure
                 #:axiom-violation-witnesses #:hyperlattice-error #:infinite-join #:not-an-element
                 #:not-an-element-object #:not-single-valued)
+  (:import-from #:hyperlattices/hyperstructure
+                #:hyperstructure)
   (:import-from #:hyperlattices/finite-hyperstructure
                 #:axiom-description #:finite-hyperstructure #:operation-from-table)
   (:import-from #:hyperlattices/superlattice
@@ -425,6 +452,7 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:covers #:diamond-lattice #:direct-product #:distributive-p #:element-p
            #:elements #:filter-p #:finite-hyperstructure #:height #:height-probability
            #:heyting-implication #:heyting-p #:homomorphism-p #:hyper-valuation-p
+           #:hyperstructure
            #:hyperlattice #:hyperlattice-error #:ideal-p #:isomorphic-p #:isomorphism
            #:join #:join-leq #:join-set #:join-sets #:konstantinidou-mittas-p
            #:l-probabilistic-p #:lashkenari-davvaz-hyperlattice #:lattice

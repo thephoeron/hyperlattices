@@ -14,7 +14,8 @@
   :documentation "The generic functions, their methods and the packages that export them.")
 
 (defparameter *component-packages*
-  '(:hyperlattices/generic-interface :hyperlattices/conditions :hyperlattices/finite-hyperstructure
+  '(:hyperlattices/generic-interface :hyperlattices/conditions :hyperlattices/hyperstructure
+    :hyperlattices/finite-hyperstructure
     :hyperlattices/superlattice :hyperlattices/hyperlattice :hyperlattices/lattice
     :hyperlattices/m-hyperlattice :hyperlattices/probabilistic-hyperlattice
     :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure

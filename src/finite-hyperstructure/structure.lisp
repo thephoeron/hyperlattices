@@ -1,74 +1,84 @@
-;;;; finite-hyperstructure/structure.lisp -- the base type: carrier, tables and operations
+;;;; finite-hyperstructure/structure.lisp -- finite carriers: access, construction and operations
 
 ;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 
 (in-package #:hyperlattices/finite-hyperstructure)
 
-;;; Classes
-;;;
-;;; Every structure stores its carrier as a simple vector and both operations
-;;; as row-major N*N tables of bitsets. Single-valued operations are stored as
-;;; singleton bitsets, so one set of algorithms serves lattices, hyperlattices
-;;; and superlattices alike.
+;;; The type
 
-(defclass finite-hyperstructure ()
-  ((elements :initarg :elements :reader elements-vector
-             :documentation "Simple vector of the carrier; an element's position is its index.")
-   (index :initarg :index :reader index-table
-          :documentation "Hash table mapping each element to its index.")
-   (test :initarg :test :reader carrier-test
-         :documentation "Equality test of the carrier: EQ, EQL, EQUAL or EQUALP.")
-   (join-table :initarg :join-table :reader join-table
-               :documentation "Simple vector; entry I*N+J is the bitset of (I join J).")
-   (meet-table :initarg :meet-table :reader meet-table
-               :documentation "Simple vector; entry I*N+J is the bitset of (I meet J).")
-   (extra-axioms :initarg :extra-axioms :initform '() :reader extra-axioms
-                 :documentation "Axioms checked in addition to those the class requires."))
-  (:documentation "A finite carrier with two binary hyperoperations, JOIN and MEET.
-Abstract: make instances with MAKE-LATTICE, MAKE-HYPERLATTICE, MAKE-SUPERLATTICE,
-MAKE-M-HYPERLATTICE or one of the other constructors."))
+(defun finite-structure-p (structure)
+  "True when the elements of STRUCTURE, an ENCODED-SET, can be listed."
+  (typep (encoding structure) 'finite-encoding))
 
-(defmethod print-object ((structure finite-hyperstructure) stream)
-  (print-unreadable-object (structure stream :type t :identity t)
-    (if (slot-boundp structure 'elements)
-        (format stream "~D element~:P" (length (elements-vector structure)))
-        (write-string "uninitialized" stream))))
+(deftype finite-hyperstructure ()
+  "A HYPERSTRUCTURE whose elements can be listed. This is a property of the
+encoding, so it is a type and not a class: a method specializes on
+HYPERSTRUCTURE."
+  '(and hyperstructure (satisfies finite-structure-p)))
 
 ;;; Carrier access
 
-(declaim (inline %cardinality %ref))
+(declaim (inline elements-vector index-table carrier-test %cardinality
+                 orthocomplement-vector values-vector decoherence-matrix))
+
+(defun elements-vector (structure)
+  "Simple vector of the elements of STRUCTURE, in index order."
+  (encoded-carrier (encoding structure)))
+
+(defun index-table (structure)
+  "Hash table from each element of STRUCTURE to its index."
+  (encoded-index (encoding structure)))
+
+(defun carrier-test (structure)
+  "The equality test of the carrier of STRUCTURE."
+  (encoded-test (encoding structure)))
 
 (defun %cardinality (structure)
-  "Number of elements in STRUCTURE's carrier, without generic dispatch."
+  "Number of elements in STRUCTURE's carrier."
   (length (the simple-vector (elements-vector structure))))
 
-(defmethod cardinality ((structure finite-hyperstructure))
+(defun orthocomplement-vector (structure)
+  "Simple vector; entry I is the index of the orthocomplement of element I."
+  (encoded-orthocomplements (encoding structure)))
+
+(defun values-vector (structure)
+  "Simple vector of rationals; entry I is the probability of element I, or its
+quantum measure."
+  (encoded-values (encoding structure)))
+
+(defun decoherence-matrix (structure)
+  "Simple vector of complex rationals; entry I*N+J is D(i, j)."
+  (encoded-functional (encoding structure)))
+
+(defmethod cardinality ((structure encoded-set))
+  "The length of the carrier."
   (%cardinality structure))
 
-(defun %ref (table n i j)
-  (svref table (+ (* i n) j)))
-
-(defmethod elements ((structure finite-hyperstructure))
+(defmethod elements ((structure encoded-set))
+  "List the carrier."
   (coerce (elements-vector structure) 'list))
 
-(defmethod element-p ((structure finite-hyperstructure) object)
-  (nth-value 1 (gethash object (index-table structure))))
+(defmethod encoded-element-p ((encoding finite-encoding) structure object)
+  "Look OBJECT up."
+  (declare (ignore structure))
+  (nth-value 1 (gethash object (encoded-index encoding))))
 
 (defun element-index (structure object)
+  "The index of OBJECT in STRUCTURE. Signals NOT-AN-ELEMENT for a stranger."
   (multiple-value-bind (index found) (gethash object (index-table structure))
     (if found
         index
         (error 'not-an-element :object object :structure structure))))
 
 (defun index-element (structure index)
+  "The element of STRUCTURE with INDEX."
   (svref (elements-vector structure) index))
 
 (defun bitset-elements (structure set)
   "The elements of the bitset SET, in index order."
-  (let ((result '()))
-    (dolist (i (bitset-indices set) (nreverse result))
-      (push (index-element structure i) result))))
+  (let ((elements (elements-vector structure)))
+    (mapcar (lambda (i) (svref elements i)) (bitset-indices set))))
 
 (defun elements-bitset (structure objects)
   "The bitset of the list OBJECTS; signals NOT-AN-ELEMENT for a stranger."
@@ -109,118 +119,139 @@ Return the carrier vector and an index hash table."
       (hl-error "A hyperstructure needs at least one element."))
     (values (coerce (nreverse kept) 'simple-vector) index)))
 
-(defun %fill-table (vector index function multi-valued-p name)
-  "Tabulate FUNCTION over VECTOR x VECTOR as bitsets.
-When MULTI-VALUED-P, FUNCTION must return a list of elements; otherwise it
-returns one element."
-  (let* ((n (length vector))
-         (table (make-array (* n n) :initial-element 0)))
-    (dotimes (i n table)
-      (dotimes (j n)
-        (let* ((a (svref vector i))
-               (b (svref vector j))
-               (result (funcall function a b)))
-          (flet ((lookup (x)
-                   (multiple-value-bind (k found) (gethash x index)
-                     (unless found
-                       (hl-error "The ~A of ~S and ~S yields ~S, which is not an element."
-                                 name a b x))
-                     (bit-singleton k))))
-            (setf (svref table (+ (* i n) j))
-                  (if multi-valued-p
-                      (let ((set 0))
-                        (unless (proper-list-p result)
-                          (hl-error "The ~A of ~S and ~S must be a list of elements, not ~S."
-                                    name a b result))
-                        (dolist (x result set)
-                          (setf set (logior set (lookup x)))))
-                      (lookup result)))))))))
+(defun %test-name (test)
+  "The name of the equality predicate TEST, a function or its name."
+  (cond ((not (functionp test)) test)
+        ((eq test #'eq) 'eq)
+        ((eq test #'eql) 'eql)
+        ((eq test #'equal) 'equal)
+        (t 'equalp)))
+
+(defun %index-operation (vector index function multi-valued-p name)
+  "The operation on indices of FUNCTION, which takes two members of VECTOR to a
+list of elements when MULTI-VALUED-P and to one element otherwise. It is
+called once for each pair. NAME is used in error messages."
+  (flet ((lookup (x a b)
+           (multiple-value-bind (k found) (gethash x index)
+             (unless found
+               (hl-error "The ~A of ~S and ~S yields ~S, which is not an element." name a b x))
+             (bit-singleton k))))
+    (%tabulate (length vector)
+               (lambda (i j)
+                 (let* ((a (svref vector i))
+                        (b (svref vector j))
+                        (result (funcall function a b)))
+                   (cond ((not multi-valued-p) (lookup result a b))
+                         ((proper-list-p result)
+                          (reduce #'logior result :key (lambda (x) (lookup x a b))
+                                                  :initial-value 0))
+                         (t (hl-error "The ~A of ~S and ~S must be a list of elements, not ~S."
+                                      name a b result))))))))
 
 (defun %make (class elements join join-multi-p meet meet-multi-p
-              &key (test 'equal) (check t) extra-axioms initargs)
+              &key (test 'equal) (check t) extra-axioms order)
+  "An instance of CLASS on ELEMENTS with the functions JOIN and MEET, which
+return lists of elements when JOIN-MULTI-P and MEET-MULTI-P. ORDER is the
+relation on the indices, when it is not to be read from the meet."
   (unless (proper-list-p extra-axioms)
     (hl-error "EXTRA-AXIOMS must be a list of axiom names, not ~S." extra-axioms))
   (dolist (axiom extra-axioms)
     (axiom-description axiom))  ; signals for an unknown axiom
   (multiple-value-bind (vector index) (%carrier elements test)
-    (let ((structure
-            (apply #'make-instance class
-                   :elements vector
-                   :index index
-                   :test (if (functionp test)
-                             (cond ((eq test #'eq) 'eq)
-                                   ((eq test #'eql) 'eql)
-                                   ((eq test #'equal) 'equal)
-                                   (t 'equalp))
-                             test)
-                   :join-table (%fill-table vector index join join-multi-p "join")
-                   :meet-table (%fill-table vector index meet meet-multi-p "meet")
+    (make-instance class
+                   :encoding (make-instance
+                              'finite-encoding
+                              :carrier vector
+                              :index index
+                              :test (%test-name test)
+                              :order order
+                              :joins (%index-operation vector index join join-multi-p "join")
+                              :meets (%index-operation vector index meet meet-multi-p "meet"))
                    :extra-axioms extra-axioms
-                   :check check
-                   initargs)))
-      structure)))
+                   :check check)))
 
-(defmethod initialize-instance :after ((structure finite-hyperstructure) &key check)
-  "With CHECK, verify every axiom STRUCTURE's class requires, and signal
-AXIOM-VIOLATION with witnesses for the first that fails."
-  (when check
-    (check-axioms structure)))
+(defun %derive (class structure changes &rest initargs)
+  "An instance of CLASS with the carrier, the order and the operations of
+STRUCTURE but for CHANGES, a list of initargs of FINITE-ENCODING. It has no
+orthocomplement, values or functional but those in CHANGES. INITARGS are its
+own, and it has the extra axioms of STRUCTURE unless they name others."
+  (apply #'make-instance class
+         :encoding (apply #'%changed-encoding (encoding structure)
+                          (append changes
+                                  '(:orthocomplements nil :values nil :functional nil)))
+         (append initargs (list :extra-axioms (extra-axioms structure)))))
 
-;;; Operations
+;;; Operations on elements
 
-(defun %extend (table n a b)
-  "Extend a hyperoperation to bitsets: the union of i*j for i in A and j in B."
-  (let ((result 0))
-    (dolist (i (bitset-indices a) result)
-      (dolist (j (bitset-indices b))
-        (setf result (logior result (%ref table n i j)))))))
-
-(defun %op (structure table a b)
-  (%ref table (%cardinality structure)
-        (element-index structure a) (element-index structure b)))
-
-(defmethod join-set ((structure finite-hyperstructure) a b)
-  (bitset-elements structure (%op structure (join-table structure) a b)))
-
-(defmethod meet-set ((structure finite-hyperstructure) a b)
-  (bitset-elements structure (%op structure (meet-table structure) a b)))
-
-(defmethod in-join-p ((structure finite-hyperstructure) z x y)
-  "Read one bit of the join table."
-  (logbitp (element-index structure z) (%op structure (join-table structure) x y)))
-
-(defmethod equal-elements-p ((structure finite-hyperstructure) x y)
+(defmethod encoded-equal-p ((encoding finite-encoding) structure x y)
   "Compare the indices, which go by the test of the carrier."
   (= (element-index structure x) (element-index structure y)))
 
-(defun %single (structure table name a b)
-  (let ((set (%op structure table a b)))
-    (if (singleton-bitset-p set)
-        (index-element structure (singleton-index set))
-        (error 'not-single-valued :operation name :arguments (list a b)
-                                  :result (bitset-elements structure set)))))
+(defmethod encoded-leq ((encoding finite-encoding) structure x y)
+  "Compare the indices in the order."
+  (%below-p encoding (element-index structure x) (element-index structure y)))
 
-(defmethod join ((structure finite-hyperstructure) a b)
-  (%single structure (join-table structure) "join" a b))
+(defmethod encoded-in-join-p ((encoding finite-encoding) structure z x y)
+  "Ask the operation."
+  (operation-member-p (encoded-joins encoding) (element-index structure z)
+                      (element-index structure x) (element-index structure y)))
 
-(defmethod meet ((structure finite-hyperstructure) a b)
-  (%single structure (meet-table structure) "meet" a b))
-
-(defmethod join-sets ((structure finite-hyperstructure) as bs)
+(defmethod encoded-join-set ((encoding finite-encoding) structure x y)
+  "List the bitset of the operation."
   (bitset-elements structure
-                   (%extend (join-table structure) (%cardinality structure)
+                   (operation-set (encoded-joins encoding)
+                                  (element-index structure x) (element-index structure y))))
+
+(defmethod encoded-meet-set ((encoding finite-encoding) structure x y)
+  "List the bitset of the operation."
+  (bitset-elements structure
+                   (operation-set (encoded-meets encoding)
+                                  (element-index structure x) (element-index structure y))))
+
+(defmethod encoded-join ((encoding finite-encoding) structure x y)
+  "Ask the operation for one index."
+  (let ((k (operation-index (encoded-joins encoding)
+                            (element-index structure x) (element-index structure y))))
+    (if k
+        (svref (encoded-carrier encoding) k)
+        (call-next-method))))
+
+(defmethod encoded-meet ((encoding finite-encoding) structure x y)
+  "Ask the operation for one index."
+  (let ((k (operation-index (encoded-meets encoding)
+                            (element-index structure x) (element-index structure y))))
+    (if k
+        (svref (encoded-carrier encoding) k)
+        (call-next-method))))
+
+(declaim (inline join-operation meet-operation))
+
+(defun join-operation (structure)
+  "The operation on indices that gives the joins of STRUCTURE."
+  (encoded-joins (encoding structure)))
+
+(defun meet-operation (structure)
+  "The operation on indices that gives the meets of STRUCTURE."
+  (encoded-meets (encoding structure)))
+
+(defmethod join-sets ((structure hyperstructure) as bs)
+  "Unite the joins."
+  (bitset-elements structure
+                   (%extend (join-operation structure)
                             (elements-bitset structure as)
                             (elements-bitset structure bs))))
 
-(defmethod meet-sets ((structure finite-hyperstructure) as bs)
+(defmethod meet-sets ((structure hyperstructure) as bs)
+  "Unite the meets."
   (bitset-elements structure
-                   (%extend (meet-table structure) (%cardinality structure)
+                   (%extend (meet-operation structure)
                             (elements-bitset structure as)
                             (elements-bitset structure bs))))
 
 ;;; Display
 
-(defmethod print-tables ((structure finite-hyperstructure) &optional (stream *standard-output*))
+(defmethod print-tables ((structure hyperstructure) &optional (stream *standard-output*))
+  "Compute each entry."
   (let* ((n (%cardinality structure))
          (cell (lambda (set)
                  (if (singleton-bitset-p set)
@@ -228,11 +259,12 @@ AXIOM-VIOLATION with witnesses for the first that fails."
                      (format nil "{~{~A~^,~}}" (bitset-elements structure set)))))
          (width (max (loop for x across (elements-vector structure)
                            maximize (length (princ-to-string x)))
-                     (loop for table in (list (join-table structure) (meet-table structure))
-                           maximize (loop for set across table
-                                          maximize (length (funcall cell set)))))))
-    (loop for (name table) in (list (list "join" (join-table structure))
-                                    (list "meet" (meet-table structure)))
+                     (loop for operation in (list (join-operation structure) (meet-operation structure))
+                           maximize (loop for i below n
+                                          maximize (loop for j below n
+                                                         maximize (length (funcall cell (operation-set operation i j)))))))))
+    (loop for (name operation) in (list (list "join" (join-operation structure))
+                                        (list "meet" (meet-operation structure)))
           do (format stream "~&~vA |" width name)
              (loop for x across (elements-vector structure)
                    do (format stream " ~vA" width x))
@@ -240,28 +272,29 @@ AXIOM-VIOLATION with witnesses for the first that fails."
              (dotimes (i n)
                (format stream "~vA |" width (index-element structure i))
                (dotimes (j n)
-                 (format stream " ~vA" width (funcall cell (%ref table n i j))))
+                 (format stream " ~vA" width (funcall cell (operation-set operation i j))))
                (terpri stream))
              (terpri stream)))
   structure)
 
-;;; Index-level helpers for single-valued tables, shared by the lattice and
-;;; probabilistic lattice types.
+;;; Index-level helpers, shared by the types with single-valued operations
 
 (declaim (inline %join %meet))
 
 (defun %join (structure i j)
   "Index of the only element of the join of the elements with indices I and J."
-  (singleton-index (%ref (join-table structure) (%cardinality structure) i j)))
+  (operation-index (join-operation structure) i j))
 
 (defun %meet (structure i j)
   "Index of the only element of the meet of the elements with indices I and J."
-  (singleton-index (%ref (meet-table structure) (%cardinality structure) i j)))
+  (operation-index (meet-operation structure) i j))
 
 (defun %zero (structure)
+  "The index of the zero of STRUCTURE."
   (element-index structure (bottom structure)))
 
 (defun %unit (structure)
+  "The index of the unit of STRUCTURE."
   (element-index structure (top structure)))
 
 (defun %index-elements (structure &rest indices)

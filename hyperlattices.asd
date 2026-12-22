@@ -22,9 +22,12 @@ literature."
   :components ((:file "packages")
                (:file "generic-interface")
                (:file "conditions")
+               (:file "hyperstructure")
                (:module "finite-hyperstructure"
                 :serial t
                 :components ((:file "bitset")
+                             (:file "operations")
+                             (:file "encoding")
                              (:file "structure")
                              (:file "axioms")
                              (:file "order")

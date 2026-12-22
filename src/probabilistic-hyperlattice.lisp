@@ -32,9 +32,7 @@
   "The readings of the hyper-valuation law.")
 
 (defclass probabilistic-hyperlattice (hyperlattice)
-  ((probabilities :initarg :probabilities :reader probability-vector
-                  :documentation "Simple vector of rationals; entry I is the probability of element I.")
-   (reading :initarg :reading :initform :least :reader probability-reading
+  ((reading :initarg :reading :initform :least :reader probability-reading
             :documentation "The reading of the hyper-valuation law: :LEAST, :EVERY or :BOUND."))
   (:documentation "A finite bounded join hyperlattice with a probability P: P(0) = 0,
 P(1) = 1, x < y implies P(x) < P(y), and the hyper-valuation law of its
@@ -50,15 +48,15 @@ monotonicity and the hyper-valuation law to a hyperlattice's axioms."
 (defun %hyper-valuation-witnesses (structure)
   "NIL when STRUCTURE satisfies the hyper-valuation law of its reading, and
 otherwise the indices (i j) of a pair on which it fails."
-  (let ((p (probability-vector structure))
+  (let ((p (values-vector structure))
         (reading (probability-reading structure))
         (n (%cardinality structure))
-        (joins (join-table structure)))
+        (joins (join-operation structure)))
     (dotimes (i n nil)
       (dotimes (j n)
         (let ((left (+ (svref p i) (svref p j)))
               (meet (svref p (%meet structure i j)))
-              (candidates (loop with set = (%ref joins n i j)
+              (candidates (loop with set = (operation-set joins i j)
                             for z below n
                             when (logbitp z set) collect (svref p z))))
           (unless (ecase reading
@@ -106,18 +104,10 @@ must be a rational."
               hyperlattice (nth-value 1 (bottom hyperlattice)))))
 
 (defun %probabilistic-hyperlattice (hyperlattice vector reading &key check)
-  "A PROBABILISTIC-HYPERLATTICE on the tables of HYPERLATTICE, with the
+  "A PROBABILISTIC-HYPERLATTICE on HYPERLATTICE, with the
 probability VECTOR and READING, its axioms checked when CHECK is true."
-  (make-instance 'probabilistic-hyperlattice
-                 :check check
-                 :elements (elements-vector hyperlattice)
-                 :index (index-table hyperlattice)
-                 :test (carrier-test hyperlattice)
-                 :join-table (join-table hyperlattice)
-                 :meet-table (meet-table hyperlattice)
-                 :extra-axioms (extra-axioms hyperlattice)
-                 :probabilities vector
-                 :reading reading))
+  (%derive 'probabilistic-hyperlattice hyperlattice (list :values vector)
+           :reading reading :check check))
 
 (defmethod make-probabilistic-hyperlattice ((hyperlattice hyperlattice) probability
                                             &key (reading :least) (check t))
@@ -155,8 +145,8 @@ unchecked instance, and name the first axiom that fails."
 
 (defmethod probability ((structure probabilistic-hyperlattice) x)
   "The probability of X, from the probability vector."
-  (svref (probability-vector structure) (element-index structure x)))
+  (svref (values-vector structure) (element-index structure x)))
 
 (defmethod probabilities ((structure probabilistic-hyperlattice))
   "A fresh alist of (element . probability), in carrier order."
-  (map 'list #'cons (elements-vector structure) (probability-vector structure)))
+  (map 'list #'cons (elements-vector structure) (values-vector structure)))
