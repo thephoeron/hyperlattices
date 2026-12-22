@@ -335,7 +335,9 @@ quick for the small structures one usually tabulates by hand.")
   (:documentation "The HYPERLATTICE on LATTICE's elements with a join b = the set of elements
 above the lattice join of a and b, and the lattice's own meet. This standard
 example is strong and satisfies the Konstantinidou-Mittas axiom, and both are
-checked.")
+checked. That of an ORTHOMODULAR-LATTICE is an ORTHOMODULAR-HYPERLATTICE with
+the same orthocomplement, and it keeps the state or the decoherence functional
+of a quantum lattice.")
   (:method (lattice &key check)
     (declare (ignore check))
     (%no-method-applies 'upset-hyperlattice (list lattice) '(hyperlattices/lattice:lattice))))
@@ -349,7 +351,15 @@ checked.")
   (:documentation "The direct product of FIRST and SECOND, with elements (a . b) and both
 operations computed componentwise. The result is a LATTICE, HYPERLATTICE or
 SUPERLATTICE according to the most specific class both factors share, and two
-ortholattices make an ORTHOLATTICE, orthomodular when both factors are."))
+ortholattices make an ORTHOLATTICE, orthomodular when both factors are. Two
+orthomodular hyperlattices make an ORTHOMODULAR-HYPERLATTICE.
+
+When both factors have a state, as quantum lattices and hyperlattices do, the
+keyword WEIGHT, a rational from 0 to 1, gives the product one: WEIGHT s1(x) +
+(1 - WEIGHT) s2(y) at (x . y), and likewise for two decoherence functionals.
+Without it the product has no state. The product is not the quantum composite
+of two systems: (1 . 0) and (0 . 1) are orthogonal in it, so it describes one
+system or the other."))
 
 ;;; Lattices and probabilistic lattices
 
@@ -477,20 +487,20 @@ one-element lattice.")
     (%no-method-applies 'l-probabilistic-p (list lattice) '(hyperlattices/lattice:lattice))))
 
 (defgeneric probability (structure x)
-  (:documentation "The probability of the element X: in a quantum lattice, its value in the
-state.")
+  (:documentation "The probability of the element X: in a quantum lattice or hyperlattice, its
+value in the state.")
   (:method (structure x)
     (declare (ignore x))
     (%no-method-applies 'probability (list structure)
                         '((or hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice
-                              hyperlattices/quantum-lattice:quantum-lattice)))))
+                              hyperlattices/quantum-hyperlattice:quantum-hyperlattice)))))
 
 (defgeneric probabilities (structure)
   (:documentation "A fresh alist of (element . probability), in carrier order.")
   (:method (structure)
     (%no-method-applies 'probabilities (list structure)
                         '((or hyperlattices/probabilistic-hyperlattice:probabilistic-hyperlattice
-                              hyperlattices/quantum-lattice:quantum-lattice)))))
+                              hyperlattices/quantum-hyperlattice:quantum-hyperlattice)))))
 
 ;;; Probabilistic hyperlattices
 
@@ -619,19 +629,20 @@ decoherence functional on the bounded HYPERLATTICE. The second value is
     (declare (ignore x y))
     (%no-method-applies 'decoherence (list structure)
                         '((or hyperlattices/quantum-measure:decoherence-hyperlattice
-                              hyperlattices/quantum-lattice:decoherence-quantum-lattice)))))
+                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice)))))
 
 (defgeneric strongly-positive-p (structure)
   (:documentation "True when the decoherence functional of STRUCTURE is strongly positive
 (Martin, O'Connor and Sorkin, Phys. Rev. D 71 (2005) 024029, Definition 1):
 every matrix [D(x_i, x_j)] over finitely many elements is positive
 semidefinite, which holds exactly when the matrix over all the elements is.
-It is an axiom of a DECOHERENCE-QUANTUM-LATTICE. Checked in exact arithmetic. The second value is a list of elements whose
-matrix has a negative determinant, or NIL.")
+It is an axiom of a DECOHERENCE-QUANTUM-LATTICE and of a
+DECOHERENCE-QUANTUM-HYPERLATTICE. Checked in exact arithmetic. The second
+value is a list of elements whose matrix has a negative determinant, or NIL.")
   (:method (structure)
     (%no-method-applies 'strongly-positive-p (list structure)
                         '((or hyperlattices/quantum-measure:decoherence-hyperlattice
-                              hyperlattices/quantum-lattice:decoherence-quantum-lattice)))))
+                              hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice)))))
 
 ;;; Ortholattices
 
@@ -660,7 +671,8 @@ implies y = x join (x' meet y), is verified too.")
   (:method (structure x)
     (declare (ignore x))
     (%no-method-applies 'orthocomplement (list structure)
-                        '(hyperlattices/ortholattice:ortholattice))))
+                        '((or hyperlattices/ortholattice:ortholattice
+                              hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice)))))
 
 (defgeneric orthogonal-p (structure x y)
   (:documentation "True when X <= Y'. The relation is symmetric, and the zero is orthogonal to
@@ -668,15 +680,18 @@ every element.")
   (:method (structure x y)
     (declare (ignore x y))
     (%no-method-applies 'orthogonal-p (list structure)
-                        '(hyperlattices/ortholattice:ortholattice))))
+                        '((or hyperlattices/ortholattice:ortholattice
+                              hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice)))))
 
 (defgeneric commutes-p (structure x y)
   (:documentation "True when X commutes with Y: X = (X meet Y) join (X meet Y'). In an
-orthomodular lattice, and only there, the relation is symmetric.")
+orthomodular lattice, and only there, the relation is symmetric. In an
+orthomodular hyperlattice the join is that of its MEET-LATTICE.")
   (:method (structure x y)
     (declare (ignore x y))
     (%no-method-applies 'commutes-p (list structure)
-                        '(hyperlattices/ortholattice:ortholattice))))
+                        '((or hyperlattices/ortholattice:ortholattice
+                              hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice)))))
 
 (defgeneric orthomodular-p (structure)
   (:documentation "True when STRUCTURE satisfies the orthomodular law. The second value is a
@@ -701,6 +716,44 @@ NIL when there is none. The search is exhaustive.")
     (%no-method-applies 'orthocomplementations (list lattice)
                         '(hyperlattices/lattice:lattice))))
 
+;;; Orthomodular hyperlattices
+
+(defgeneric make-orthomodular-hyperlattice (hyperlattice orthocomplement &key check)
+  (:documentation "Make an ORTHOMODULAR-HYPERLATTICE from the bounded HYPERLATTICE and
+ORTHOCOMPLEMENT, a function of an element or an alist from elements to
+elements. With CHECK (the default) these are verified, and an AXIOM-VIOLATION
+is signalled on failure: the hyperlattice axioms, that it is strong, that
+ORTHOCOMPLEMENT makes the lattice of the meet orthomodular, and that x join y
+holds the least upper bound of x and y whenever x <= y'. Given a LATTICE, it
+returns an ORTHOMODULAR-LATTICE.")
+  (:method (hyperlattice orthocomplement &key check)
+    (declare (ignore orthocomplement check))
+    (%no-method-applies 'make-orthomodular-hyperlattice (list hyperlattice)
+                        '(hyperlattices/hyperlattice:hyperlattice))))
+
+(defgeneric superposition-hyperlattice (lattice &key check)
+  (:documentation "The strong hyperlattice on the modular LATTICE with the hyperjoin of Nakano:
+x join y = { z : x u z = y u z = x u y }, for the join x u y of LATTICE, and
+LATTICE's own meet. When LATTICE is an ORTHOMODULAR-LATTICE the result is an
+ORTHOMODULAR-HYPERLATTICE, which keeps its state or decoherence functional,
+and for x <= y' the elements of x join y other than x u y commute with neither
+x nor y: where the elements are events of a quantum system, they are
+superpositions. Signals HYPERLATTICE-ERROR when LATTICE is not modular, since
+the hyperjoin is then not associative.")
+  (:method (lattice &key check)
+    (declare (ignore check))
+    (%no-method-applies 'superposition-hyperlattice (list lattice)
+                        '(hyperlattices/lattice:lattice))))
+
+(defgeneric meet-lattice (structure)
+  (:documentation "The orthomodular lattice of the meet of STRUCTURE: the same elements, order
+and orthocomplement, with the least upper bound for its join. That of a
+quantum hyperlattice is a quantum lattice with the same state, or the same
+decoherence functional. An ORTHOMODULAR-LATTICE is its own.")
+  (:method (structure)
+    (%no-method-applies 'meet-lattice (list structure)
+                        '(hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice))))
+
 ;;; Quantum lattices
 
 (defgeneric make-quantum-lattice (lattice state &key check)
@@ -716,12 +769,13 @@ verified, and an AXIOM-VIOLATION is signalled on failure.")
 
 (defgeneric state-p (lattice state)
   (:documentation "True when STATE, given as for MAKE-QUANTUM-LATTICE, is a state on the
-orthomodular LATTICE. The second value is (AXIOM . WITNESSES) for the first
-axiom that fails.")
+orthomodular LATTICE, or on an orthomodular hyperlattice, whose states are
+those of its MEET-LATTICE. The second value is (AXIOM . WITNESSES) for the
+first axiom that fails.")
   (:method (lattice state)
     (declare (ignore state))
     (%no-method-applies 'state-p (list lattice)
-                        '(hyperlattices/ortholattice:orthomodular-lattice))))
+                        '(hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice))))
 
 (defgeneric find-state (lattice)
   (:documentation "A QUANTUM-LATTICE on the orthomodular LATTICE with some state, or NIL when it
@@ -739,12 +793,13 @@ negative number, and all the integers together do.")
   (:documentation "The mixture of the states of FIRST and SECOND, two quantum lattices with the
 same elements and operations, with the rational WEIGHT, from 0 to 1, on the
 first: a QUANTUM-LATTICE with the state WEIGHT s1 + (1 - WEIGHT) s2. When both
-carry a decoherence functional, so does the mixture.")
+carry a decoherence functional, so does the mixture. Two quantum hyperlattices
+with the same join make a QUANTUM-HYPERLATTICE in the same way.")
   (:method (first second weight)
     (declare (ignore weight))
     (%no-method-applies 'mix-states (list first second)
-                        '(hyperlattices/quantum-lattice:quantum-lattice
-                          hyperlattices/quantum-lattice:quantum-lattice))))
+                        '(hyperlattices/quantum-hyperlattice:quantum-hyperlattice
+                          hyperlattices/quantum-hyperlattice:quantum-hyperlattice))))
 
 (defgeneric estimate-state (lattice contexts)
   (:documentation "Estimate a state on the orthomodular LATTICE from samples. CONTEXTS is a
@@ -786,7 +841,7 @@ Signals HYPERLATTICE-ERROR when GIVEN has probability 0.")
   (:method (structure x given)
     (declare (ignore x given))
     (%no-method-applies 'conditional-quasiprobability (list structure)
-                        '(hyperlattices/quantum-lattice:decoherence-quantum-lattice))))
+                        '(hyperlattices/quantum-hyperlattice:decoherence-quantum-hyperlattice))))
 
 (defgeneric born-lattice (lattice projectors density &key check)
   (:documentation "The DECOHERENCE-QUANTUM-LATTICE on the orthomodular LATTICE with
@@ -816,3 +871,28 @@ can't, BORN-LATTICE checks a density matrix of your own.")
     (declare (ignore projectors))
     (%no-method-applies 'representing-density-matrix (list lattice)
                         '(hyperlattices/quantum-lattice:quantum-lattice))))
+
+;;; Quantum hyperlattices
+
+(defgeneric make-quantum-hyperlattice (hyperlattice state &key check)
+  (:documentation "Make a QUANTUM-HYPERLATTICE from the orthomodular HYPERLATTICE and STATE, given
+as for MAKE-QUANTUM-LATTICE. With CHECK (the default) the axioms of an
+orthomodular hyperlattice and of a state of its MEET-LATTICE are verified, and
+an AXIOM-VIOLATION is signalled on failure. The state is read at the join of
+that lattice, so the other elements of a join put no condition on it. Given an
+ORTHOMODULAR-LATTICE, it returns a QUANTUM-LATTICE.")
+  (:method (hyperlattice state &key check)
+    (declare (ignore state check))
+    (%no-method-applies 'make-quantum-hyperlattice (list hyperlattice)
+                        '(hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice))))
+
+(defgeneric make-decoherence-quantum-hyperlattice (hyperlattice functional &key check)
+  (:documentation "Make a DECOHERENCE-QUANTUM-HYPERLATTICE from the orthomodular HYPERLATTICE and
+FUNCTIONAL, given as for MAKE-DECOHERENCE-QUANTUM-LATTICE and with the same
+axioms, asked of its MEET-LATTICE. With CHECK (the default) they are verified,
+and an AXIOM-VIOLATION is signalled on failure. Given an ORTHOMODULAR-LATTICE,
+it returns a DECOHERENCE-QUANTUM-LATTICE.")
+  (:method (hyperlattice functional &key check)
+    (declare (ignore functional check))
+    (%no-method-applies 'make-decoherence-quantum-hyperlattice (list hyperlattice)
+                        '(hyperlattices/orthomodular-hyperlattice:orthomodular-hyperlattice))))

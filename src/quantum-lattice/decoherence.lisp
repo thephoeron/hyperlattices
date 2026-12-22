@@ -29,13 +29,14 @@
 
 ;;; The class and its axioms
 
-(defclass decoherence-quantum-lattice (quantum-lattice)
+(defclass decoherence-quantum-lattice (quantum-lattice decoherence-quantum-hyperlattice)
   ((decoherence :initarg :decoherence :reader decoherence-matrix
                 :documentation "Simple vector of complex rationals; entry I*N+J is D(i, j)."))
   (:documentation "A quantum lattice whose state is the diagonal of a decoherence functional D:
 Hermitian, additive in each argument on orthogonal pairs, 0 on orthogonal
-pairs, and strongly positive, with s(x) = D(x, x). Make instances with
-MAKE-DECOHERENCE-QUANTUM-LATTICE or BORN-LATTICE."))
+pairs, and strongly positive, with s(x) = D(x, x). It is also a
+DECOHERENCE-QUANTUM-HYPERLATTICE, whose join is single-valued. Make instances
+with MAKE-DECOHERENCE-QUANTUM-LATTICE or BORN-LATTICE."))
 
 (defmethod required-axioms append ((structure decoherence-quantum-lattice))
   "A decoherence functional adds Hermitian symmetry, D = 0 on orthogonal pairs,
@@ -58,7 +59,7 @@ additivity on them and strong positivity to the axioms of its state."
     (dotimes (i n nil)
       (loop for j from i below n
             when (%orthogonal s i j)
-              do (let ((k (%join s i j)))
+              do (let ((k (%lattice-join s i j)))
                    (dotimes (z n)
                      (unless (= (%ref d n k z) (+ (%ref d n i z) (%ref d n j z)))
                        (return-from %orthogonal-additive-witness (list i j z)))))))))
@@ -96,6 +97,27 @@ row VECTOR of D, whose state is the real part of the diagonal."
   "Read FUNCTIONAL, then make the quantum lattice."
   (check-type functional (or function list))
   (%decoherence-quantum-lattice lattice (%decoherence-vector lattice functional) :check check))
+
+(defmethod %with-joins ((lattice decoherence-quantum-lattice) joins &key extra-axioms check)
+  "With a decoherence functional, a DECOHERENCE-QUANTUM-HYPERLATTICE."
+  (%rejoin 'decoherence-quantum-hyperlattice lattice joins
+           :state (state-vector lattice) :decoherence (decoherence-matrix lattice)
+           :extra-axioms extra-axioms :check check))
+
+(defmethod direct-product ((first decoherence-quantum-lattice)
+                           (second decoherence-quantum-lattice) &key (check t) weight)
+  "With WEIGHT, the functional is WEIGHT D1(x, z) + (1 - WEIGHT) D2(y, w) at
+(x . y) and (z . w), whose diagonal is the state of the product."
+  (if weight
+      (progn
+        (%check-weight weight)
+        (make-decoherence-quantum-lattice
+         (call-next-method first second :check nil)
+         (lambda (p q)
+           (+ (* weight (decoherence first (car p) (car q)))
+              (* (- 1 weight) (decoherence second (cdr p) (cdr q)))))
+         :check check))
+      (call-next-method first second :check check)))
 
 (defmethod mix-states ((first decoherence-quantum-lattice) (second decoherence-quantum-lattice)
                        weight)

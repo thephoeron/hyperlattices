@@ -16,4 +16,6 @@
            ;; tests/tools/join-readings.lisp use too
            #:small-ortholattices #:model-perp #:model-orthogonal-p #:model-orthomodular-p
            #:orthogonal-pairs #:ortholattice-of #:orthomodular-lattice-of
-           #:narens-conditions #:affine-plane-blocks #:refusal #:refused-with-p))
+           #:narens-conditions #:affine-plane-blocks #:refusal #:refused-with-p
+           ;; For the tests of orthomodular hyperlattices
+           #:model-commutes-p #:hexagon #:*hexagon-orthocomplement*))

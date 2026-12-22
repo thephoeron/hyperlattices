@@ -15,4 +15,6 @@
   (:export #:all
            ;; The matrices, which tests/tools/join-readings.lisp uses too
            #:matrix #:times #:matrix-trace #:projector-on #:bloch-matrix #:axis-projectors
-           #:basis-projectors))
+           #:basis-projectors
+           ;; For the tests of quantum hyperlattices
+           #:*z-and-x* #:*bases-that-share-a-vector* #:two-block-state #:wrong-pairs))
