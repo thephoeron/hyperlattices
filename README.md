@@ -599,11 +599,11 @@ CI runs the test suite on GitHub Actions on seven Lisps on Ubuntu 24.04
 (x86-64), each installed from its most recent binary release. A second
 workflow runs it with SBCL on macOS and on Windows. Every push to main,
 every tag and every pull request starts both, but the tests run only when
-Lisp source (`*.lisp`, `*.asd`) or the CI itself (`.github/workflows/`, `.github/ci/`, `*.ps1`) has
-changed since the last commit on the branch (or, for a new branch, on main)
-whose run passed with the tests of SBCL on Linux run; otherwise the tests are
-skipped and every check finishes as passed. A newer commit on a pull request
-cancels the run still going for an older one.
+Lisp source (`*.lisp`, `*.asd`) or the CI itself (`.github/workflows/`,
+`.github/ci/`, `*.ps1`) has changed since the last commit on the branch (or,
+for a new branch, on main) whose run passed with the tests of SBCL on Linux
+run; otherwise the tests are skipped and every check finishes as passed. A
+newer commit on a pull request cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
@@ -614,18 +614,17 @@ cancels the run still going for an older one.
 | Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 229 tests, 7525 trials |
 | CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 229 tests, 7525 trials |
 | CMUCL | 21f (common-lisp.net binary release) | passes: 229 tests, 7525 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | version 2.0.0 passes: 218 tests, 6779 trials; not run on 2.1.0, since GitHub had no Mac free |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 229 tests, 7525 trials |
 | SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 229 tests, 7525 trials |
 | LispWorks on Windows | 8.1.2 | version 2.0.0 passes: 218 tests, 6779 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
 
 SBCL on Linux decides whether a CI run passes, and each of the other Lisps
 shows its own pass or fail. macOS and Windows are optional: CI doesn't wait
 for them, and gives up on one that has no machine after 6 minutes. On Windows
-every text file is checked out with CR LF line ends, and the tests need cl-falsify 0.1.2 or later, the first version
-that reads them. GCL is not tested, because Quicklisp does not support it.
+every text file is checked out with CR LF line ends, and the tests need
+cl-falsify 0.1.2 or later, the first version that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from 2026-12-22: those of 2.1.0 from CI on PR 14, and those of 2.0.0
-from PR 13.
+Results are from 2026-12-22, from CI on PR 14 and the LispWorks run on PR 13.
 
 ## References
 

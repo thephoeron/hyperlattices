@@ -36,7 +36,8 @@ has changed, and code written for it needs no change.
 - CI: only SBCL on Linux decides whether a run passes. SBCL on macOS and on Windows
   is optional, in the new workflow `other-systems.yml`, so a run no longer waits for
   them. That workflow stops when a machine is still missing after 6 minutes. The time
-  limits of all jobs are shorter: 5 to 20 minutes, where they were 45.
+  limits of all jobs are shorter: 5 to 20 minutes, where they were 45. A download of
+  a Lisp that fails is tried again for about a minute.
 
 ### Documentation and tests
 
