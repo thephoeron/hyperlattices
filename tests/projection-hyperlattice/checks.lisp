@@ -131,8 +131,7 @@
                                             collect (loop for c in row
                                                           for v in as
                                                           sum (* c (nth j v)))))
-                        (decode-basis (combine-basis
-                                       (make-array (list 2 (length as)) :initial-contents weights) a))))
+                        (decode-basis (combine-basis (matrix-of-rows weights (length as)) a))))
         (let ((product (tensor-basis a b)))
           (expect-equal (append factors factors) (factor-dimensions product))
           (expect-equal (loop for u in as

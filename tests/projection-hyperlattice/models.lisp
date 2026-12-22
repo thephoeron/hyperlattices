@@ -84,6 +84,17 @@
        (every #'= (make-array (array-total-size a) :displaced-to a)
               (make-array (array-total-size b) :displaced-to b))))
 
+(defun matrix-of-rows (rows width)
+  "The matrix with the list of lists ROWS, each of length WIDTH, which may be 0.
+Filled one by one: ABCL's MAKE-ARRAY refuses :INITIAL-CONTENTS with no columns."
+  (let ((matrix (make-array (list (length rows) width))))
+    (loop for row in rows
+          for i from 0
+          do (loop for x in row
+                   for j from 0
+                   do (setf (aref matrix i j) x)))
+    matrix))
+
 ;;; Drawn systems
 
 (defparameter *factorizations*
