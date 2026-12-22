@@ -33,16 +33,14 @@ exports the class. The generic functions on this page are in
 [the generic interface](generic-interface.md): four have their methods on
 `lattice`, since they take any lattice and a probability, and
 `probability` and `probabilities` have theirs on
-`probabilistic-hyperlattice`, the superclass. The package uses
-`common-lisp`, `hyperlattices/generic-interface` and
-`hyperlattices/conditions`.
+`probabilistic-hyperlattice`, the superclass.
 
 ## The class
 
 ### `probabilistic-lattice`
 
 A finite lattice with an L-probability. Its required axioms are a
-lattice's, a probabilistic hyperlattice's (`:probability-normalized`,
+lattice's, a probabilistic hyperlattice's (`:bounded`, `:probability-normalized`,
 `:probability-strictly-monotone` and `:hyper-valuation`) and
 `:probability-valuation` (see
 [the axioms](finite-hyperstructure.md#axioms)). On a lattice

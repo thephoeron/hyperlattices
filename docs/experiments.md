@@ -143,7 +143,7 @@ has five, though it has the same number of elements:
 The constructors check every axiom; with `:check nil` they don't, and
 `axiom-violations` then lists everything that fails. Take the chain
 0 < 1 < 2, with `max` as join and `min` as meet, and change one join to a
-set:
+set. `:strong nil` asks for the axioms of a hyperlattice alone:
 
 ```lisp
 (defun bend (pair set)
@@ -151,7 +151,7 @@ set:
   (make-hyperlattice '(0 1 2)
                      (lambda (a b) (if (equal (sort (list a b) #'<) pair) set (list (max a b))))
                      #'min
-                     :check nil))
+                     :strong nil :check nil))
 
 (axiom-violations (bend '(0 0) '(0 1)))   ; => NIL
 (axiom-violations (bend '(0 1) '(0 1)))   ; => NIL
@@ -179,6 +179,53 @@ it: (0 ∨ 1) ∨ 2 is {2}, but 0 ∨ (1 ∨ 2) is {0, 2}.
         (join-sets h '(0) (join-set h 1 2))))
 ;; => ((2) (0 2))
 ```
+
+## From a poset to a lattice
+
+Two elements of a [poset](poset.md) may have several nearest upper bounds and no least
+one. Here `a` and `b` are both below `c` and `d`:
+
+![Hasse diagram of the poset with a and b both below c and d, between a zero and a unit](assets/images/hasse/crown.svg)
+
+```lisp
+(defparameter *crown*
+  (make-poset '(0 a b c d 1)
+              (lambda (x y)
+                (or (eql x y) (eql x 0) (eql y 1)
+                    (and (member x '(a b)) (member y '(c d)) t)))))
+```
+
+What is the smallest lattice that this order fits into? Take the *cuts*: the sets that
+hold every lower bound of all their upper bounds.
+
+```lisp
+(defun bounds (set below)
+  "The elements of the crown that are above all of SET, or with BELOW those below it."
+  (remove-if-not (lambda (x)
+                   (every (lambda (y) (if below (leq *crown* x y) (leq *crown* y x))) set))
+                 (elements *crown*)))
+
+(defun cuts ()
+  "Every cut of the crown, the smaller ones first."
+  (let ((cuts '()))
+    (dotimes (mask 64 (sort cuts #'< :key #'length))
+      (let ((set (loop for x in (elements *crown*)
+                       for i from 0
+                       when (logbitp i mask) collect x)))
+        (when (equal set (bounds (bounds set nil) t))
+          (push set cuts))))))
+
+(defparameter *completion* (lattice-from-order (cuts) #'subsetp))
+
+(cardinality *completion*)                ; => 7
+(join *completion* '(0 a) '(0 b))         ; => (0 A B)
+(meet *completion* '(0 a b c) '(0 a b d)) ; => (0 A B)
+(distributive-p *completion*)             ; => T, NIL
+```
+
+One element was missing, between the two pairs. This is the Dedekind–MacNeille
+completion. The library's bits are close to it: they keep each element as the irreducible
+elements below it.
 
 ## Probabilities on a cube
 

@@ -163,6 +163,13 @@ squared norm of the sum of their vectors B A psi."
                             (and (equal x '(:not :b)) (equal y '(:not :a))))))
   "The hexagon O6.")
 
+(defparameter *crown*
+  (make-multilattice '(0 a b c d 1)
+                     (lambda (x y)
+                       (or (eql x y) (eql x 0) (eql y 1)
+                           (and (member x '(a b)) (member y '(c d)) t))))
+  "The poset with a and b both below c and d, between a zero and a unit.")
+
 (defparameter *superpositions*
   (superposition-hyperlattice
    (make-quantum-lattice (horizontal-lattice 2)
@@ -250,6 +257,11 @@ is 0.")
                          :note (let ((q (make-quantum-measure-hyperlattice
                                          (boolean-lattice 4) #'history-measure)))
                                  (lambda (x) (princ-to-string (quantum-measure q x)))))
+                   (list "crown" *crown* (lambda (x) (format nil "~(~A~)" x))
+                         "Hasse diagram of the poset with a and b both below c and d, between a zero and a unit")
+                   (list "crown-join" *crown* (lambda (x) (format nil "~(~A~)" x))
+                         "Hasse diagram of the poset with a and b both below c and d, between a zero and a unit, with the minimal upper bounds of a and b marked: c and d"
+                         :mark (member-mark (join-set *crown* 'a 'b)))
                    (list "mo2" (horizontal-lattice 2) #'pasted-label
                          "Hasse diagram of MO2: 0, the atoms 1, 1', 2 and 2', and the unit")
                    (list "mo2-qubit" (horizontal-lattice 2) #'pasted-label

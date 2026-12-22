@@ -170,7 +170,7 @@ axioms (and law) allow, and backtracks when associativity fails."
     (make-hyperlattice (iota n)
                        (lambda (a b) (members (aref table a b) n))
                        (lambda (a b) (model-meet m a b))
-                       :test 'eql :check check)))
+                       :test 'eql :check check :strong nil)))
 
 (defun probability-function (p)
   "The probability vector P as a function of an element index."

@@ -3,27 +3,50 @@
 ;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 ;;;;
-;;;; The structure has infinitely many elements, so it holds no table. An
-;;;; operation computes its result when it is asked. That the axioms hold is
-;;;; Theorem 1 of the 1.6.0 milestone in ROADMAP.md; no constructor checks them.
+;;;; A structure here has infinitely many elements in every dimension above 1, so
+;;;; its encoding, a PROJECTION-SPACE, lists none. An operation computes its result
+;;;; when it is asked. That the axioms hold is Theorem 1 of the 1.6.0 milestone in
+;;;; ROADMAP.md; no constructor checks them.
 
 (in-package #:hyperlattices/projection-hyperlattice)
 
-(defclass projection-hyperlattice ()
+(defclass projection-space (structure-encoding)
   ((factors :initarg :factors :reader factor-dimensions
             :documentation "List of the dimensions of the factors, from left to right.")
-   (encoding :initarg :encoding :reader %structure-encoding
-             :documentation "Name of the class that keeps the bases of its projections."))
+   (basis-encoding :initarg :basis-encoding :reader space-basis-encoding
+                   :documentation "Name of the class that keeps the bases of the projections.")
+   (support :initarg :support :initform nil :reader space-support
+            :documentation "Canonical basis of the range of the density matrix, or NIL when there is
+no state.")
+   (weights :initarg :weights :initform nil :reader space-weights
+            :documentation "The density matrix in terms of that basis, or NIL."))
+  (:documentation "The projections on a tensor product of finite-dimensional complex spaces, each
+kept as a basis, with their order and their meet."))
+
+(defclass projection-structure (poset) ()
+  (:documentation "A structure on all projections of a space, with their order, their meet and
+their orthocomplement, whatever its join is. Abstract, and the class above
+PROJECTION-HYPERLATTICE and PROJECTION-LATTICE."))
+
+(defmethod factor-dimensions ((object projection-structure))
+  "Those of the space."
+  (factor-dimensions (encoding object)))
+
+(defun %structure-encoding (structure)
+  "The name of the encoding of the bases of STRUCTURE."
+  (space-basis-encoding (encoding structure)))
+
+(defclass projection-hyperlattice (projection-structure orthomodular-hyperlattice) ()
   (:documentation "The projections on a tensor product of finite-dimensional complex spaces,
 ordered by their ranges, with the intersection for the meet and the
 superposition join: Z is in X join Y when any two of the three span the same
 subspace. Make instances with MAKE-PROJECTION-HYPERLATTICE."))
 
-(defclass projection-lattice (projection-hyperlattice) ()
+(defclass projection-lattice (projection-structure orthomodular-lattice) ()
   (:documentation "The same projections with the span for a single-valued join: a modular
 ortholattice. Make instances with MAKE-PROJECTION-LATTICE."))
 
-(defmethod print-object ((structure projection-hyperlattice) stream)
+(defmethod print-object ((structure projection-structure) stream)
   "Print the factors."
   (print-unreadable-object (structure stream :type t)
     (format stream "on ~A" (%factors-name (factor-dimensions structure)))))
@@ -38,7 +61,10 @@ ortholattice. Make instances with MAKE-PROJECTION-LATTICE."))
     (hl-error "~S is no list of one or more positive integers." factors))
   (unless (and encoding (symbolp encoding) (find-class encoding nil))
     (hl-error "~S names no encoding." encoding))
-  (make-instance class :factors (copy-list factors) :encoding encoding))
+  (make-instance class
+                 :encoding (make-instance 'projection-space
+                                          :factors (copy-list factors)
+                                          :basis-encoding encoding)))
 
 (defmethod make-projection-hyperlattice ((factors list) &key (encoding 'tensor-train))
   "One factor for each member of FACTORS."
@@ -94,14 +120,14 @@ since the lattice is modular."
                               (%check-basis structure vector)))
                         vectors)))))
 
-(defmethod product-vector ((structure projection-hyperlattice) vectors)
+(defmethod product-vector ((structure projection-structure) vectors)
   "Encode one vector for each factor."
   (unless (= (length vectors) (length (factor-dimensions structure)))
     (hl-error "~D vectors for the ~D factors of ~S."
               (length vectors) (length (factor-dimensions structure)) structure))
   (encode-product (%structure-encoding structure) (factor-dimensions structure) vectors))
 
-(defmethod superpose ((structure projection-hyperlattice) weights vectors)
+(defmethod superpose ((structure projection-structure) weights vectors)
   "Combine the vectors in one step."
   (let* ((basis (%encoded structure vectors))
          (weights (coerce weights 'simple-vector)))
@@ -112,18 +138,19 @@ since the lattice is modular."
                             (lambda (i j) (declare (ignore i)) (svref weights j)))
                    basis)))
 
-(defmethod projection-onto ((structure projection-hyperlattice) vectors)
+(defmethod projection-onto ((structure projection-structure) vectors)
   "The canonical form drops vectors that depend on others."
   (%projection (canonical-form
                 (if (listp vectors)
                     (%encoded structure vectors)
                     (%check-basis structure vectors)))))
 
-(defmethod element-p ((structure projection-hyperlattice) object)
+(defmethod encoded-element-p ((encoding projection-space) structure object)
   "A projection on the same factors, in the same encoding."
+  (declare (ignore structure))
   (and (typep object 'projection)
-       (equal (factor-dimensions object) (factor-dimensions structure))
-       (typep (%basis object) (%structure-encoding structure))))
+       (equal (factor-dimensions object) (factor-dimensions encoding))
+       (typep (%basis object) (space-basis-encoding encoding))))
 
 (defun %check-elements (structure &rest objects)
   "Signal NOT-AN-ELEMENT for the first of OBJECTS that is no element."
@@ -133,60 +160,60 @@ since the lattice is modular."
 
 ;;; Order and bounds
 
-(defmethod equal-elements-p ((structure projection-hyperlattice) x y)
+(defmethod encoded-equal-p ((encoding projection-space) structure x y)
   "Compare the canonical bases."
   (%check-elements structure x y)
   (%same-p x y))
 
-(defmethod leq ((structure projection-hyperlattice) a b)
-  "True when the range of A is inside that of B."
-  (%check-elements structure a b)
-  (%below-p a b))
+(defmethod encoded-leq ((encoding projection-space) structure x y)
+  "True when the range of X is inside that of Y."
+  (%check-elements structure x y)
+  (%below-p x y))
 
-(defmethod lt ((structure projection-hyperlattice) a b)
+(defmethod lt ((structure projection-structure) a b)
   "Compare the ranges and the ranks."
   (%check-elements structure a b)
   (and (%below-p a b)
        (/= (projection-rank a) (projection-rank b))))
 
-(defmethod bottom ((structure projection-hyperlattice))
+(defmethod bottom ((structure projection-structure))
   "The projection onto 0."
   (projection-onto structure '()))
 
-(defmethod top ((structure projection-hyperlattice))
+(defmethod top ((structure projection-structure))
   "The identity."
   (%perp-of (bottom structure)))
 
-(defmethod bounded-p ((structure projection-hyperlattice))
+(defmethod bounded-p ((structure projection-structure))
   "True: 0 and 1 are projections."
   t)
 
-(defmethod height ((structure projection-hyperlattice))
+(defmethod height ((structure projection-structure))
   "The dimension of the space."
   (%dimension structure))
 
 ;;; Operations
 
-(defmethod meet ((structure projection-hyperlattice) a b)
+(defmethod encoded-meet ((encoding projection-space) structure x y)
   "The projection onto the intersection of the ranges."
-  (%check-elements structure a b)
-  (%meet-of a b))
+  (%check-elements structure x y)
+  (%meet-of x y))
 
-(defmethod meet-set ((structure projection-hyperlattice) a b)
+(defmethod encoded-meet-set ((encoding projection-space) structure x y)
   "The meet is single-valued."
-  (list (meet structure a b)))
+  (list (encoded-meet encoding structure x y)))
 
-(defmethod orthocomplement ((structure projection-hyperlattice) x)
+(defmethod orthocomplement ((structure projection-structure) x)
   "1 - X."
   (%check-elements structure x)
   (%perp-of x))
 
-(defmethod orthogonal-p ((structure projection-hyperlattice) x y)
+(defmethod orthogonal-p ((structure projection-structure) x y)
   "True when X <= Y'."
   (%check-elements structure x y)
   (%below-p x (%perp-of y)))
 
-(defmethod commutes-p ((structure projection-hyperlattice) x y)
+(defmethod commutes-p ((structure projection-structure) x y)
   "True when the operators commute, which is when X is the span of X meet Y and
 X meet Y'."
   (%check-elements structure x y)
@@ -239,18 +266,18 @@ them are in the join."
   (%check-elements structure a b)
   (%span-of a b))
 
-(defmethod associativity-witness ((structure projection-hyperlattice) x y w z)
+(defmethod associativity-witness ((structure projection-structure) x y w z)
   "The V of the proof of Theorem 1: (Y + W) meet (X + Z)."
   (%check-elements structure x y w z)
   (%meet-of (%span-of y w) (%span-of x z)))
 
 ;;; Laws, which hold by theorem
 
-(defmethod strong-p ((structure projection-hyperlattice))
+(defmethod strong-p ((structure projection-structure))
   "True: Y in X join Y says that Y + X = Y."
   t)
 
-(defmethod konstantinidou-mittas-p ((structure projection-hyperlattice))
+(defmethod konstantinidou-mittas-p ((structure projection-structure))
   "True, as STRONG-P is, since the join is commutative."
   t)
 
@@ -289,20 +316,20 @@ orthogonal vectors, with the rays of both."
 
 ;;; Keys and streams
 
-(defmethod write-element ((structure projection-hyperlattice) element sink)
+(defmethod write-element ((structure projection-structure) element sink)
   "One octet for which subspace the basis spans, and then the basis."
   (%check-elements structure element)
   (funcall sink (if (%complement-p element) 1 0))
   (write-basis (%basis element) sink)
   element)
 
-(defmethod read-element ((structure projection-hyperlattice) source)
+(defmethod read-element ((structure projection-structure) source)
   "Read what WRITE-ELEMENT sent, and bring it into canonical form."
   (let* ((complement (funcall source))
          (basis (%check-basis structure (read-basis (%structure-encoding structure) source))))
     (%projection (canonical-form basis) (= 1 complement))))
 
-(defmethod element-key ((structure projection-hyperlattice) element)
+(defmethod element-key ((structure projection-structure) element)
   "The octets of WRITE-ELEMENT as the digits of one integer in base 256, with a 1
 in front, since the first may be 0."
   (let ((octets (make-array 64 :element-type '(unsigned-byte 8) :adjustable t :fill-pointer 0)))

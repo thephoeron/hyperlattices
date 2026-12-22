@@ -6,30 +6,37 @@
 ;;;; The order is x <= y iff x is in (x meet y). For hyperlattices this is
 ;;;; x meet y = x, a partial order because (L, meet) is a semilattice. For an
 ;;;; m-hyperlattice it recovers the given preorder (Morgado). For a general
-;;;; superlattice it need not be a partial order; the chain and antichain
-;;;; functions assume it is.
+;;;; superlattice it need not be transitive; the functions on covers, chains
+;;;; and antichains signal an error when it isn't.
 
 (in-package #:hyperlattices/finite-hyperstructure)
 
 (declaim (inline %leq %lt))
 
 (defun %leq (structure i j)
-  (logbitp i (%ref (meet-table structure) (%cardinality structure) i j)))
+  "True when the element with index I is below or equal to the one with J."
+  (%below-p (encoding structure) i j))
 
 (defun %lt (structure i j)
+  "True when the element with index I is strictly below the one with J."
   (and (%leq structure i j) (not (%leq structure j i))))
 
-(defmethod leq ((structure finite-hyperstructure) a b)
-  (%leq structure (element-index structure a) (element-index structure b)))
+(defun %upper-rows (structure)
+  "Simple vector; entry I is the bitset of the J with I <= J."
+  (%rows (%cardinality structure) (lambda (i j) (%leq structure i j))))
 
-(defmethod lt ((structure finite-hyperstructure) a b)
-  (%lt structure (element-index structure a) (element-index structure b)))
+(defun %require-order (structure)
+  "Signal HYPERLATTICE-ERROR unless <= is reflexive and transitive on STRUCTURE,
+so that < has no cycles."
+  (let ((witness (%row-preorder-witness (%upper-rows structure))))
+    (when witness
+      (hl-error "~S has no order: <= is not ~:[reflexive at ~S~;transitive through ~S <= ~S~]."
+                structure (rest witness)
+                (index-element structure (first witness))
+                (index-element structure (first (last witness)))))))
 
-(defmethod join-leq ((structure finite-hyperstructure) a b)
-  (logbitp (element-index structure b)
-           (%op structure (join-table structure) a b)))
-
-(defmethod covers ((structure finite-hyperstructure))
+(defmethod covers ((structure encoded-set))
+  (%require-order structure)
   (let ((n (%cardinality structure))
         (result '()))
     (dotimes (i n (nreverse result))
@@ -48,28 +55,56 @@
             return (values (index-element structure i) t)
           finally (return (values nil nil)))))
 
-(defmethod bottom ((structure finite-hyperstructure))
+(defmethod bottom ((structure encoded-set))
   (%extremum structure t))
 
-(defmethod top ((structure finite-hyperstructure))
+(defmethod top ((structure encoded-set))
   (%extremum structure nil))
 
-(defmethod bounded-p ((structure finite-hyperstructure))
+(defmethod bounded-p ((structure encoded-set))
   (and (nth-value 1 (bottom structure)) (nth-value 1 (top structure)) t))
 
-(defmethod principal-ideal ((structure finite-hyperstructure) a)
+(defun %extremum-witness (structure below-p)
+  "NIL when some element of STRUCTURE is below every other in BELOW-P, a predicate
+of two indices. Otherwise a pair (i j) with j not above i, where i has nothing
+strictly below it when BELOW-P is an order."
+  (let ((least 0)
+        (n (%cardinality structure)))
+    (dotimes (j n)
+      (when (and (funcall below-p j least) (not (funcall below-p least j)))
+        (setf least j)))
+    (if (dotimes (i n)
+          (when (loop for j below n always (funcall below-p i j))
+            (return t)))
+        nil
+        (list least (or (position-if-not (lambda (j) (funcall below-p least j))
+                                         (loop for j below n collect j))
+                        least)))))
+
+(defun %bounded-witness (structure)
+  "Two elements with none below them both when STRUCTURE has no zero, or else two
+with none above them both when it has no unit, or NIL."
+  (or (%extremum-witness structure (lambda (i j) (%leq structure i j)))
+      (%extremum-witness structure (lambda (i j) (%leq structure j i)))))
+
+(setf (gethash :bounded *axioms*)
+      (cons "there is a zero below every element and a unit above every element"
+            #'%bounded-witness))
+
+(defmethod principal-ideal ((structure encoded-set) a)
   (let ((i (element-index structure a)))
     (loop for j below (%cardinality structure)
           when (%leq structure j i) collect (index-element structure j))))
 
-(defmethod principal-filter ((structure finite-hyperstructure) a)
+(defmethod principal-filter ((structure encoded-set) a)
   (let ((i (element-index structure a)))
     (loop for j below (%cardinality structure)
           when (%leq structure i j) collect (index-element structure j))))
 
 ;;; Chains
 
-(defmethod longest-chain ((structure finite-hyperstructure))
+(defmethod longest-chain ((structure encoded-set))
+  (%require-order structure)
   (let* ((n (%cardinality structure))
          ;; Sorting by the number of elements strictly below is a linear
          ;; extension: x < y implies x has strictly fewer elements below it.
@@ -92,7 +127,7 @@
               collect (index-element structure i) into chain
               finally (return (nreverse chain)))))))
 
-(defmethod height ((structure finite-hyperstructure))
+(defmethod height ((structure encoded-set))
   (1- (length (longest-chain structure))))
 
 ;;; Antichains, by Dilworth's theorem through a maximum bipartite matching
@@ -123,7 +158,8 @@ vectors MATCH-LEFT (left i -> right j) and MATCH-RIGHT (right j -> left i)."
         (augment i (make-array n :initial-element nil))))
     (values match-left match-right)))
 
-(defmethod maximum-antichain ((structure finite-hyperstructure))
+(defmethod maximum-antichain ((structure encoded-set))
+  (%require-order structure)
   (let* ((n (%cardinality structure))
          (successors (%strict-successors structure)))
     (multiple-value-bind (match-left match-right) (%maximum-matching n successors)
@@ -148,5 +184,5 @@ vectors MATCH-LEFT (left i -> right j) and MATCH-RIGHT (right j -> left i)."
               when (and (svref left-reached i) (not (svref right-reached i)))
                 collect (index-element structure i))))))
 
-(defmethod width ((structure finite-hyperstructure))
+(defmethod width ((structure encoded-set))
   (length (maximum-antichain structure)))

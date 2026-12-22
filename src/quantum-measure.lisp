@@ -45,40 +45,48 @@
 ;;; Classes
 
 (defclass quantum-measure-hyperlattice (hyperlattice)
-  ((measures :initarg :measures :reader measure-vector
-             :documentation "Simple vector of rationals; entry I is the quantum measure of element I.")
-   (reading :initarg :reading :initform :least :reader measure-reading
+  ((reading :initarg :reading :initform :least :reader measure-reading
             :documentation "The reading of the third sum rule on joins: :LEAST or :EVERY."))
-  (:documentation "A finite bounded join hyperlattice with a quantum measure mu (Sorkin 1994):
+  (:documentation "A bounded join hyperlattice with a quantum measure mu (Sorkin 1994):
 mu(0) = 0, mu(1) = 1, mu >= 0 and I3 = 0 on every triple of non-zero elements
 with pairwise meets 0, under its reading. Make instances with
 MAKE-QUANTUM-MEASURE-HYPERLATTICE."))
 
-(defclass quantum-measure-lattice (lattice quantum-measure-hyperlattice)
+(defclass strong-quantum-measure-hyperlattice (quantum-measure-hyperlattice strong-hyperlattice)
   ()
-  (:documentation "A finite lattice with a quantum measure. Every join is one element, so
+  (:documentation "A QUANTUM-MEASURE-HYPERLATTICE that is strong. MAKE-QUANTUM-MEASURE-HYPERLATTICE
+makes one from a STRONG-HYPERLATTICE."))
+
+(defclass quantum-measure-lattice (lattice strong-quantum-measure-hyperlattice)
+  ()
+  (:documentation "A lattice with a quantum measure. Every join is one element, so
 the two readings agree. Make instances with MAKE-QUANTUM-MEASURE-HYPERLATTICE
 on a LATTICE."))
 
 (defclass decoherence-hyperlattice (quantum-measure-hyperlattice)
-  ((decoherence :initarg :decoherence :reader decoherence-matrix
-                :documentation "Simple vector of complex rationals; entry I*N+J is D(i, j)."))
+  ()
   (:default-initargs :reading :every)
-  (:documentation "A finite bounded join hyperlattice with a decoherence functional D:
+  (:documentation "A bounded join hyperlattice with a decoherence functional D:
 Hermitian, additive in each argument on disjoint pairs for every element of
 their join, D(0, z) = 0, and giving the quantum measure mu(x) = D(x, x), which
 must satisfy the axioms of a QUANTUM-MEASURE-HYPERLATTICE under reading
 :EVERY. Make instances with MAKE-DECOHERENCE-HYPERLATTICE."))
 
-(defclass decoherence-lattice (quantum-measure-lattice decoherence-hyperlattice)
+(defclass strong-decoherence-hyperlattice
+    (decoherence-hyperlattice strong-quantum-measure-hyperlattice)
   ()
-  (:documentation "A finite lattice with a decoherence functional. Make instances with
+  (:documentation "A DECOHERENCE-HYPERLATTICE that is strong. MAKE-DECOHERENCE-HYPERLATTICE makes
+one from a STRONG-HYPERLATTICE."))
+
+(defclass decoherence-lattice (quantum-measure-lattice strong-decoherence-hyperlattice)
+  ()
+  (:documentation "A lattice with a decoherence functional. Make instances with
 MAKE-DECOHERENCE-HYPERLATTICE on a LATTICE."))
 
 (defmethod required-axioms append ((structure quantum-measure-hyperlattice))
-  "A quantum measure adds mu(0) = 0 and mu(1) = 1, mu >= 0 and the third sum
-rule to a hyperlattice's axioms."
-  '(:measure-normalized :measure-non-negative :third-sum-rule))
+  "A quantum measure adds a zero and a unit, mu(0) = 0 and mu(1) = 1, mu >= 0 and
+the third sum rule to a hyperlattice's axioms."
+  '(:bounded :measure-normalized :measure-non-negative :third-sum-rule))
 
 (defmethod required-axioms append ((structure decoherence-hyperlattice))
   "A decoherence functional adds Hermitian symmetry and additivity in each
@@ -90,15 +98,14 @@ argument to the axioms of the quantum measure on its diagonal."
 (defun %join-bitset (structure indices)
   "The bitset of the join of the elements with INDICES, a non-empty list:
 the union of w join c over w in the join of the others."
-  (let ((table (join-table structure))
-        (n (%cardinality structure)))
-    (reduce (lambda (set i) (%extend table n set (bit-singleton i)))
+  (let ((joins (join-operation structure)))
+    (reduce (lambda (set i) (%extend joins set (bit-singleton i)))
             (rest indices)
             :initial-value (bit-singleton (first indices)))))
 
 (defun %measures-on (structure set)
   "The measures of the members of the bitset SET, as a list."
-  (let ((mu (measure-vector structure)))
+  (let ((mu (values-vector structure)))
     (mapcar (lambda (i) (svref mu i)) (bitset-indices set))))
 
 (defun %sums (sets)
@@ -132,7 +139,7 @@ the values over every choice of an element from each join."
 (defun %measure-normalized-witness (structure)
   "The zero, if its measure is not 0, or else the unit, if its measure is
 not 1, as a one-element list, or NIL."
-  (let ((mu (measure-vector structure))
+  (let ((mu (values-vector structure))
         (zero (%zero structure))
         (unit (%unit structure)))
     (cond ((/= 0 (svref mu zero)) (list zero))
@@ -141,7 +148,7 @@ not 1, as a one-element list, or NIL."
 
 (defun %measure-non-negative-witness (structure)
   "An element whose measure is negative, as a one-element list, or NIL."
-  (let ((mu (measure-vector structure)))
+  (let ((mu (values-vector structure)))
     (dotimes (i (%cardinality structure) nil)
       (when (minusp (svref mu i))
         (return (list i))))))
@@ -194,7 +201,7 @@ D(w, z) /= D(x, z) + D(y, z), or NIL."
     (dotimes (x n nil)
       (loop for y from (1+ x) below n
             when (and (/= x zero) (/= y zero) (= zero (%meet structure x y)))
-              do (dolist (w (bitset-indices (%ref (join-table structure) n x y)))
+              do (dolist (w (bitset-indices (operation-set (join-operation structure) x y)))
                    (dotimes (z n)
                      (unless (= (%ref d n w z) (+ (%ref d n x z) (%ref d n y z)))
                        (return-from %decoherence-additive-witness (list x y w z)))))))))
@@ -276,33 +283,28 @@ complex rationals."
         (hl-error "D(~S, ~S) must be a rational or a complex rational, not ~S."
                   (svref carrier (floor k n)) (svref carrier (mod k n)) (svref vector k))))))
 
-(defun %quantum-measure-structure (class hyperlattice &rest initargs)
-  "An instance of CLASS on the tables of HYPERLATTICE, with INITARGS."
-  (apply #'make-instance class
-         :elements (elements-vector hyperlattice)
-         :index (index-table hyperlattice)
-         :test (carrier-test hyperlattice)
-         :join-table (join-table hyperlattice)
-         :meet-table (meet-table hyperlattice)
-         :extra-axioms (extra-axioms hyperlattice)
-         initargs))
-
 (defun %measure-class (hyperlattice)
-  "QUANTUM-MEASURE-LATTICE for a lattice, QUANTUM-MEASURE-HYPERLATTICE otherwise."
-  (if (typep hyperlattice 'lattice) 'quantum-measure-lattice 'quantum-measure-hyperlattice))
+  "The class of a quantum measure on HYPERLATTICE."
+  (typecase hyperlattice
+    (lattice 'quantum-measure-lattice)
+    (strong-hyperlattice 'strong-quantum-measure-hyperlattice)
+    (t 'quantum-measure-hyperlattice)))
 
 (defun %decoherence-class (hyperlattice)
-  "DECOHERENCE-LATTICE for a lattice, DECOHERENCE-HYPERLATTICE otherwise."
-  (if (typep hyperlattice 'lattice) 'decoherence-lattice 'decoherence-hyperlattice))
+  "The class of a decoherence functional on HYPERLATTICE."
+  (typecase hyperlattice
+    (lattice 'decoherence-lattice)
+    (strong-hyperlattice 'strong-decoherence-hyperlattice)
+    (t 'decoherence-hyperlattice)))
 
 (defun %unchecked-measure-structure (hyperlattice measure reading)
   "An unchecked quantum measure structure of MEASURE on HYPERLATTICE."
   (check-type measure (or function list))
   (%check-measure-reading reading)
   (%check-bounded-structure hyperlattice)
-  (%quantum-measure-structure (%measure-class hyperlattice) hyperlattice
-                              :measures (%measure-vector hyperlattice measure)
-                              :reading reading))
+  (%derive (%measure-class hyperlattice) hyperlattice
+           (list :values (%measure-vector hyperlattice measure))
+           :reading reading))
 
 (defmethod make-quantum-measure-hyperlattice ((hyperlattice hyperlattice) measure
                                               &key (reading :least) (check t))
@@ -334,8 +336,9 @@ measures are the real parts of the diagonal of D."
          (mu (make-array n)))
     (dotimes (i n)
       (setf (svref mu i) (realpart (%ref d n i i))))
-    (%quantum-measure-structure (%decoherence-class hyperlattice) hyperlattice
-                                :decoherence d :measures mu :reading :every)))
+    (%derive (%decoherence-class hyperlattice) hyperlattice
+             (list :functional (make-state-vectors n d) :values mu)
+             :reading :every)))
 
 (defmethod make-decoherence-hyperlattice ((hyperlattice hyperlattice) functional &key (check t))
   "Check FUNCTIONAL and that HYPERLATTICE is bounded, then make the decoherence
@@ -360,11 +363,11 @@ on an unchecked instance, and name the first axiom that fails."
 
 (defmethod quantum-measure ((structure quantum-measure-hyperlattice) x)
   "The quantum measure of X, from the measure vector."
-  (svref (measure-vector structure) (element-index structure x)))
+  (svref (values-vector structure) (element-index structure x)))
 
 (defmethod quantum-measures ((structure quantum-measure-hyperlattice))
   "A fresh alist of (element . quantum measure), in carrier order."
-  (map 'list #'cons (elements-vector structure) (measure-vector structure)))
+  (map 'list #'cons (elements-vector structure) (values-vector structure)))
 
 (defmethod interference ((structure quantum-measure-hyperlattice) &rest elements)
   "Check that ELEMENTS are non-zero with pairwise meets 0, then compute I_n."
@@ -385,9 +388,8 @@ on an unchecked instance, and name the first axiom that fails."
       (values least every))))
 
 (defmethod decoherence ((structure decoherence-hyperlattice) x y)
-  "D(X, Y), from the decoherence matrix."
-  (%ref (decoherence-matrix structure) (%cardinality structure)
-        (element-index structure x) (element-index structure y)))
+  "D(X, Y), from the state vectors."
+  (%decoherence structure (element-index structure x) (element-index structure y)))
 
 ;;; Strong positivity (Martin, O'Connor and Sorkin 2005, Definition 1)
 

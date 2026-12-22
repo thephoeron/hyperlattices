@@ -15,8 +15,8 @@ the span:
 
 This is the postulate of milestone 1.6.0 of
 [ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md),
-not a published definition. It has the axioms of an orthomodular hyperlattice,
-apart from being finite. The roadmap has the proof, and says in what sense its
+not a published definition. It is an orthomodular hyperlattice with infinitely many
+elements. The roadmap has the proof, and says in what sense its
 events, states and dynamics are those of quantum mechanics.
 
 ![Hasse diagram of the projections of a qubit along three axes, with those in the join of |0> and |1> marked: |+>, |->, |+i>, |-i> and 1](assets/images/hasse/qubit-projections.svg)
@@ -24,26 +24,31 @@ events, states and dynamics are those of quantum mechanics.
 These are eight of the projections of a qubit. The marked ones are in
 |0⟩ ∨ |1⟩: every superposition of the two, and the identity.
 
-**Computed, not tabulated.** The other types of this library list their
-elements in tables. This one has infinitely many, so it computes an operation
-when it is asked for, and [`elements`](finite-hyperstructure.md) and
-`cardinality` don't apply to it. The join is a set that it can test, with
+**Computed, not listed.** The other types of this library list their elements. This
+one has infinitely many, so it computes an operation when it is asked for.
+[`elements`](finite-hyperstructure.md), `cardinality` and every other function that
+goes through a whole carrier signal [`not-enumerable`](conditions.md). The join is a set that it can test, with
 [`in-join-p`](finite-hyperstructure.md), but not list. No constructor checks an
 axiom, since they hold for every dimension.
 
 **Exact.** The entries of vectors are rationals and complex rationals, such as
 `#C(3/5 4/5)`. Vectors need not be normalized, so |+⟩ is `(1 1)`.
 
-**The classes** share the generic functions of the finite types, but are not
-subclasses of [`hyperlattice`](hyperlattice.md) or [`lattice`](lattice.md),
-whose instances hold tables:
+**The classes** are types of the hierarchy like any other. The projections with the
+superposition join are an [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md),
+and those with the span an [`orthomodular-lattice`](ortholattice.md). With a density
+matrix they are a
+[`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md) and a
+[`decoherence-quantum-lattice`](quantum-lattice.md). The two joins differ, so neither
+kind is a subclass of the other. What they share, the order, the meet and the
+orthocomplement, is in the abstract class `projection-structure`:
 
 ```
-projection-hyperlattice
-├── projection-lattice
-│   └── projection-quantum-lattice
-└── projection-quantum-hyperlattice
-    └── projection-quantum-lattice
+projection-structure
+├── projection-hyperlattice                 also under orthomodular-hyperlattice
+│   └── projection-quantum-hyperlattice     also under decoherence-quantum-hyperlattice
+└── projection-lattice                      also under orthomodular-lattice
+    └── projection-quantum-lattice          also under decoherence-quantum-lattice
 projection
 projection-index
 ```
@@ -63,6 +68,20 @@ The examples use a qubit, and a register of three:
 ```
 
 ## The classes
+
+### `projection-structure`
+
+All projections on a space, whatever their join is. Abstract: a method on it runs for
+all four classes below. It is a [`poset`](poset.md).
+
+```lisp
+(typep *qubit* 'orthomodular-hyperlattice)     ; => T
+(typep (make-projection-lattice 2) 'lattice)   ; => T
+(typep (make-projection-lattice 2) 'projection-hyperlattice)  ; => NIL
+(handler-case (elements *qubit*)
+  (not-enumerable () :not-enumerable))
+;; => :NOT-ENUMERABLE
+```
 
 ### `projection-hyperlattice`
 

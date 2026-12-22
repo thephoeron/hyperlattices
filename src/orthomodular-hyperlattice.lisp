@@ -25,23 +25,18 @@
 
 ;;; The class
 
-(defclass orthomodular-hyperlattice (hyperlattice)
-  ((orthocomplements :initarg :orthocomplements :reader orthocomplement-vector
-                     :documentation "Simple vector of indices; entry I is the index of the orthocomplement of element I.")
-   (lattice-joins :documentation "Simple vector; entry I*N+J is the bitset of the join of I and J in the
-lattice of the meet. Computed when first asked for. Not used in a lattice,
-whose own join table it would repeat."))
-  (:documentation "A finite strong hyperlattice whose meet gives an orthomodular lattice L with
+(defclass orthomodular-hyperlattice (strong-hyperlattice)
+  ()
+  (:documentation "A strong hyperlattice whose meet gives an orthomodular lattice L with
 the orthocomplement x', and in which x v y holds the join of x and y in L
 whenever x <= y'. Make instances with MAKE-ORTHOMODULAR-HYPERLATTICE,
 UPSET-HYPERLATTICE or SUPERPOSITION-HYPERLATTICE."))
 
 (defmethod required-axioms append ((structure orthomodular-hyperlattice))
-  "An orthomodular hyperlattice is strong, and adds the axioms of an
-orthomodular lattice, asked of the lattice of its meet, and that joins of
-orthogonal elements hold their join in that lattice."
-  '(:strong
-    :orthocomplement-involution :orthocomplement-order-reversing :orthocomplement-complement
+  "An orthomodular hyperlattice adds a zero and a unit, the axioms of an orthomodular lattice, asked
+of the lattice of its meet, and that joins of orthogonal elements hold their join
+in that lattice, to those of a strong hyperlattice."
+  '(:bounded :orthocomplement-involution :orthocomplement-order-reversing :orthocomplement-complement
     :orthomodular :orthogonal-join))
 
 ;;; Index-level helpers, shared with the ortholattices
@@ -60,65 +55,63 @@ the one with index J."
 ;;; The lattice of the meet
 
 (defun %least-upper-bounds (structure)
-  "The join table of the lattice whose order is the meet order of STRUCTURE.
-The upper bounds of i and j are the elements above both, and their least
-element, when there is one, is the element that has exactly those above it."
-  (let* ((n (%cardinality structure))
-         (indices (make-array n))
-         (least (make-hash-table))
-         (table (make-array (* n n))))
+  "The join operation of the lattice whose order is the meet order of STRUCTURE,
+for a structure made without a check whose meet gives no partial order. The
+upper bounds of i and j are the elements above both, and their least element,
+when there is one, is the element that has exactly those above it."
+  (let* ((above (%upper-rows structure))
+         (n (length above))
+         (least (make-hash-table)))
     (dotimes (i n)
-      (setf (svref indices i) i))
-    (let ((above (%relation-rows indices (lambda (i j) (%leq structure i j)))))
-      (dotimes (i n)
-        (setf (gethash (svref above i) least) i))
-      (dotimes (i n table)
-        (dotimes (j n)
-          (let ((k (gethash (logand (svref above i) (svref above j)) least)))
-            (unless k
-              (hl-error "~S and ~S have no least upper bound in the order of the meet of ~S."
-                        (index-element structure i) (index-element structure j) structure))
-            (setf (svref table (+ (* i n) j)) (bit-singleton k))))))))
+      (setf (gethash (svref above i) least) i))
+    (%store-elements n (lambda (i j)
+                         (or (gethash (logand (svref above i) (svref above j)) least)
+                             (%no-least-upper-bound structure i j))))))
 
-(defgeneric lattice-join-table (structure)
-  (:documentation "The join table of the lattice of the meet of STRUCTURE."))
+(defun %no-least-upper-bound (structure i j)
+  "Signal HYPERLATTICE-ERROR for the elements of STRUCTURE with indices I and J."
+  (hl-error "~S and ~S have no least upper bound in the order of the meet of ~S."
+            (index-element structure i) (index-element structure j) structure))
 
-(defmethod lattice-join-table ((structure orthomodular-hyperlattice))
-  "The table is computed once."
-  (if (slot-boundp structure 'lattice-joins)
-      (slot-value structure 'lattice-joins)
-      (setf (slot-value structure 'lattice-joins) (%least-upper-bounds structure))))
+(defgeneric lattice-join-operation (structure)
+  (:documentation "The join operation of the lattice of the meet of STRUCTURE."))
 
-(defmethod lattice-join-table ((structure lattice))
+(defmethod lattice-join-operation ((structure orthomodular-hyperlattice))
+  "The least upper bounds in the order, which must all exist."
+  (let ((order (encoded-order (encoding structure))))
+    (if (typep order 'relation-rows)
+        (or (row-joins order)
+            (setf (row-joins order) (%least-upper-bounds structure)))
+        (let ((missing (missing-bound (order-joins order))))
+          (when missing
+            (apply #'%no-least-upper-bound structure missing))
+          (order-joins order)))))
+
+(defmethod lattice-join-operation ((structure lattice))
   "A lattice is the lattice of its own meet."
-  (join-table structure))
+  (join-operation structure))
 
 (defun %lattice-join (structure i j)
   "Index of the join, in the lattice of the meet of STRUCTURE, of the elements
 with indices I and J."
-  (singleton-index (%ref (lattice-join-table structure) (%cardinality structure) i j)))
+  (operation-index (lattice-join-operation structure) i j))
 
 (defun %rejoin (class structure joins &rest initargs)
-  "An instance of CLASS with the carrier, the meet and the orthocomplement of
-STRUCTURE, the join table JOINS, and INITARGS."
+  "An instance of CLASS like STRUCTURE but with the operation JOINS for its join,
+and with INITARGS. It has no extra axioms unless INITARGS name them."
   (apply #'make-instance class
-         :elements (elements-vector structure)
-         :index (index-table structure)
-         :test (carrier-test structure)
-         :join-table joins
-         :meet-table (meet-table structure)
-         :orthocomplements (orthocomplement-vector structure)
+         :encoding (%changed-encoding (encoding structure) :joins joins)
          initargs))
 
 (defgeneric %with-joins (lattice joins &key extra-axioms check)
   (:documentation "The hyperlattice with the carrier, the meet and the orthocomplement of the
 orthomodular LATTICE, and its state or decoherence functional when it has one,
-with JOINS for its join table."))
+with the operation JOINS for its join."))
 
 (defmethod meet-lattice ((structure orthomodular-hyperlattice))
   "The orthomodular lattice L, with no state."
   (%rejoin 'hyperlattices/ortholattice:orthomodular-lattice structure
-           (lattice-join-table structure)))
+           (lattice-join-operation structure)))
 
 ;;; The axiom on joins of orthogonal elements
 
@@ -127,8 +120,7 @@ with JOINS for its join table."))
 NIL."
   (%pair-witness s (lambda (i j)
                      (or (not (%orthogonal s i j))
-                         (logbitp (%lattice-join s i j)
-                                  (%ref (join-table s) (%cardinality s) i j))))))
+                         (operation-member-p (join-operation s) (%lattice-join s i j) i j)))))
 
 (setf (gethash :orthogonal-join *axioms*)
       (cons "the least upper bound of x and y is in x join y when x <= y'"
@@ -143,8 +135,8 @@ make the orthomodular hyperlattice."
   (unless (bounded-p hyperlattice)
     (hl-error "~S has no ~:[zero~;unit~], so its meet gives no lattice."
               hyperlattice (nth-value 1 (bottom hyperlattice))))
-  (%refine 'orthomodular-hyperlattice hyperlattice
-           :orthocomplements (%orthocomplement-vector hyperlattice orthocomplement)
+  (%derive 'orthomodular-hyperlattice hyperlattice
+           (list :orthocomplements (%orthocomplement-vector hyperlattice orthocomplement))
            :check check))
 
 (defmethod make-orthomodular-hyperlattice ((lattice lattice) orthocomplement &key (check t))
@@ -158,7 +150,7 @@ make the orthomodular hyperlattice."
   (index-element structure (%perp structure (element-index structure x))))
 
 (defmethod orthogonal-p ((structure orthomodular-hyperlattice) x y)
-  "Check X <= Y' on the tables."
+  "Check X <= Y' on the indices."
   (%orthogonal structure (element-index structure x) (element-index structure y)))
 
 (defmethod commutes-p ((structure orthomodular-hyperlattice) x y)
@@ -168,16 +160,14 @@ make the orthomodular hyperlattice."
 ;;; The superposition join
 
 (defun %superposition-joins (lattice)
-  "The join table of { z : x u z = y u z = x u y } on LATTICE."
-  (let* ((n (%cardinality lattice))
-         (table (make-array (* n n))))
-    (dotimes (i n table)
-      (dotimes (j n)
-        (let ((k (%join lattice i j)))
-          (setf (svref table (+ (* i n) j))
-                (loop for z below n
-                      when (and (= k (%join lattice i z)) (= k (%join lattice j z)))
-                        sum (bit-singleton z))))))))
+  "The operation { z : x u z = y u z = x u y } on LATTICE."
+  (let ((n (%cardinality lattice)))
+    (%rule-or-stored lattice #'superposition-operation
+                     (lambda (i j)
+                       (let ((k (%join lattice i j)))
+                         (loop for z below n
+                               when (and (eql k (%join lattice i z)) (eql k (%join lattice j z)))
+                                 sum (bit-singleton z)))))))
 
 (defun %check-modular (lattice)
   "Signal HYPERLATTICE-ERROR unless LATTICE is modular."
@@ -187,23 +177,19 @@ make the orthomodular hyperlattice."
                 lattice witnesses))))
 
 (defmethod superposition-hyperlattice ((lattice lattice) &key (check t))
-  "Check that LATTICE is modular, then make a strong HYPERLATTICE."
+  "Check that LATTICE is modular, then make a STRONG-HYPERLATTICE."
   (%check-modular lattice)
-  (make-instance 'hyperlattice
-                 :elements (elements-vector lattice)
-                 :index (index-table lattice)
-                 :test (carrier-test lattice)
-                 :join-table (%superposition-joins lattice)
-                 :meet-table (meet-table lattice)
-                 :extra-axioms '(:strong)
-                 :check check))
+  (%derive 'strong-hyperlattice lattice
+           (list :joins (%superposition-joins lattice))
+           :extra-axioms '()
+           :check check))
 
 ;;; Products
 
 (defun %hyperproduct (first second lattice check)
   "LATTICE, a product of the lattices of the meets of FIRST and SECOND, with the
 product of their hyperjoins."
-  (%with-joins lattice (join-table (%direct-product 'hyperlattice first second nil))
+  (%with-joins lattice (join-operation (%direct-product 'strong-hyperlattice first second nil))
                :check check))
 
 (defmethod direct-product ((first orthomodular-hyperlattice) (second orthomodular-hyperlattice)

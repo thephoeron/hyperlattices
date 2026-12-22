@@ -20,16 +20,14 @@
 ;;; The classes
 
 (defclass quantum-hyperlattice (orthomodular-hyperlattice)
-  ((state :initarg :state :reader state-vector
-          :documentation "Simple vector of rationals; entry I is the probability of element I."))
-  (:documentation "A finite orthomodular hyperlattice with a state s of the lattice of its
+  ()
+  (:documentation "An orthomodular hyperlattice with a state s of the lattice of its
 meet: s >= 0, s(0) = 0, s(1) = 1 and s(x u y) = s(x) + s(y) whenever x <= y',
 for the join x u y of that lattice. Make instances with
 MAKE-QUANTUM-HYPERLATTICE."))
 
 (defclass decoherence-quantum-hyperlattice (quantum-hyperlattice)
-  ((decoherence :initarg :decoherence :reader decoherence-matrix
-                :documentation "Simple vector of complex rationals; entry I*N+J is D(i, j)."))
+  ()
   (:documentation "A quantum hyperlattice whose state is the diagonal of a decoherence
 functional D of the lattice of its meet, as in a DECOHERENCE-QUANTUM-LATTICE.
 Make instances with MAKE-DECOHERENCE-QUANTUM-HYPERLATTICE."))
@@ -48,21 +46,18 @@ additivity on them and strong positivity to the axioms of its state."
 (defmethod meet-lattice ((structure quantum-hyperlattice))
   "The quantum lattice L with the state of STRUCTURE."
   (%rejoin 'hyperlattices/quantum-lattice:quantum-lattice structure
-           (lattice-join-table structure)
-           :state (state-vector structure)))
+           (lattice-join-operation structure)))
 
 (defmethod meet-lattice ((structure decoherence-quantum-hyperlattice))
   "The quantum lattice L with the decoherence functional of STRUCTURE."
   (%rejoin 'hyperlattices/quantum-lattice:decoherence-quantum-lattice structure
-           (lattice-join-table structure)
-           :state (state-vector structure)
-           :decoherence (decoherence-matrix structure)))
+           (lattice-join-operation structure)))
 
 ;;; Construction: make the quantum lattice, then put the hyperjoin back
 
 (defun %with-joins-of (lattice hyperlattice check)
   "LATTICE with the hyperjoin and the extra axioms of HYPERLATTICE."
-  (%with-joins lattice (join-table hyperlattice)
+  (%with-joins lattice (join-operation hyperlattice)
                :extra-axioms (extra-axioms hyperlattice)
                :check check))
 
@@ -96,16 +91,15 @@ additivity on them and strong positivity to the axioms of its state."
 
 (defmethod probability ((structure quantum-hyperlattice) x)
   "The probability of X in the state, from the state vector."
-  (svref (state-vector structure) (element-index structure x)))
+  (svref (values-vector structure) (element-index structure x)))
 
 (defmethod probabilities ((structure quantum-hyperlattice))
   "A fresh alist of (element . probability), in carrier order."
-  (map 'list #'cons (elements-vector structure) (state-vector structure)))
+  (map 'list #'cons (elements-vector structure) (values-vector structure)))
 
 (defmethod decoherence ((structure decoherence-quantum-hyperlattice) x y)
-  "D(X, Y), from the decoherence matrix."
-  (%ref (decoherence-matrix structure) (%cardinality structure)
-        (element-index structure x) (element-index structure y)))
+  "D(X, Y), from the state vectors."
+  (%decoherence structure (element-index structure x) (element-index structure y)))
 
 (defmethod conditional-quasiprobability ((structure decoherence-quantum-hyperlattice) x given)
   "D(X, GIVEN) / D(GIVEN, GIVEN), from the lattice of the meet."
@@ -120,7 +114,8 @@ additivity on them and strong positivity to the axioms of its state."
 (defmethod mix-states ((first quantum-hyperlattice) (second quantum-hyperlattice) weight)
   "Mix the states, or the decoherence functionals, on the lattice of the meet."
   (let ((mixture (mix-states (meet-lattice first) (meet-lattice second) weight)))
-    (unless (equalp (join-table first) (join-table second))
+    (unless (%same-operation-p (join-operation first) (join-operation second)
+                               (%cardinality first))
       (hl-error "~S and ~S have different joins, so they have no mixture." first second))
     (%with-joins-of mixture first nil)))
 

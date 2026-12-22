@@ -4,7 +4,7 @@
 [![CI](https://github.com/thephoeron/hyperlattices/actions/workflows/ci.yml/badge.svg)](https://github.com/thephoeron/hyperlattices/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-Finite lattices, hyperlattices, superlattices and Morgado hyperlattices for
+Posets, lattices, hyperlattices, superlattices and their quantum forms for
 Common Lisp, following the axioms of the published literature. Portable ANSI
 Common Lisp with no dependencies.
 
@@ -26,7 +26,11 @@ a set: the join of two outcomes of one measurement can hold the events that are
 superpositions of them. Version 1.6.0 adds projection hyperlattices: all
 projections on a complex space, not a finite selection, with their quantum
 states and Kirkwood–Dirac values, and the composites of such systems, entangled
-events and states included.
+events and states included. Version 2.0.0 derives the class hierarchy from the axioms of
+the types. Posets, generalized lattices and multilattices join it, a hyperlattice is
+strong unless you ask otherwise, a type may be infinite, and finite orders are kept as
+bits in place of tables. [CHANGELOG.md](./CHANGELOG.md#200---unreleased) has a guide for
+code written for 1.6.0.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -69,9 +73,9 @@ meet, and let x ∨ y be every element at or above `max(x, y)`. Then
 0 ∨ 1 = {1, 2}, and 1 ∨ 1 = {1, 2}, which contains 1 as idempotence asks. In
 this library that structure is `(upset-hyperlattice (chain-lattice 3))`.
 
-A **superlattice** makes the meet set-valued as well. This library stores each
-structure as finite tables and, by default, checks every law when you build
-one, reporting the elements that break a law if one fails.
+A **superlattice** makes the meet set-valued as well. By default this library checks
+every law when you build a structure, and reports the elements that break one when it
+fails.
 
 ### Formal definition
 
@@ -90,23 +94,39 @@ that, for all x, y, z:
 These are the four axioms as restated by Soltani Lashkenari and Davvaz (2017).
 Konstantinidou and Mittas add a fifth: x ∈ x ∨ y implies x ∧ y = y.
 Kehayopulu (2019) argues it is better treated as an additional property, and
-this library does so: `konstantinidou-mittas-p` checks it, and
-`:konstantinidou-mittas` can be required at construction. Rasouli and Davvaz
-(2010) call a hyperlattice **strong** when y ∈ x ∨ y implies x ∧ y = x.
-Whenever ∨ and ∧ are commutative the two conditions are the same one with x
-and y renamed, so on every valid structure `strong-p` and
+the class `hyperlattice` does so. Rasouli and Davvaz (2010) call a hyperlattice
+**strong** when y ∈ x ∨ y implies x ∧ y = x, so that its join and its meet give one
+order. Whenever ∨ and ∧ are commutative the two conditions are the same one
+with x and y renamed, so on every valid structure `strong-p` and
 `konstantinidou-mittas-p` agree; both names are kept because the literature
-uses both.
+uses both. `make-hyperlattice` asks for a `strong-hyperlattice`, and with
+`:strong nil` for a `hyperlattice` alone.
 
 A **superlattice** (Mittas and Konstantinidou, 1989) makes ∧ multi-valued as
-well, with idempotence and absorption read as membership. A **Morgado
+well, with idempotence and absorption read as membership. These laws give no order,
+and the superlattice of Jakubík (1994) asks for one that both operations agree on. In
+this library that is an `ordered-superlattice`, which `make-superlattice` makes unless
+told otherwise. A **Morgado
 hyperlattice** (m-hyperlattice) starts from a preorder and takes x ∨ y as the
 set of least upper bounds of {x, y} and x ∧ y as the set of greatest lower
 bounds, both required to be non-empty.
 
-Every lattice is a hyperlattice whose joins are singletons, and every
-hyperlattice is a superlattice. The classes follow that inclusion: `lattice` ⊂
-`hyperlattice` ⊂ `superlattice`, with `m-hyperlattice` beside them.
+A **poset** has an order and no operations. When a join and a meet, both multi-valued,
+agree with the order, it is a **generalized lattice**, and with the minimal upper and
+the maximal lower bounds for them it is a **multilattice** (Benado, 1955).
+
+### The types
+
+One type is under another exactly when its axioms entail the other's, for operations
+that mean the same. The diagram has the types up to lattices, the more general ones
+higher:
+
+![Hasse diagram of the types from preordered sets and hyperstructures down to lattices](./docs/assets/images/hasse/types-to-lattices.svg)
+
+[ROADMAP.md](./ROADMAP.md) has a written proof for each entailment, and the tests hold a
+counterexample for each pair of types without one. A type says which
+axioms hold, and nothing about how the elements are kept. The probabilistic and quantum
+types below have [a diagram with all 31](./docs/hyperstructure.md).
 
 ## Quick start
 
@@ -126,6 +146,7 @@ hyperlattice is a superlattice. The classes follow that inclusion: `lattice` ⊂
 (hl:join *h* :b :c)             ; signals NOT-SINGLE-VALUED
 (hl:valid-p *h*)                ; => T
 (hl:strong-p *h*)               ; => NIL
+(type-of *h*)                   ; => HYPERLATTICES/HYPERLATTICE:HYPERLATTICE
 (hl:axiom-violations *h* :axioms '(:konstantinidou-mittas))
 ;; => ((:KONSTANTINIDOU-MITTAS :B :C))
 (hl:print-tables *h*)
@@ -134,7 +155,14 @@ hyperlattice is a superlattice. The classes follow that inclusion: `lattice` ⊂
 (hl:make-hyperlattice '(0 1 2)
                       (lambda (a b) (loop for x from (max a b) to 2 collect x))
                       #'min)
-;; Constructors check every axiom and signal AXIOM-VIOLATION with witnesses.
+;; Constructors check every axiom and signal AXIOM-VIOLATION with witnesses. This
+;; one asks that the hyperlattice be strong, unless you add :STRONG NIL.
+
+;; An order that is no lattice: A and B have two nearest upper bounds
+(defun below (x y)
+  (or (eql x y) (eql x 0) (eql y 1) (and (member x '(a b)) (member y '(c d)) t)))
+(hl:maximum-antichain (hl:make-poset '(0 a b c d 1) #'below))        ; => (C D)
+(hl:join-set (hl:make-multilattice '(0 a b c d 1) #'below) 'a 'b)    ; => (C D)
 
 ;; The standard hyperlattice on a lattice: a join b = everything above a ∨ b
 (hl:upset-hyperlattice (hl:boolean-lattice 2))
@@ -198,7 +226,8 @@ default), P(x) + P(y) = P(x ∧ y) + min P on x ∨ y; `:every`, the equation fo
 every element of x ∨ y; and `:bound`, ≤ for every element of x ∨ y. This is a
 postulate of this library, not a published definition, and
 [ROADMAP.md](./ROADMAP.md) records what its brute-force checks found. Every
-probabilistic lattice is a probabilistic hyperlattice.
+probabilistic lattice is a probabilistic hyperlattice, those with reading `:every` are
+exactly the probabilistic lattices, and all are strong.
 
 ```lisp
 ;; The upset hyperlattice of the chain 0 < 1 < 2 joins x and y to every
@@ -315,8 +344,7 @@ there.
 
 The quantum types above are finite, and no finite type can be all of quantum
 mechanics. A *projection hyperlattice* holds every projection on ℂⁿ, or equally
-every subspace, with the axioms of an orthomodular hyperlattice except for being
-finite. Its events, its states tr(p ρ), the values tr(p ρ q) and its composites
+every subspace. It is an orthomodular hyperlattice with infinitely many elements. Its events, its states tr(p ρ), the values tr(p ρ q) and its composites
 are those of quantum mechanics in dimension n, in exact arithmetic on complex
 rationals. It computes an operation when asked, and tests whether an element is
 in a join instead of listing the join. [ROADMAP.md](./ROADMAP.md) has the
@@ -358,20 +386,27 @@ one. [docs/](./docs/index.md) has a page for each package.
 | Package | Exports |
 |---|---|
 | `hyperlattices/generic-interface` | One generic function for each operation, 139 in all |
-| `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` `infinite-join` and their readers |
-| `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the class every type specializes; `axiom-description` `operation-from-table` |
+| `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` `infinite-join` `not-enumerable` and their readers |
+| `hyperlattices/hyperstructure` | `hyperstructure`, the class of every type with a join and a meet |
+| `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the type of those whose elements can be listed; `axiom-description` `operation-from-table` |
+| `hyperlattices/preordered-set` | `preordered-set` `make-preordered-set` |
+| `hyperlattices/poset` | `poset` `make-poset` |
+| `hyperlattices/generalized-lattice` | `generalized-lattice` `make-generalized-lattice` |
+| `hyperlattices/multilattice` | `multilattice` `make-multilattice` |
 | `hyperlattices/superlattice` | `superlattice` `make-superlattice` |
+| `hyperlattices/ordered-superlattice` | `ordered-superlattice` |
 | `hyperlattices/hyperlattice` | `hyperlattice` `make-hyperlattice` `lashkenari-davvaz-hyperlattice` |
+| `hyperlattices/strong-hyperlattice` | `strong-hyperlattice` |
 | `hyperlattices/lattice` | `lattice` `make-lattice` `lattice-from-order` `chain-lattice` `boolean-lattice` `diamond-lattice` `pentagon-lattice` |
 | `hyperlattices/m-hyperlattice` | `m-hyperlattice` `make-m-hyperlattice` |
 | `hyperlattices/probabilistic-lattice` | `probabilistic-lattice` |
 | `hyperlattices/probabilistic-hyperlattice` | `probabilistic-hyperlattice` |
-| `hyperlattices/quantum-measure` | `quantum-measure-hyperlattice` `quantum-measure-lattice` `decoherence-hyperlattice` `decoherence-lattice` |
+| `hyperlattices/quantum-measure` | `quantum-measure-hyperlattice` `strong-quantum-measure-hyperlattice` `quantum-measure-lattice` `decoherence-hyperlattice` `strong-decoherence-hyperlattice` `decoherence-lattice` |
 | `hyperlattices/ortholattice` | `ortholattice` `orthomodular-lattice` `horizontal-lattice` `pasted-lattice` |
 | `hyperlattices/quantum-lattice` | `quantum-lattice` `decoherence-quantum-lattice` |
 | `hyperlattices/orthomodular-hyperlattice` | `orthomodular-hyperlattice` |
 | `hyperlattices/quantum-hyperlattice` | `quantum-hyperlattice` `decoherence-quantum-hyperlattice` |
-| `hyperlattices/projection-hyperlattice` | `projection-hyperlattice` `projection-lattice` `projection-quantum-hyperlattice` `projection-quantum-lattice` `projection` `projection-index` |
+| `hyperlattices/projection-hyperlattice` | `projection-structure` `projection-hyperlattice` `projection-lattice` `projection-quantum-hyperlattice` `projection-quantum-lattice` `projection` `projection-index` |
 | `hyperlattices/tensor-train` | `tensor-train` |
 
 The generic functions, by area:
@@ -397,8 +432,8 @@ The generic functions, by area:
 | Encodings | `encode-basis` `encode-product` `decode-basis` `factor-dimensions` `basis-size` `cut-sizes` `canonical-form` `basis-equal-p` `append-bases` `combine-basis` `inner-products` `tensor-basis` `split-basis` `write-basis` `read-basis` |
 | Display | `print-tables` |
 
-Every operation that applies to every type has its method on
-`finite-hyperstructure`; the lattice properties and probabilities have
+Every operation that needs a join or a meet has its method on `hyperstructure`, and
+every one that needs only the order applies to `preordered-set` and `poset` too; the lattice properties and probabilities have
 theirs on `lattice`, `make-probabilistic-hyperlattice` and
 `hyper-valuation-p` on `hyperlattice` as well, and `probability`,
 `probabilities` and `probability-reading` on `probabilistic-hyperlattice`.
@@ -411,15 +446,15 @@ and quantum lattices have theirs on `lattice`, `ortholattice`,
 the first of these that has what the operation needs, and those that depend on
 the meet lattice alone also on `orthomodular-hyperlattice`,
 `quantum-hyperlattice` and `decoherence-quantum-hyperlattice`. An argument of
-no type a generic function applies to signals `type-error`. The operations that
-don't list every element have methods on `projection-hyperlattice` too, and
-those of a state on `projection-quantum-hyperlattice`.
+no type a generic function applies to signals `type-error`. An operation that lists
+every element signals `not-enumerable`, a `type-error` too, on a projection
+hyperlattice. The others compute their answer there.
 Predicates that can fail return a second value with witnesses.
 
 The order is x ≤ y iff x ∈ x ∧ y. For hyperlattices that means x ∧ y = x,
 a partial order. For Morgado hyperlattices it recovers the preorder they were
-built from. For a general superlattice it need not be a partial order, and the
-chain and antichain functions assume that it is. `join-leq` reads the order
+built from. For a superlattice made with `:ordered nil` it need not be an order at
+all, and the chain and antichain functions signal an error there. `join-leq` reads the order
 from the join side (y ∈ x ∨ y). On a hyperlattice, x ≤ y always gives
 y ∈ x ∨ y by absorption, and the converse is exactly the strong condition.
 
@@ -453,20 +488,25 @@ judge them:
 
 ## Implementation notes
 
-- **Representation.** The carrier is a simple vector. Both operations are N×N
-  tables of *bitsets*: integers whose bit i means "element i is in the
-  result". Union is `logior`, a subset test is one `logandc2`, and for
-  carriers smaller than the fixnum width every set operation is a fixnum
-  operation.
-- **Costs.** Building a structure calls your operations N² times. Checking
-  associativity is O(N³) set extensions. Width uses Dilworth's theorem through
+- **Representation.** A type says which axioms hold, and one slot of a structure holds
+  an *encoding*, which keeps the carrier and computes the operations. A finite order is
+  kept as two sets of bits for each element, integers whose bits are the
+  join-irreducible elements below it and the meet-irreducible ones above it. A meet or
+  a join is then a `logand` and one hash lookup, in any finite lattice. The hyperjoins
+  with a rule, the upset and the superposition join, are computed from the same bits.
+  Any other hyperoperation is kept as its sets, each different set once, with a small
+  integer for each pair. A decoherence functional of rank r is kept as r numbers for
+  each element and one r × r matrix.
+- **Costs.** Building a structure calls your operations N² times. The axioms of a lattice
+  are checked through its order, in N² steps on the bits. Checking associativity for
+  other types is O(N³) set extensions. Width uses Dilworth's theorem through
   a bipartite matching, so it runs in polynomial time. Isomorphism search is
   backtracking with invariant pruning: exponential in the worst case, but
   fast for hand-sized examples.
 - **Equality.** Each structure has a carrier test: `eq`, `eql`, `equal` (the
   default) or `equalp`, given as a symbol or a function. Elements can be any
   objects that test tells apart; duplicates keep their first occurrence.
-- **Projections.** A projection holds no table. It is a basis of its range, or
+- **Projections.** A projection is kept as a basis of its range, or
   of the complement when that is smaller, as a tensor train in reduced row
   echelon form at each cut. Order, meet, span and Kirkwood–Dirac values come from
   matrices of inner products as small as the ranks, so their cost depends on the
@@ -493,7 +533,9 @@ since 1.4.0. Quantum hyperlattices, for which no published definition was
 found, are a postulate too, in `hyperlattices/quantum-hyperlattice` since
 1.5.0. Projection hyperlattices, a postulate built on published theorems, and
 the composites of quantum systems are in `hyperlattices/projection-hyperlattice`
-since 1.6.0. Gates and circuits are not included.
+since 1.6.0. The `generalized-lattice` of this library is wider than what the literature
+calls a generalised lattice, which is a `multilattice` here. Gates and circuits are not
+included.
 
 ## Running the Tests
 
@@ -518,14 +560,17 @@ two-time histories of a qubit, and those of quantum lattices and quantum
 hyperlattices over every ortholattice up to 12 elements and exact density
 matrices of size 2 and 3. Those of projection hyperlattices compare drawn
 subspaces, states and composites of up to four factors with matrices written out
-in full.
+in full. Two more suites check the class hierarchy against axioms written without the
+library, for every pair of types, and the bits against finite tables, for every function
+on every finite type.
 Passing results mean the predictions survived the trials run: they are
 corroborated, not proven.
 
-Eight tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
+Nine tools live in `tests/tools/`: `coverage.lisp` (branch coverage with
 sb-cover, report in `./coverage/`), `deliberate-breaks.lisp` (breaks the
 library on purpose to show that the tests notice), `hasse-diagrams.lisp`
 (writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG),
+`class-diagrams.lisp` (writes those of the types, from the classes themselves),
 `examples.lisp` (checks every example in `docs/` against the library),
 `exports.lisp` (checks that every exported symbol is documented),
 `sum-rules.lisp` (prints where Sorkin's second sum rule fails to entail his
@@ -551,23 +596,23 @@ cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 195 tests, 6301 trials |
-| Clozure CL | 1.14 (binary release) | passes: 195 tests, 6301 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 195 tests, 6301 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 195 tests, 6301 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 195 tests, 6301 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 195 tests, 6301 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 195 tests, 6301 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 195 tests, 6301 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 195 tests, 6301 trials |
-| LispWorks on Windows | 8.1 | not in CI; run by hand with `tests/tools/run-tests-lispworks.ps1` |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 218 tests, 6779 trials |
+| Clozure CL | 1.14 (binary release) | passes: 218 tests, 6779 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 218 tests, 6779 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 218 tests, 6779 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 218 tests, 6779 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 218 tests, 6779 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 218 tests, 6779 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 218 tests, 6779 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 218 tests, 6779 trials |
+| LispWorks on Windows | 8.1.2 | passes: 218 tests, 6779 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
 
 The three SBCL jobs decide whether a CI run passes; each of the others shows
 its own pass or fail. On Windows every text file is checked out with CR LF
 line ends, and the tests need cl-falsify 0.1.2 or later, the first version
 that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from the CI run on 2026-12-22, on PR 12.
+Results are from the CI run and the LispWorks run on 2026-12-22, on PR 13.
 
 ## References
 
@@ -584,6 +629,11 @@ Results are from the CI run on 2026-12-22, on PR 12.
   (2017): the four join-hyperlattice axioms, ideals, filters, distributivity.
 - N. Kehayopulu, "Correction to the article 'An introduction to the theory of
   hyperlattices'", *Eur. J. Pure Appl. Math.* 12(2) (2019) 252–269.
+- J. Jakubík, "On strong superlattices", *Math. Slovaca* 44 (1994) 131–138: the
+  superlattice with an order, and strong superlattices.
+- M. Benado (1955): multilattices, read through B. B. Koguep Njionou, L. Kwuida and
+  C. Lele, "Formal Concepts and Residuation on Multilattices", *Fundamenta
+  Informaticae* 188(4) (2023), arXiv:2006.07415v3, Definition 2.
 - J. Morgado, *Introdução à Teoria dos Reticulados*: m-hyperlattices.
 - G. Grätzer, *General Lattice Theory*, 2nd ed. (2003).
 - L. Narens, *Probabilistic Lattices: With Applications to Psychology*,
@@ -634,8 +684,9 @@ organization by type, with their tests and documentation, was likewise
 written by Claude and orchestrated by Colin, and so were release 1.2.0, the
 probabilistic hyperlattices, release 1.3.0, the quantum measures and
 decoherence functionals, release 1.4.0, the ortholattices and quantum
-lattices, release 1.5.0, the quantum hyperlattices, and release 1.6.0, the
-projection hyperlattices and composites.
+lattices, release 1.5.0, the quantum hyperlattices, release 1.6.0, the
+projection hyperlattices and composites, and release 2.0.0, the class hierarchy and
+the encodings.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

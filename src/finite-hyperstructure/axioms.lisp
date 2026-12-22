@@ -35,33 +35,33 @@ structure and returns NIL, or a list of witness indices for which the axiom fail
   (car (or (gethash axiom *axioms*)
            (hl-error "Unknown axiom ~S." axiom))))
 
-(defun %every-pair-witness (structure table predicate)
+(defun %every-pair-witness (structure operation predicate)
   "The first pair (i j) of indices of STRUCTURE for which PREDICATE, called
-with the entry of TABLE at i, j and with i and j, is false, or NIL."
+with the set that OPERATION gives at i, j and with i and j, is false, or NIL."
   (let ((n (%cardinality structure)))
     (dotimes (i n nil)
       (dotimes (j n)
-        (unless (funcall predicate (%ref table n i j) i j)
+        (unless (funcall predicate (operation-set operation i j) i j)
           (return-from %every-pair-witness (list i j)))))))
 
 ;;; Totality
 
 (defun %join-nonempty-witness (s)
   "A pair whose join is empty, or NIL."
-  (%every-pair-witness s (join-table s) (lambda (set i j) (declare (ignore i j)) (plusp set))))
+  (%every-pair-witness s (join-operation s) (lambda (set i j) (declare (ignore i j)) (plusp set))))
 
 (defun %meet-nonempty-witness (s)
   "A pair whose meet is empty, or NIL."
-  (%every-pair-witness s (meet-table s) (lambda (set i j) (declare (ignore i j)) (plusp set))))
+  (%every-pair-witness s (meet-operation s) (lambda (set i j) (declare (ignore i j)) (plusp set))))
 
 (defun %join-single-valued-witness (s)
   "A pair whose join is not a single element, or NIL."
-  (%every-pair-witness s (join-table s)
+  (%every-pair-witness s (join-operation s)
                        (lambda (set i j) (declare (ignore i j)) (singleton-bitset-p set))))
 
 (defun %meet-single-valued-witness (s)
   "A pair whose meet is not a single element, or NIL."
-  (%every-pair-witness s (meet-table s)
+  (%every-pair-witness s (meet-operation s)
                        (lambda (set i j) (declare (ignore i j)) (singleton-bitset-p set))))
 
 (setf (gethash :join-nonempty *axioms*)
@@ -75,55 +75,56 @@ with the entry of TABLE at i, j and with i and j, is false, or NIL."
 
 ;;; Idempotence, commutativity, associativity
 
-(defun %idempotence-witness (structure table)
-  "An index i not in i * i under TABLE, as a one-element list, or NIL."
-  (let ((n (%cardinality structure)))
-    (dotimes (i n nil)
-      (unless (logbitp i (%ref table n i i))
-        (return-from %idempotence-witness (list i))))))
+(defun %idempotence-witness (structure operation)
+  "An index i not in i * i under OPERATION, as a one-element list, or NIL."
+  (dotimes (i (%cardinality structure) nil)
+    (unless (operation-member-p operation i i i)
+      (return (list i)))))
 
-(defun %commutativity-witness (structure table)
-  "A pair (i j) with i * j /= j * i under TABLE, or NIL."
+(defun %commutativity-witness (structure operation)
+  "A pair (i j) with i * j /= j * i under OPERATION, or NIL."
   (let ((n (%cardinality structure)))
     (dotimes (i n nil)
       (loop for j from (1+ i) below n
-            unless (= (%ref table n i j) (%ref table n j i))
+            unless (= (operation-set operation i j) (operation-set operation j i))
               do (return-from %commutativity-witness (list i j))))))
 
-(defun %associativity-witness (table n)
-  "A triple (i j k) with (i * j) * k /= i * (j * k) under TABLE, or NIL."
-  (dotimes (i n nil)
-    (let ((x (bit-singleton i)))
-      (dotimes (j n)
-        (let ((xy (%ref table n i j)))
-          (dotimes (k n)
-            (unless (= (%extend table n xy (bit-singleton k))
-                       (%extend table n x (%ref table n j k)))
-              (return-from %associativity-witness (list i j k)))))))))
+(defun %associativity-witness (structure operation)
+  "A triple (i j k) with (i * j) * k /= i * (j * k) under OPERATION, or NIL."
+  (let* ((n (%cardinality structure))
+         (operation (%stored operation n)))
+    (dotimes (i n nil)
+      (let ((x (bit-singleton i)))
+        (dotimes (j n)
+          (let ((xy (operation-set operation i j)))
+            (dotimes (k n)
+              (unless (= (%extend operation xy (bit-singleton k))
+                         (%extend operation x (operation-set operation j k)))
+                (return-from %associativity-witness (list i j k))))))))))
 
 (defun %join-idempotent-witness (s)
   "An element not in its own join, or NIL."
-  (%idempotence-witness s (join-table s)))
+  (%idempotence-witness s (join-operation s)))
 
 (defun %meet-idempotent-witness (s)
   "An element not in its own meet, or NIL."
-  (%idempotence-witness s (meet-table s)))
+  (%idempotence-witness s (meet-operation s)))
 
 (defun %join-commutative-witness (s)
   "A pair whose join depends on the order, or NIL."
-  (%commutativity-witness s (join-table s)))
+  (%commutativity-witness s (join-operation s)))
 
 (defun %meet-commutative-witness (s)
   "A pair whose meet depends on the order, or NIL."
-  (%commutativity-witness s (meet-table s)))
+  (%commutativity-witness s (meet-operation s)))
 
 (defun %join-associative-witness (s)
   "A triple on which the join is not associative, or NIL."
-  (%associativity-witness (join-table s) (%cardinality s)))
+  (%associativity-witness s (join-operation s)))
 
 (defun %meet-associative-witness (s)
   "A triple on which the meet is not associative, or NIL."
-  (%associativity-witness (meet-table s) (%cardinality s)))
+  (%associativity-witness s (meet-operation s)))
 
 (setf (gethash :join-idempotent *axioms*)
       (cons "x is in x join x" #'%join-idempotent-witness)
@@ -143,28 +144,30 @@ with the entry of TABLE at i, j and with i and j, is false, or NIL."
 (defun %absorption-witness (s)
   "A pair (x y) with x not in x meet (x join y) or not in x join (x meet y),
 or NIL."
-  (let ((n (%cardinality s)) (jt (join-table s)) (mt (meet-table s)))
-    (%every-pair-witness s jt
+  (let* ((n (%cardinality s))
+         (joins (%stored (join-operation s) n))
+         (meets (%stored (meet-operation s) n)))
+    (%every-pair-witness s joins
                          (lambda (join i j)
                            (let ((x (bit-singleton i)))
-                             (and (logbitp i (%extend mt n x join))
-                                  (logbitp i (%extend jt n x (%ref mt n i j)))))))))
+                             (and (logbitp i (%extend meets x join))
+                                  (logbitp i (%extend joins x (operation-set meets i j)))))))))
 
 (defun %konstantinidou-mittas-witness (s)
   "A pair (x y) with x in x join y and x meet y /= y, or NIL."
-  (let ((n (%cardinality s)) (mt (meet-table s)))
-    (%every-pair-witness s (join-table s)
+  (let ((meets (meet-operation s)))
+    (%every-pair-witness s (join-operation s)
                          (lambda (join i j)
                            (not (and (logbitp i join)
-                                     (/= (%ref mt n i j) (bit-singleton j))))))))
+                                     (/= (operation-set meets i j) (bit-singleton j))))))))
 
 (defun %strong-witness (s)
   "A pair (x y) with y in x join y and x meet y /= x, or NIL."
-  (let ((n (%cardinality s)) (mt (meet-table s)))
-    (%every-pair-witness s (join-table s)
+  (let ((meets (meet-operation s)))
+    (%every-pair-witness s (join-operation s)
                          (lambda (join i j)
                            (not (and (logbitp j join)
-                                     (/= (%ref mt n i j) (bit-singleton i))))))))
+                                     (/= (operation-set meets i j) (bit-singleton i))))))))
 
 (setf (gethash :absorption *axioms*)
       (cons "x is in x meet (x join y) and in x join (x meet y)" #'%absorption-witness)
@@ -179,33 +182,71 @@ or NIL."
   (:method-combination append :most-specific-last)
   (:documentation "The axioms STRUCTURE's class requires, most general first."))
 
-(defmethod required-axioms append ((structure finite-hyperstructure))
+(defmethod required-axioms append ((structure encoded-set))
   '())
 
-(defmethod structure-axioms ((structure finite-hyperstructure))
+(defparameter *order-laws*
+  '((:partial :preorder :antisymmetric)
+    (:meet-bounds :meet-nonempty :meet-single-valued :meet-idempotent :meet-commutative
+     :meet-associative)
+    (:lattice :join-nonempty :join-single-valued :join-idempotent :join-commutative
+     :join-associative :absorption :konstantinidou-mittas :strong :order :bounds
+     :minimal-bounds :bounded))
+  "The axioms that hold when a finite structure has a partial order, when its meets
+are moreover the greatest lower bounds of every pair, and when its joins are
+moreover the least upper bounds (P13 and P15 of ROADMAP.md). A lattice with
+finitely many elements has a zero and a unit.")
+
+(defun %laws-of-order (structure)
+  "The axioms that STRUCTURE satisfies because of its order. Its operations are read
+as bounds only where they were found to be bounds, so what is left to ask is that
+every pair has them. That takes a step for each pair, where the laws of a lattice
+taken one by one take a step for each triple."
+  (let* ((encoding (%finite-encoding structure))
+         (order (encoded-order encoding)))
+    (when (partial-order-p order)
+      (let* ((meets (and (eq (encoded-meets encoding) (order-meets order))
+                         (null (missing-bound (order-meets order)))))
+             (joins (and meets
+                         (eq (encoded-joins encoding) (order-joins order))
+                         (null (missing-bound (order-joins order))))))
+        (append (rest (assoc :partial *order-laws*))
+                (and meets (rest (assoc :meet-bounds *order-laws*)))
+                (and joins (rest (assoc :lattice *order-laws*))))))))
+
+(defmethod structure-axioms ((structure encoded-set))
   (remove-duplicates (append (required-axioms structure) (extra-axioms structure))
                      :from-end t))
 
-(defmethod axiom-violations ((structure finite-hyperstructure) &key (axioms (structure-axioms structure)))
-  (loop for axiom in axioms
-        for entry = (or (gethash axiom *axioms*) (hl-error "Unknown axiom ~S." axiom))
-        for witness = (funcall (cdr entry) structure)
-        when witness
-          collect (cons axiom (mapcar (lambda (i) (index-element structure i)) witness))))
+(defun %axiom-violation (structure axiom laws)
+  "The violation of AXIOM in STRUCTURE, a cons of the axiom and its witnesses, or
+NIL. An axiom in LAWS is known to hold."
+  (let ((entry (or (gethash axiom *axioms*) (hl-error "Unknown axiom ~S." axiom))))
+    (unless (member axiom laws)
+      (let ((witness (funcall (cdr entry) structure)))
+        (and witness
+             (cons axiom (mapcar (lambda (i) (index-element structure i)) witness)))))))
 
-(defmethod valid-p ((structure finite-hyperstructure) &key (axioms (structure-axioms structure)))
+(defmethod axiom-violations ((structure encoded-set) &key (axioms (structure-axioms structure)))
+  (let ((laws (%laws-of-order structure)))
+    (loop for axiom in axioms
+          for violation = (%axiom-violation structure axiom laws)
+          when violation collect violation)))
+
+(defmethod valid-p ((structure encoded-set) &key (axioms (structure-axioms structure)))
   (null (axiom-violations structure :axioms axioms)))
 
-(defmethod check-axioms ((structure finite-hyperstructure) &key (axioms (structure-axioms structure)))
-  (dolist (axiom axioms structure)
-    (let ((violation (first (axiom-violations structure :axioms (list axiom)))))
-      (when violation
-        (error 'axiom-violation :axiom (car violation)
-                                :witnesses (cdr violation)
-                                :structure structure)))))
+(defmethod check-axioms ((structure encoded-set) &key (axioms (structure-axioms structure)))
+  (let ((laws (%laws-of-order structure)))
+    (dolist (axiom axioms structure)
+      (let ((violation (%axiom-violation structure axiom laws)))
+        (when violation
+          (error 'axiom-violation :axiom (car violation)
+                                  :witnesses (cdr violation)
+                                  :structure structure))))))
 
-(defmethod strong-p ((structure finite-hyperstructure))
+(defmethod strong-p ((structure hyperstructure))
   (valid-p structure :axioms '(:strong)))
 
-(defmethod konstantinidou-mittas-p ((structure finite-hyperstructure))
+(defmethod konstantinidou-mittas-p ((structure hyperstructure))
   (valid-p structure :axioms '(:konstantinidou-mittas)))

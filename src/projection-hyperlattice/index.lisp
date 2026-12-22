@@ -30,7 +30,7 @@ with MAKE-PROJECTION-INDEX."))
             (cardinality index)
             (%factors-name (factor-dimensions (index-structure index))))))
 
-(defmethod make-projection-index ((structure projection-hyperlattice))
+(defmethod make-projection-index ((structure projection-structure))
   "An empty index."
   (make-instance 'projection-index :structure structure))
 

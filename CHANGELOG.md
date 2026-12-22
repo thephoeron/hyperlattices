@@ -4,6 +4,139 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - UNRELEASED
+
+Roadmap milestone "The class hierarchy, from type theory". One type is now under
+another exactly when its axioms entail the other's, for operations that mean the same.
+Of the 870 pairs of types, counting the readings of a law as types, 246 have a proof in
+[ROADMAP.md](ROADMAP.md) and the other 624 a counterexample in the tests. No exported
+name is gone. What changes for code that uses them:
+
+### Moving from 1.6.0
+
+1. **`make-hyperlattice` signals `axiom-violation` for `:strong`** on a hyperlattice that
+   isn't strong. Add `:strong nil` to take any hyperlattice, as before. With
+   `:check nil` it returns a `strong-hyperlattice`, and `valid-p` then asks for
+   `:strong` too.
+2. **`make-superlattice` signals `axiom-violation` for `:order`** when its operations
+   don't give one partial order. Add `:ordered nil` to take any superlattice.
+3. **A method or a subclass on `finite-hyperstructure`** must name `hyperstructure`,
+   since a method can't specialize on a type. `typep`, `check-type` and `typecase` need
+   no change.
+4. **A test for the exact class**, such as `(eq (type-of x) 'hyperlattice)`, may now find
+   `strong-hyperlattice` or `ordered-superlattice`. `(typep x 'hyperlattice)` holds as
+   before.
+5. **A method on `projection-hyperlattice` that should also run for a
+   `projection-lattice`** must name `projection-structure`. In a `typecase` with a
+   projection type and a finite one, put the projection type first, since it is now a
+   subtype.
+6. **An operation on a projection type that lists its elements**, such as `elements`,
+   signals `not-enumerable` in place of a plain `type-error`. It is still a `type-error`,
+   with the structure for its datum.
+7. **`structure-axioms`** returns longer lists, so code that compares one with a constant
+   needs the new one.
+8. **`make-probabilistic-hyperlattice`** returns a `probabilistic-lattice` for reading
+   `:every`, and takes some lattices with reading `:bound` that it refused.
+9. **`direct-product`** of an `m-hyperlattice` and a lattice has a value. It was an error.
+
+### Added
+
+- `hyperstructure`, the class above every type with a join and a meet, in the
+  package `hyperlattices/hyperstructure`.
+- `preordered-set` and `poset`, carriers with a preorder and with a partial
+  order, with `make-preordered-set` and `make-poset`. The functions on elements,
+  on the order and on axioms apply to them.
+- `generalized-lattice`, a partial order that a join and a meet both give, and
+  `multilattice`, a poset with its minimal upper and maximal lower bounds, with
+  `make-generalized-lattice` and `make-multilattice`. `poset` and
+  `generalized-lattice` were types of 0.1.5 that 1.0.0 dropped. The code is new.
+- `ordered-superlattice`, a superlattice whose operations give one partial order,
+  which is the superlattice of the literature, and `strong-hyperlattice`,
+  `strong-quantum-measure-hyperlattice` and `strong-decoherence-hyperlattice`.
+- The axioms `:antisymmetric`, `:order`, `:minimal-bounds`, `:bounds` and
+  `:bounded`.
+- `projection-structure`, the abstract class above both kinds of projection types.
+- The condition `not-enumerable`, a `hyperlattice-error` and a `type-error`. An
+  operation that goes through a whole carrier signals it for a structure whose
+  elements can't be listed. Its datum is the structure.
+
+### Changed
+
+- `finite-hyperstructure` is a type and no longer a class: a `hyperstructure`
+  whose elements can be listed. `typep`, `check-type` and `typecase` work as
+  before. A method or a subclass must name `hyperstructure`.
+- A class says which axioms hold, and one slot keeps an encoding, which computes
+  the operations. The slots with tables and with the vectors for orthocomplements,
+  probabilities, measures, states and decoherence functionals have left the
+  classes. None of them was exported.
+- Finite tables have left the library. An order is kept as two sets of bits for each
+  element, the irreducible elements below it and those above it. A join or a meet
+  that the order gives is read from the bits, and so are the upset and the
+  superposition join. Any other hyperoperation is kept as its different sets, each
+  once. The Boolean lattice of 256 elements takes about 20 kB, where its tables took
+  4 MB.
+- The axioms of a lattice are checked through its order, with a step for each pair
+  of elements where there was one for each triple. When the check fails, the axioms
+  are checked one by one, so the condition names the same axiom as before.
+- A decoherence functional of rank *r* on a finite type is kept as a vector of *r*
+  numbers for each element and one matrix of size *r*. `decoherence` computes a value
+  when it is asked for, which takes a few times as long as reading a table.
+- **`make-hyperlattice` asks for a strong hyperlattice**, and returns a
+  `strong-hyperlattice`. With the new keyword `:strong nil` it takes any join
+  hyperlattice, as before, and returns a `hyperlattice`.
+- **`make-superlattice` asks for one partial order**, and returns an
+  `ordered-superlattice`. With the new keyword `:ordered nil` it takes any
+  superlattice, as before, and returns a `superlattice`.
+- `hyperlattice` is also a `poset`. `m-hyperlattice` is under `superlattice` and
+  `preordered-set`, and `lattice` under `strong-hyperlattice`, `multilattice` and
+  `m-hyperlattice`. `probabilistic-hyperlattice` and `orthomodular-hyperlattice`
+  are under `strong-hyperlattice`.
+- **The projection types have joined the hierarchy.** `projection-hyperlattice` is
+  an `orthomodular-hyperlattice`, and `projection-lattice` an
+  `orthomodular-lattice`. With a density matrix they are a
+  `decoherence-quantum-hyperlattice` and a `decoherence-quantum-lattice`.
+- **`projection-lattice` is no longer a `projection-hyperlattice`**, nor is
+  `projection-quantum-lattice` a `projection-quantum-hyperlattice`: the span is not
+  the superposition join. Code that means both names `projection-structure`. In a
+  `typecase`, a clause for a projection type must come before one for a type above
+  it.
+- The class `hyperstructure` stands in the error for a wrong argument where several
+  types stood before, as in `join-set` of a number.
+- `upset-hyperlattice`, `superposition-hyperlattice` and products of strong
+  hyperlattices return a `strong-hyperlattice`. A quantum measure or a decoherence
+  functional on one gives a type that is strong too.
+- `structure-axioms` returns longer lists: `:order` for strong hyperlattices,
+  `:preorder` and `:bounds` for lattices, and the axioms of a superlattice for an
+  `m-hyperlattice`.
+- The direct product of two m-hyperlattices, or of one and a lattice, is an
+  `m-hyperlattice`. It was an error.
+- `structure-axioms` names `:bounded` for the types that need a zero and a unit:
+  those with a probability, a quantum measure or an orthocomplement. Their
+  constructors check it as before.
+- With `:reading :bound`, `make-probabilistic-hyperlattice` on a lattice for which
+  the valuation law fails makes a `probabilistic-hyperlattice`. It was refused.
+- With `:reading :every` and a check, `make-probabilistic-hyperlattice` returns a
+  `probabilistic-lattice`, since only a lattice satisfies that reading.
+- The axiom `:preorder` applies to every structure. It signalled an error on all
+  but an `m-hyperlattice`.
+
+### Fixed
+
+- `longest-chain`, `height`, `covers`, `maximum-antichain` and `width` signal a
+  `hyperlattice-error` on a superlattice whose relation is not reflexive and
+  transitive. `longest-chain` and `height` could fail to return on one.
+
+### Documentation and tests
+
+- A page for each new package, and [docs/hyperstructure.md](docs/hyperstructure.md) with
+  the hierarchy and how a structure is kept. The diagrams of the types are drawn from the
+  classes by the new tool `tests/tools/class-diagrams.lisp`.
+- The pages say that the `superlattice` of this library is wider than the one of the
+  literature, and that its `generalized-lattice` is wider than what the literature calls
+  by that name.
+- Tests of the hierarchy, against axioms written without the library, for every pair of
+  types; and of the bits against finite tables, for every function on every finite type.
+
 ## [1.6.0] - UNRELEASED
 
 Roadmap milestone 1.6.0: projection hyperlattices, a postulate of this library

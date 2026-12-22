@@ -25,7 +25,7 @@
 
 (defclass probabilistic-lattice (lattice probabilistic-hyperlattice)
   ()
-  (:documentation "A finite lattice with an L-probability function P (Narens, Def. 4.8):
+  (:documentation "A lattice with an L-probability function P (Narens, Def. 4.8):
 P(0) = 0, P(1) = 1, x < y implies P(x) < P(y), and
 P(x join y) + P(x meet y) = P(x) + P(y). Make instances with
 MAKE-PROBABILISTIC-LATTICE or HEIGHT-PROBABILITY. It is also a
@@ -41,7 +41,7 @@ come from that class."))
 (defun %probability-normalized-witness (s)
   "The zero, if its probability is not 0, or else the unit, if its
 probability is not 1, as a one-element list, or NIL."
-  (let ((p (probability-vector s))
+  (let ((p (values-vector s))
         (zero (%zero s))
         (unit (%unit s)))
     (cond ((not (zerop (svref p zero))) (list zero))
@@ -51,7 +51,7 @@ probability is not 1, as a one-element list, or NIL."
 (defun %probability-pair-witness (s predicate)
   "The first pair (i j) of indices of S for which PREDICATE, called with S's
 probability vector, i and j, is false, or NIL."
-  (let ((p (probability-vector s))
+  (let ((p (values-vector s))
         (n (%cardinality s)))
     (dotimes (i n nil)
       (dotimes (j n)
@@ -86,15 +86,8 @@ probability vector, i and j, is false, or NIL."
 ;;; Construction
 
 (defun %probabilistic-lattice (lattice vector &key check)
-  (make-instance 'probabilistic-lattice
-                 :check check
-                 :elements (elements-vector lattice)
-                 :index (index-table lattice)
-                 :test (carrier-test lattice)
-                 :join-table (join-table lattice)
-                 :meet-table (meet-table lattice)
-                 :extra-axioms (extra-axioms lattice)
-                 :probabilities vector))
+  "A PROBABILISTIC-LATTICE on LATTICE with the probability VECTOR."
+  (%derive 'probabilistic-lattice lattice (list :values vector) :check check))
 
 (defmethod make-probabilistic-lattice ((lattice lattice) probability &key (check t))
   (check-type probability (or function list))

@@ -35,20 +35,22 @@ join, so `orthomodular-lattice` has two superclasses, and so do the classes
 below it:
 
 ```
-hyperlattice
+strong-hyperlattice
 ├── lattice
 │   └── ortholattice
 │       └── orthomodular-lattice
 └── orthomodular-hyperlattice
     ├── orthomodular-lattice
-    └── quantum-hyperlattice
+    ├── quantum-hyperlattice
+    └── projection-hyperlattice
 ```
 
 ## The class
 
 ### `orthomodular-hyperlattice`
 
-Its required axioms are a hyperlattice's, `:strong`, the four of an
+A strong hyperlattice whose meet gives an orthomodular lattice. Its required axioms are
+a [strong hyperlattice](strong-hyperlattice.md)'s, `:bounded`, the four of an
 orthomodular lattice, `:orthocomplement-involution`,
 `:orthocomplement-order-reversing`, `:orthocomplement-complement` and
 `:orthomodular`, and `:orthogonal-join`, the last condition above (see
@@ -72,7 +74,7 @@ set of them that is closed under span and intersection will do.
 Given an `orthomodular-lattice` it returns an `orthomodular-hyperlattice`, and
 given a [quantum lattice](quantum-lattice.md) a
 [quantum hyperlattice](quantum-hyperlattice.md) with the same state. Any other
-modular lattice gives a plain, strong [`hyperlattice`](hyperlattice.md).
+modular lattice gives a [`strong-hyperlattice`](strong-hyperlattice.md) and no more.
 
 ```lisp
 (defparameter *mo2* (horizontal-lattice 2))

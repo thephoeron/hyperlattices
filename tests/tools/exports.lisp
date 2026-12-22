@@ -21,8 +21,9 @@
 (in-package #:hyperlattices/exports)
 
 (defparameter *packages*
-  '("generic-interface" "conditions" "finite-hyperstructure" "superlattice"
-    "hyperlattice" "lattice" "m-hyperlattice" "probabilistic-lattice"
+  '("generic-interface" "conditions" "hyperstructure" "finite-hyperstructure"
+    "preordered-set" "poset" "generalized-lattice" "multilattice" "superlattice"
+    "ordered-superlattice" "hyperlattice" "strong-hyperlattice" "lattice" "m-hyperlattice" "probabilistic-lattice"
     "probabilistic-hyperlattice" "quantum-measure" "ortholattice"
     "quantum-lattice" "orthomodular-hyperlattice" "quantum-hyperlattice"
     "projection-hyperlattice" "tensor-train"))

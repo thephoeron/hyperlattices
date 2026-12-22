@@ -7,58 +7,70 @@
 
 (in-package #:hyperlattices/m-hyperlattice)
 
-(defclass m-hyperlattice (finite-hyperstructure)
-  ((preorder-table :initarg :preorder-table :reader preorder-table
-                   :documentation "Simple vector; entry I is the bitset of J with I below-or-equal J."))
+(defclass m-hyperlattice (superlattice preordered-set) ()
   (:documentation "Morgado hyperlattice: a preordered set in which x join y is the set of least
 upper bounds of {x, y} and x meet y the set of greatest lower bounds, both
-required to be non-empty (Morgado, Introducao a Teoria dos Reticulados)."))
+required to be non-empty (Morgado, Introducao a Teoria dos Reticulados). It is a
+lattice in which each element is replaced by a non-empty set of elements each
+below the others (P3 of ROADMAP.md)."))
 
-(defun %preorder-witness (s)
-  "An element at which the preorder of the M-HYPERLATTICE S is not
-reflexive, as a one-element list, or a pair (i j) with i <= j through which
-it is not transitive, or NIL."
-  (unless (typep s 'm-hyperlattice)
-    (hl-error "The axiom :PREORDER applies only to an M-HYPERLATTICE, not to ~S." s))
-  (let ((up (preorder-table s)))
-    (dotimes (i (%cardinality s) nil)
-      (unless (logbitp i (svref up i))
-        (return-from %preorder-witness (list i)))
-      (dolist (j (bitset-indices (svref up i)))
-        (unless (bitset-subset-p (svref up j) (svref up i))
-          (return-from %preorder-witness (list i j)))))))
+(defun %least-bounds-in (rows i j)
+  "The bitset of the bounds of I and J in ROWS that have all of those bounds in
+their own row."
+  (let ((bounds (logand (svref rows i) (svref rows j)))
+        (result 0))
+    (dolist (k (bitset-indices bounds) result)
+      (when (bitset-subset-p bounds (svref rows k))
+        (setf result (logior result (bit-singleton k)))))))
 
-(setf (gethash :preorder *axioms*)
-      (cons "the underlying relation is reflexive and transitive" #'%preorder-witness))
+(defun %bounds-witness (structure)
+  "A pair whose join is not the set of its least upper bounds, or whose meet is
+not that of its greatest lower bounds, or NIL."
+  (let* ((up (%upper-rows structure))
+         (down (%transpose-rows up))
+         (joins (join-operation structure))
+         (meets (meet-operation structure))
+         (n (length up)))
+    (dotimes (i n nil)
+      (dotimes (j n)
+        (unless (and (= (operation-set joins i j) (%least-bounds-in up i j))
+                     (= (operation-set meets i j) (%least-bounds-in down i j)))
+          (return-from %bounds-witness (list i j)))))))
+
+(setf (gethash :bounds *axioms*)
+      (cons "joins and meets are the sets of least upper and of greatest lower bounds"
+            #'%bounds-witness))
 
 (defmethod required-axioms append ((structure m-hyperlattice))
-  '(:preorder :join-nonempty :meet-nonempty))
+  "The laws of a superlattice follow from these two (P3 of ROADMAP.md)."
+  '(:preorder :bounds))
+
+(defun %least-bound-operations (ordered)
+  "The operations of the least upper and of the greatest lower bounds in ORDERED, as
+two values. They are kept as sets when, for want of a check, it has no preorder."
+  (let ((order (encoded-order (encoding ordered))))
+    (if (typep order 'bit-order)
+        (values (order-joins order) (order-meets order))
+        (let* ((up (%upper-rows ordered))
+               (down (%transpose-rows up))
+               (n (length up)))
+          (values (%store n (lambda (i j) (%least-bounds-in up i j)))
+                  (%store n (lambda (i j) (%least-bounds-in down i j))))))))
 
 (defun make-m-hyperlattice (elements preorder &key (test 'equal) (check t))
   "Make Morgado's M-HYPERLATTICE from the preorder PREORDER on ELEMENTS:
 x join y is the set of least upper bounds of {x, y} and x meet y the set of
 greatest lower bounds, where in a preorder there may be several equivalent
 ones. CHECK verifies that PREORDER is a preorder and no join or meet is empty."
-  (multiple-value-bind (vector index) (%carrier elements test)
-    (let* ((up (%relation-rows vector preorder))
-           (down (%transpose-rows up)))
-      (flet ((extrema (rows a b)
-               (let ((bounds (logand (svref rows (gethash a index))
-                                     (svref rows (gethash b index))))
-                     (result '()))
-                 (dolist (k (bitset-indices bounds) (nreverse result))
-                   (when (bitset-subset-p bounds (svref rows k))
-                     (push (svref vector k) result))))))
-        (%make 'm-hyperlattice (coerce vector 'list)
-               (lambda (a b) (extrema up a b)) t
-               (lambda (a b) (extrema down a b)) t
-               :test test :check check
-               :initargs (list :preorder-table up))))))
+  (let* ((ordered (make-preordered-set elements preorder :test test :check nil))
+         (structure (multiple-value-bind (joins meets) (%least-bound-operations ordered)
+                      (%derive 'm-hyperlattice ordered (list :joins joins :meets meets)))))
+    (when check
+      ;; What is wrong with the operations follows from what is with the relation.
+      (check-axioms structure :axioms '(:preorder))
+      (check-axioms structure))
+    structure))
 
-
-;;; In a Morgado hyperlattice the order is the preorder it was built from, so
-;;; LEQ reads the preorder directly rather than recovering it from the meet.
-
-(defmethod leq ((structure m-hyperlattice) a b)
-  (logbitp (element-index structure b)
-           (svref (preorder-table structure) (element-index structure a))))
+(defmethod direct-product ((first m-hyperlattice) (second m-hyperlattice) &key (check t))
+  "The least bounds of two pairs are the pairs of least bounds."
+  (%direct-product 'm-hyperlattice first second check))

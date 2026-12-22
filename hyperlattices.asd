@@ -4,11 +4,11 @@
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 
 (defsystem "hyperlattices"
-  :description "Finite lattices, hyperlattices, superlattices, Morgado hyperlattices,
-probabilistic lattices and hyperlattices, quantum measures, ortholattices,
-quantum lattices and quantum hyperlattices, organized by algebraic data type
-behind one generic interface, following the axioms of the published
-literature."
+  :description "Posets, lattices, hyperlattices, superlattices, Morgado hyperlattices,
+multilattices, probabilistic lattices and hyperlattices, quantum measures,
+ortholattices, quantum lattices and quantum hyperlattices, finite or computed on
+demand, organized by algebraic data type in a class hierarchy that follows from
+the axioms, behind one generic interface."
   :author "\"the Phoeron\" Colin J.E. Lupton"
   :mailto "thephoeron@protonmail.com"
   :license "MIT"
@@ -22,23 +22,36 @@ literature."
   :components ((:file "packages")
                (:file "generic-interface")
                (:file "conditions")
+               (:file "hyperstructure")
+               (:file "matrices")
                (:module "finite-hyperstructure"
                 :serial t
                 :components ((:file "bitset")
+                             (:file "operations")
+                             (:file "bit-vectors")
+                             (:file "hyperjoin")
+                             (:file "state-vectors")
+                             (:file "encoding")
                              (:file "structure")
                              (:file "axioms")
                              (:file "order")
                              (:file "properties")
                              (:file "morphisms")
                              (:file "tables")))
+               (:file "preordered-set")
+               (:file "poset")
+               (:file "generalized-lattice")
+               (:file "multilattice")
                (:file "superlattice")
+               (:file "ordered-superlattice")
                (:file "hyperlattice")
+               (:file "strong-hyperlattice")
+               (:file "m-hyperlattice")
                (:module "lattice"
                 :serial t
                 :components ((:file "lattice")
                              (:file "properties")
                              (:file "examples")))
-               (:file "m-hyperlattice")
                (:file "probabilistic-hyperlattice")
                (:file "probabilistic-lattice")
                (:file "quantum-measure")
@@ -50,7 +63,6 @@ literature."
                 :components ((:file "linear")
                              (:file "quantum-lattice")
                              (:file "decoherence")))
-               (:file "matrices")
                (:file "tensor-train")
                (:module "projection-hyperlattice"
                 :serial t
@@ -76,6 +88,12 @@ literature."
                (:file "properties")
                (:file "hardening")
                (:file "generic-interface")
+               (:module "poset"
+                :serial t
+                :components ((:file "package")
+                             (:file "models")
+                             (:file "known-answers")
+                             (:file "checks")))
                (:module "probabilistic-lattice"
                 :serial t
                 :components ((:file "package")
@@ -136,6 +154,19 @@ literature."
                              (:file "states")
                              (:file "composites")
                              (:file "theorems")
-                             (:file "hardening"))))
+                             (:file "hardening")))
+               (:module "encodings"
+                :serial t
+                :components ((:file "package")
+                             (:file "tables")
+                             (:file "samples")
+                             (:file "checks")
+                             (:file "infinite")))
+               (:module "hierarchy"
+                :serial t
+                :components ((:file "package")
+                             (:file "definitions")
+                             (:file "samples")
+                             (:file "checks"))))
   :perform (test-op (op c)
              (uiop:symbol-call :cl-falsify :test-system "HYPERLATTICES-TEST:ALL")))

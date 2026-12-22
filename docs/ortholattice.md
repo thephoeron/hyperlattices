@@ -2,7 +2,7 @@
 
 Package: `hyperlattices/ortholattice`, also exported from `hyperlattices`.
 
-An **ortholattice** is a finite lattice with an orthocomplement: a map
+An **ortholattice** is a lattice with an orthocomplement: a map
 *x* ↦ *x*⊥ such that
 
 - *x*⊥⊥ = *x*;
@@ -37,11 +37,12 @@ The classes are under [`lattice`](lattice.md):
 lattice
 └── ortholattice
     └── orthomodular-lattice
-        └── quantum-lattice
-            └── decoherence-quantum-lattice
+        ├── quantum-lattice
+        │   └── decoherence-quantum-lattice
+        └── projection-lattice
 ```
 
-Since 1.5.0 `orthomodular-lattice` has a second superclass,
+`orthomodular-lattice` has a second superclass,
 [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md): an orthomodular
 lattice is one with a single-valued join.
 
@@ -58,8 +59,8 @@ give it one.
 
 ### `ortholattice`
 
-A finite lattice with an orthocomplement. Its required axioms are a lattice's
-and `:orthocomplement-involution`, `:orthocomplement-order-reversing` and
+A lattice with an orthocomplement. Its required axioms are a lattice's, `:bounded`,
+`:orthocomplement-involution`, `:orthocomplement-order-reversing` and
 `:orthocomplement-complement` (see
 [the axioms](finite-hyperstructure.md#axioms)).
 

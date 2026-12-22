@@ -12,9 +12,12 @@ error
 └── hyperlattice-error
     ├── axiom-violation
     ├── not-an-element
-    └── not-single-valued
-        └── infinite-join
+    ├── not-single-valued
+    │   └── infinite-join
+    └── not-enumerable
 ```
+
+`not-enumerable` is a `type-error` too.
 
 The examples use N₅ and Example 3 of Soltani Lashkenari and Davvaz:
 
@@ -90,4 +93,16 @@ them.
   (handler-case (join-set h (top h) (top h))
     (infinite-join () :infinite)))
 ;; => :INFINITE
+```
+
+### `not-enumerable`
+
+Signalled by a function that goes through a whole carrier, such as `elements`,
+`check-axioms` or `distributive-p`, on a structure whose elements can't be listed.
+It is also a `type-error`: its datum is the structure, and its expected type is
+[`finite-hyperstructure`](finite-hyperstructure.md).
+
+```lisp
+(elements (make-projection-hyperlattice 2))
+;; signals NOT-ENUMERABLE: The elements of #<PROJECTION-HYPERLATTICE on 2> cannot be listed, so an operation that goes through them all has no result. The operations on given elements do.
 ```

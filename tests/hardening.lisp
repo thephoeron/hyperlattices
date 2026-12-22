@@ -115,3 +115,22 @@
         (handler-case (progn (funcall f s) (expect t))
           (hyperlattices:hyperlattice-error () (expect t))
           (error (e) (expect nil (format nil "~A" e))))))))
+
+(deftest a-relation-that-runs-in-a-circle
+    (:suite hardening
+     :claim "On a superlattice with 0 < 2 < 1 < 0 the functions on covers, chains and antichains signal HYPERLATTICE-ERROR, and those on one element at a time answer")
+  (flet ((lookup (entries)
+           (lambda (a b)
+             (rest (assoc (list (min a b) (max a b)) entries :test #'equal)))))
+    (let ((s (hyperlattices:make-superlattice
+              '(0 1 2)
+              (lookup '(((0 0) 0) ((0 1) 0) ((0 2) 0 1 2) ((1 1) 1) ((1 2) 1 2) ((2 2) 2)))
+              (lookup '(((0 0) 0 2) ((0 1) 1 2) ((0 2) 0 1) ((1 1) 0 1) ((1 2) 0 2) ((2 2) 1 2)))
+              :test 'eql :ordered nil)))
+      (expect (hyperlattices:lt s 0 2))
+      (expect (hyperlattices:lt s 2 1))
+      (expect (hyperlattices:lt s 1 0))
+      (expect-equal '(nil nil) (multiple-value-list (hyperlattices:bottom s)))
+      (dolist (f (list #'hyperlattices:covers #'hyperlattices:longest-chain #'hyperlattices:height
+                       #'hyperlattices:maximum-antichain #'hyperlattices:width))
+        (expect-signals hyperlattices:hyperlattice-error (funcall f s))))))

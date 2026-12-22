@@ -30,8 +30,7 @@
 ;;; The class and its axioms
 
 (defclass decoherence-quantum-lattice (quantum-lattice decoherence-quantum-hyperlattice)
-  ((decoherence :initarg :decoherence :reader decoherence-matrix
-                :documentation "Simple vector of complex rationals; entry I*N+J is D(i, j)."))
+  ()
   (:documentation "A quantum lattice whose state is the diagonal of a decoherence functional D:
 Hermitian, additive in each argument on orthogonal pairs, 0 on orthogonal
 pairs, and strongly positive, with s(x) = D(x, x). It is also a
@@ -86,10 +85,10 @@ row VECTOR of D, whose state is the real part of the diagonal."
          (state (make-array n)))
     (dotimes (i n)
       (setf (svref state i) (realpart (%ref vector n i i))))
-    (%refine 'decoherence-quantum-lattice lattice
-             :orthocomplements (orthocomplement-vector lattice)
-             :state state
-             :decoherence vector
+    (%derive 'decoherence-quantum-lattice lattice
+             (list :orthocomplements (orthocomplement-vector lattice)
+                   :values state
+                   :functional (make-state-vectors n vector))
              :check check)))
 
 (defmethod make-decoherence-quantum-lattice ((lattice orthomodular-lattice) functional
@@ -101,7 +100,6 @@ row VECTOR of D, whose state is the real part of the diagonal."
 (defmethod %with-joins ((lattice decoherence-quantum-lattice) joins &key extra-axioms check)
   "With a decoherence functional, a DECOHERENCE-QUANTUM-HYPERLATTICE."
   (%rejoin 'decoherence-quantum-hyperlattice lattice joins
-           :state (state-vector lattice) :decoherence (decoherence-matrix lattice)
            :extra-axioms extra-axioms :check check))
 
 (defmethod direct-product ((first decoherence-quantum-lattice)
@@ -132,9 +130,8 @@ decoherence functionals is one, and its state is the mixture of theirs."
 ;;; Readers
 
 (defmethod decoherence ((structure decoherence-quantum-lattice) x y)
-  "D(X, Y), from the decoherence matrix."
-  (%ref (decoherence-matrix structure) (%cardinality structure)
-        (element-index structure x) (element-index structure y)))
+  "D(X, Y), from the state vectors."
+  (%decoherence structure (element-index structure x) (element-index structure y)))
 
 (defmethod strongly-positive-p ((structure decoherence-quantum-lattice))
   "True unless STRUCTURE was made with no check, since it is an axiom here."
@@ -276,7 +273,7 @@ tr(A R) equal to each of VALUES, for A the Hermitian OPERATORS."
   (multiple-value-bind (matrices size) (%projectors lattice projectors)
     (let ((atoms (%atoms lattice)))
       (%density-matrix (mapcar (lambda (a) (svref matrices a)) atoms)
-                       (mapcar (lambda (a) (svref (state-vector lattice) a)) atoms)
+                       (mapcar (lambda (a) (svref (values-vector lattice) a)) atoms)
                        size))))
 
 (defmethod representing-density-matrix ((lattice decoherence-quantum-lattice) projectors)

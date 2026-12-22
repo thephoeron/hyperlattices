@@ -56,3 +56,12 @@ Use JOIN-SET or MEET-SET for the whole result."))
                      (not-single-valued-arguments condition))))
   (:documentation "Signalled by JOIN and JOIN-SET when the join has infinitely many elements.
 IN-JOIN-P says of any element whether it is one of them."))
+
+(define-condition not-enumerable (hyperlattice-error type-error) ()
+  (:default-initargs :expected-type 'hyperlattices/finite-hyperstructure:finite-hyperstructure)
+  (:report (lambda (condition stream)
+             (format stream "The elements of ~S cannot be listed, so an operation that goes through them all has no result. The operations on given elements do."
+                     (type-error-datum condition))))
+  (:documentation "Signalled by an operation that goes through a whole carrier, for a structure
+whose elements cannot be listed. It is a TYPE-ERROR too, and its datum is the
+structure."))

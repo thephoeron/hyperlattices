@@ -14,9 +14,12 @@
   :documentation "The generic functions, their methods and the packages that export them.")
 
 (defparameter *component-packages*
-  '(:hyperlattices/generic-interface :hyperlattices/conditions :hyperlattices/finite-hyperstructure
-    :hyperlattices/superlattice :hyperlattices/hyperlattice :hyperlattices/lattice
-    :hyperlattices/m-hyperlattice :hyperlattices/probabilistic-hyperlattice
+  '(:hyperlattices/generic-interface :hyperlattices/conditions :hyperlattices/hyperstructure
+    :hyperlattices/finite-hyperstructure :hyperlattices/preordered-set :hyperlattices/poset
+    :hyperlattices/generalized-lattice :hyperlattices/multilattice
+    :hyperlattices/superlattice :hyperlattices/ordered-superlattice :hyperlattices/hyperlattice
+    :hyperlattices/strong-hyperlattice :hyperlattices/m-hyperlattice :hyperlattices/lattice
+    :hyperlattices/probabilistic-hyperlattice
     :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure
     :hyperlattices/orthomodular-hyperlattice :hyperlattices/ortholattice
     :hyperlattices/quantum-hyperlattice :hyperlattices/quantum-lattice
@@ -25,73 +28,70 @@
 
 (defparameter *signatures*
   '((hyperlattices:elements (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-index)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-index)))
     (hyperlattices:cardinality (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-index)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-index)))
     (hyperlattices:element-p (structure object)
-     ((or hyperlattices:finite-hyperstructure
-          hyperlattices:projection-hyperlattice
+     ((or hyperlattices:hyperstructure hyperlattices:preordered-set
           hyperlattices:projection-index)))
     (hyperlattices:join-set (structure a b)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     (hyperlattices:hyperstructure))
     (hyperlattices:meet-set (structure a b)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     (hyperlattices:hyperstructure))
     (hyperlattices:join (structure a b)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     (hyperlattices:hyperstructure))
     (hyperlattices:meet (structure a b)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     (hyperlattices:hyperstructure))
     (hyperlattices:join-sets (structure as bs)
      (hyperlattices:finite-hyperstructure))
     (hyperlattices:meet-sets (structure as bs)
      (hyperlattices:finite-hyperstructure))
     (hyperlattices:structure-axioms (structure)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:axiom-violations (structure common-lisp:&key axioms)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:valid-p (structure common-lisp:&key axioms)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:check-axioms (structure common-lisp:&key axioms)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:strong-p (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     (hyperlattices:hyperstructure))
     (hyperlattices:konstantinidou-mittas-p (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     (hyperlattices:hyperstructure))
     (hyperlattices:leq (structure a b)
-     ((or hyperlattices:finite-hyperstructure
-          hyperlattices:projection-hyperlattice
+     ((or hyperlattices:hyperstructure hyperlattices:preordered-set
           hyperlattices:projection-index)))
     (hyperlattices:lt (structure a b)
-     ((or hyperlattices:finite-hyperstructure
-          hyperlattices:projection-hyperlattice
+     ((or hyperlattices:hyperstructure hyperlattices:preordered-set
           hyperlattices:projection-index)))
     (hyperlattices:join-leq (structure a b)
      (hyperlattices:finite-hyperstructure))
     (hyperlattices:covers (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-index)))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set hyperlattices:projection-index)))
     (hyperlattices:bottom (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     ((or hyperlattices:hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:top (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     ((or hyperlattices:hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:bounded-p (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     ((or hyperlattices:hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:principal-ideal (structure a)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:principal-filter (structure a)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:longest-chain (structure)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:height (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     ((or hyperlattices:hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:maximum-antichain (structure)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:width (structure)
-     (hyperlattices:finite-hyperstructure))
+     ((or hyperlattices:finite-hyperstructure hyperlattices:preordered-set)))
     (hyperlattices:complements (structure x)
      (hyperlattices:finite-hyperstructure))
     (hyperlattices:complemented-p (structure)
      (hyperlattices:finite-hyperstructure))
     (hyperlattices:distributive-p (structure)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-lattice)))
+     (hyperlattices:hyperstructure))
     (hyperlattices:s-distributive-p (structure)
      (hyperlattices:finite-hyperstructure))
     (hyperlattices:subhyperlattice-p (structure subset)
@@ -115,9 +115,9 @@
     (hyperlattices:upset-hyperlattice (lattice common-lisp:&key check)
      (hyperlattices:lattice))
     (hyperlattices:modular-p (lattice)
-     ((or hyperlattices:lattice hyperlattices:projection-lattice)))
+     (hyperlattices:lattice))
     (hyperlattices:boolean-p (lattice)
-     ((or hyperlattices:lattice hyperlattices:projection-lattice)))
+     (hyperlattices:lattice))
     (hyperlattices:uniquely-complemented-p (lattice)
      (hyperlattices:lattice))
     (hyperlattices:pseudocomplement (lattice x)
@@ -148,8 +148,7 @@
      (hyperlattices:lattice))
     (hyperlattices:probability (structure x)
      ((or hyperlattices:probabilistic-hyperlattice
-          hyperlattices:quantum-hyperlattice
-          hyperlattices:projection-quantum-hyperlattice)))
+          hyperlattices:quantum-hyperlattice)))
     (hyperlattices:probabilities (structure)
      ((or hyperlattices:probabilistic-hyperlattice hyperlattices:quantum-hyperlattice)))
     (hyperlattices:make-probabilistic-hyperlattice (hyperlattice probability &key reading check)
@@ -176,30 +175,25 @@
      (hyperlattices:hyperlattice))
     (hyperlattices:decoherence (structure x y)
      ((or hyperlattices:decoherence-hyperlattice
-          hyperlattices:decoherence-quantum-hyperlattice
-          hyperlattices:projection-quantum-hyperlattice)))
+          hyperlattices:decoherence-quantum-hyperlattice)))
     (hyperlattices:strongly-positive-p (structure)
      ((or hyperlattices:decoherence-hyperlattice
-          hyperlattices:decoherence-quantum-hyperlattice
-          hyperlattices:projection-quantum-hyperlattice)))
+          hyperlattices:decoherence-quantum-hyperlattice)))
     (hyperlattices:make-ortholattice (lattice orthocomplement &key check)
      (hyperlattices:lattice))
     (hyperlattices:make-orthomodular-lattice (lattice orthocomplement &key check)
      (hyperlattices:lattice))
     (hyperlattices:orthocomplement (structure x)
      ((or hyperlattices:ortholattice
-          hyperlattices:orthomodular-hyperlattice
-          hyperlattices:projection-hyperlattice)))
+          hyperlattices:orthomodular-hyperlattice)))
     (hyperlattices:orthogonal-p (structure x y)
      ((or hyperlattices:ortholattice
-          hyperlattices:orthomodular-hyperlattice
-          hyperlattices:projection-hyperlattice)))
+          hyperlattices:orthomodular-hyperlattice)))
     (hyperlattices:commutes-p (structure x y)
      ((or hyperlattices:ortholattice
-          hyperlattices:orthomodular-hyperlattice
-          hyperlattices:projection-hyperlattice)))
+          hyperlattices:orthomodular-hyperlattice)))
     (hyperlattices:orthomodular-p (structure)
-     ((or hyperlattices:ortholattice hyperlattices:projection-lattice)))
+     (hyperlattices:ortholattice))
     (hyperlattices:blocks (structure)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:orthocomplementations (lattice)
@@ -207,9 +201,9 @@
     (hyperlattices:make-orthomodular-hyperlattice (hyperlattice orthocomplement &key check)
      (hyperlattices:hyperlattice))
     (hyperlattices:superposition-hyperlattice (lattice &key check)
-     ((or hyperlattices:lattice hyperlattices:projection-lattice)))
+     (hyperlattices:lattice))
     (hyperlattices:meet-lattice (structure)
-     ((or hyperlattices:orthomodular-hyperlattice hyperlattices:projection-hyperlattice)))
+     (hyperlattices:orthomodular-hyperlattice))
     (hyperlattices:make-quantum-lattice (lattice state &key check)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:state-p (lattice state)
@@ -217,17 +211,14 @@
     (hyperlattices:find-state (lattice)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:mix-states (first second weight)
-     ((or hyperlattices:quantum-hyperlattice
-          hyperlattices:projection-quantum-hyperlattice)
-      (or hyperlattices:quantum-hyperlattice
-          hyperlattices:projection-quantum-hyperlattice)))
+     (hyperlattices:quantum-hyperlattice
+      hyperlattices:quantum-hyperlattice))
     (hyperlattices:estimate-state (lattice contexts)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:make-decoherence-quantum-lattice (lattice functional &key check)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:conditional-quasiprobability (structure x given)
-     ((or hyperlattices:decoherence-quantum-hyperlattice
-          hyperlattices:projection-quantum-hyperlattice)))
+     (hyperlattices:decoherence-quantum-hyperlattice))
     (hyperlattices:born-lattice (lattice projectors density &key check)
      (hyperlattices:orthomodular-lattice))
     (hyperlattices:representing-density-matrix (lattice projectors)
@@ -237,11 +228,10 @@
     (hyperlattices:make-decoherence-quantum-hyperlattice (hyperlattice functional &key check)
      (hyperlattices:orthomodular-hyperlattice))
     (hyperlattices:equal-elements-p (structure x y)
-     ((or hyperlattices:finite-hyperstructure
-          hyperlattices:projection-hyperlattice
+     ((or hyperlattices:hyperstructure hyperlattices:preordered-set
           hyperlattices:projection-index)))
     (hyperlattices:in-join-p (structure z x y)
-     ((or hyperlattices:finite-hyperstructure hyperlattices:projection-hyperlattice)))
+     (hyperlattices:hyperstructure))
     (hyperlattices:encode-basis (encoding factors vectors)
      ((member hyperlattices:tensor-train)))
     (hyperlattices:encode-product (encoding factors vectors)
@@ -251,7 +241,7 @@
     (hyperlattices:factor-dimensions (object)
      ((or hyperlattices:tensor-train
           hyperlattices:projection
-          hyperlattices:projection-hyperlattice)))
+          hyperlattices:projection-structure)))
     (hyperlattices:basis-size (basis)
      (hyperlattices:tensor-train))
     (hyperlattices:cut-sizes (basis)
@@ -277,11 +267,11 @@
     (hyperlattices:make-projection-lattice (factors &key encoding)
      ((or integer list)))
     (hyperlattices:product-vector (structure vectors)
-     (hyperlattices:projection-hyperlattice))
+     (hyperlattices:projection-structure))
     (hyperlattices:superpose (structure weights vectors)
-     (hyperlattices:projection-hyperlattice))
+     (hyperlattices:projection-structure))
     (hyperlattices:projection-onto (structure vectors)
-     (hyperlattices:projection-hyperlattice))
+     (hyperlattices:projection-structure))
     (hyperlattices:projection-rank (projection)
      (hyperlattices:projection))
     (hyperlattices:projection-basis (projection)
@@ -289,15 +279,15 @@
     (hyperlattices:projection-matrix (projection)
      (hyperlattices:projection))
     (hyperlattices:associativity-witness (structure x y w z)
-     (hyperlattices:projection-hyperlattice))
+     (hyperlattices:projection-structure))
     (hyperlattices:write-element (structure element sink)
-     (hyperlattices:projection-hyperlattice))
+     (hyperlattices:projection-structure))
     (hyperlattices:read-element (structure source)
-     (hyperlattices:projection-hyperlattice))
+     (hyperlattices:projection-structure))
     (hyperlattices:element-key (structure element)
-     (hyperlattices:projection-hyperlattice))
+     (hyperlattices:projection-structure))
     (hyperlattices:make-projection-index (structure)
-     (hyperlattices:projection-hyperlattice))
+     (hyperlattices:projection-structure))
     (hyperlattices:index-structure (index)
      (hyperlattices:projection-index))
     (hyperlattices:store-element (index x)
@@ -307,28 +297,30 @@
     (hyperlattices:stored-element (index position)
      (hyperlattices:projection-index))
     (hyperlattices:make-projection-quantum-hyperlattice (structure state)
-     (hyperlattices:projection-hyperlattice))
+     (hyperlattices:projection-structure))
     (hyperlattices:density-matrix (structure)
-     (hyperlattices:projection-quantum-hyperlattice))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:state-support (structure)
-     (hyperlattices:projection-quantum-hyperlattice))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:purity (structure)
-     (hyperlattices:projection-quantum-hyperlattice))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:equal-states-p (first second)
-     (hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-hyperlattice))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)
+      (or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:conditional-state (structure given)
-     (hyperlattices:projection-quantum-hyperlattice))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:split-basis (basis count)
      (hyperlattices:tensor-train))
     (hyperlattices:tensor-product (first second)
      ((or hyperlattices:projection
-          hyperlattices:projection-hyperlattice)
+          hyperlattices:projection-structure)
       (or hyperlattices:projection
-          hyperlattices:projection-hyperlattice)))
+          hyperlattices:projection-structure)))
     (hyperlattices:reduced-state (structure positions)
-     (hyperlattices:projection-quantum-hyperlattice))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:schmidt-ranks (object)
-     ((or hyperlattices:projection hyperlattices:projection-quantum-hyperlattice))))
+     ((or hyperlattices:projection
+          hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice))))
   "Every generic function with a method on T, with its lambda list and the
 types its leading required arguments must have: the interface the tests
 hold the library to.")
@@ -354,14 +346,16 @@ file tests."
     (integer 2)
     (hyperlattices:tensor-train (hyperlattices:encode-basis 'hyperlattices:tensor-train '(2) '((1 0))))
     (hyperlattices:projection (hyperlattices:top (sample-of 'hyperlattices:projection-hyperlattice)))
-    (hyperlattices:projection-hyperlattice (hyperlattices:make-projection-hyperlattice 2))
+    ((hyperlattices:projection-structure hyperlattices:projection-hyperlattice)
+     (hyperlattices:make-projection-hyperlattice 2))
     (hyperlattices:projection-lattice (hyperlattices:make-projection-lattice 2))
     (hyperlattices:projection-quantum-hyperlattice
      (hyperlattices:make-projection-quantum-hyperlattice
       (sample-of 'hyperlattices:projection-hyperlattice) '((1 1 0))))
     (hyperlattices:projection-index
      (hyperlattices:make-projection-index (sample-of 'hyperlattices:projection-hyperlattice)))
-    (hyperlattices:finite-hyperstructure (hyperlattices:lashkenari-davvaz-hyperlattice))
+    ((hyperlattices:hyperstructure hyperlattices:finite-hyperstructure)
+     (hyperlattices:lashkenari-davvaz-hyperlattice))
     (hyperlattices:hyperlattice (hyperlattices:upset-hyperlattice (hyperlattices:chain-lattice 2)))
     (hyperlattices:lattice (hyperlattices:chain-lattice 2))
     (hyperlattices:probabilistic-hyperlattice
@@ -397,8 +391,8 @@ none above it a number or a name that is no instance."
     (return-from near-miss 'no-such-name))
   (ecase (first-type type)
     (integer 5/2)
-    ((hyperlattices:finite-hyperstructure hyperlattices:tensor-train hyperlattices:projection
-      hyperlattices:projection-hyperlattice hyperlattices:projection-index)
+    ((hyperlattices:hyperstructure hyperlattices:finite-hyperstructure hyperlattices:tensor-train
+      hyperlattices:projection hyperlattices:projection-structure hyperlattices:projection-index)
      5/2)
     ((hyperlattices:projection-lattice hyperlattices:projection-quantum-hyperlattice)
      (sample-of 'hyperlattices:projection-hyperlattice))
@@ -477,10 +471,12 @@ none above it a number or a name that is no instance."
                     :description "a product of probabilistic lattices is a lattice: its probability is not defined")
       (expect-equal 'hyperlattices:hyperlattice (product-class lattice hyperlattice))
       (expect-equal 'hyperlattices:hyperlattice (product-class hyperlattice lattice))
-      (expect-equal 'hyperlattices:superlattice (product-class superlattice lattice))
-      (expect-equal 'hyperlattices:superlattice (product-class hyperlattice superlattice)))
-    (expect-signals hyperlattices:hyperlattice-error
-                    (hyperlattices:direct-product (hyperlattices:make-m-hyperlattice '(0 1) #'<=) lattice))
+      (expect-equal 'hyperlattices:ordered-superlattice (product-class superlattice lattice))
+      (expect-equal 'hyperlattices:superlattice (product-class hyperlattice superlattice))
+      (expect-equal 'hyperlattices:strong-hyperlattice
+                    (product-class (hyperlattices:upset-hyperlattice lattice) lattice))
+      (expect-equal 'hyperlattices:m-hyperlattice
+                    (product-class (hyperlattices:make-m-hyperlattice '(0 1) #'<=) lattice)))
     (expect-equal '()
                   (set-difference '(:join-single-valued :meet-single-valued)
                                   (hyperlattices/internals:required-axioms probabilistic))

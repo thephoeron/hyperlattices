@@ -67,43 +67,46 @@ functional satisfies these axioms there. For those, use the decoherence
 functional of [quantum lattices](quantum-lattice.md), which is additive only
 on orthogonal pairs.
 
-The classes are under [`hyperlattice`](hyperlattice.md), beside the
-probabilistic ones; none of the existing classes changes:
+The class `quantum-measure-hyperlattice` is under [`hyperlattice`](hyperlattice.md),
+since a quantum measure puts no condition on how the join agrees with the order. Three
+kinds of hyperlattice have it: any, [strong](strong-hyperlattice.md) ones and
+[lattices](lattice.md). Each has a second class, for a measure that comes from a
+decoherence functional:
 
 ```
 hyperlattice
-├── lattice
-│   └── quantum-measure-lattice
-│       └── decoherence-lattice
 └── quantum-measure-hyperlattice
-    ├── quantum-measure-lattice
-    │   └── decoherence-lattice
+    ├── strong-quantum-measure-hyperlattice    also under strong-hyperlattice
+    │   ├── quantum-measure-lattice            also under lattice
+    │   │   └── decoherence-lattice
+    │   └── strong-decoherence-hyperlattice
+    │       └── decoherence-lattice
     └── decoherence-hyperlattice
-        └── decoherence-lattice
+        └── strong-decoherence-hyperlattice
 ```
 
-`quantum-measure-lattice` has the superclasses `lattice` and
-`quantum-measure-hyperlattice`, as `probabilistic-lattice` has `lattice`
-and `probabilistic-hyperlattice`, and `decoherence-lattice` has
-`quantum-measure-lattice` and `decoherence-hyperlattice`. The package
-exports the four classes. The generic functions on this page are in
+The constructors return the class for the hyperlattice they are given. The package
+exports the six classes. The generic functions on this page are in
 [the generic interface](generic-interface.md): four have their methods on
 `hyperlattice`, four on `quantum-measure-hyperlattice` and two on
-`decoherence-hyperlattice`. The package uses `common-lisp`,
-`hyperlattices/generic-interface` and `hyperlattices/conditions`.
+`decoherence-hyperlattice`.
 
 ## The classes
 
 ### `quantum-measure-hyperlattice`
 
-A finite bounded join hyperlattice with a quantum measure. Its required
-axioms are a hyperlattice's and `:measure-normalized`,
+A bounded join hyperlattice with a quantum measure. Its required
+axioms are a hyperlattice's and `:bounded`, `:measure-normalized`,
 `:measure-non-negative` and `:third-sum-rule` (see
 [the axioms](finite-hyperstructure.md#axioms)).
 
+### `strong-quantum-measure-hyperlattice`
+
+A quantum measure on a [strong hyperlattice](strong-hyperlattice.md).
+
 ### `quantum-measure-lattice`
 
-A finite lattice with a quantum measure.
+A lattice with a quantum measure.
 
 ### `decoherence-hyperlattice`
 
@@ -111,9 +114,13 @@ A quantum measure structure whose measure is the diagonal of a decoherence
 functional. It adds the axioms `:decoherence-hermitian` and
 `:decoherence-additive`, and its reading is always `:every`.
 
+### `strong-decoherence-hyperlattice`
+
+A decoherence functional on a strong hyperlattice.
+
 ### `decoherence-lattice`
 
-A finite lattice with a decoherence functional.
+A lattice with a decoherence functional.
 
 ## Quantum measures
 
@@ -127,7 +134,9 @@ value that is not a rational signals [`hyperlattice-error`](conditions.md).
 With *check* (the default) the hyperlattice axioms and the three axioms of
 a quantum measure are checked, and the first that fails signals
 [`axiom-violation`](conditions.md) with witnesses. Given a
-[`lattice`](lattice.md), it returns a `quantum-measure-lattice`.
+[`lattice`](lattice.md), it returns a `quantum-measure-lattice`, and given a
+[`strong-hyperlattice`](strong-hyperlattice.md) a
+`strong-quantum-measure-hyperlattice`.
 
 Two disjoint histories with the amplitudes 1 and −1/2 have the measures
 |1|² = 1 and |−1/2|² = 1/4, and together |1 − 1/2|² = 1/4. Scaled so that
@@ -143,6 +152,9 @@ the whole measures 1, the first measures 4: more than the whole.
 (quantum-measure *q* 1)            ; => 4
 (measure-reading *q*)              ; => :LEAST
 (typep *q* 'probabilistic-hyperlattice)  ; => NIL
+(type-of (make-quantum-measure-hyperlattice (upset-hyperlattice (chain-lattice 2))
+                                            '((0 . 0) (1 . 1))))
+;; => STRONG-QUANTUM-MEASURE-HYPERLATTICE
 ```
 
 ### `quantum-measure-p` *hyperlattice measure* `&key` *reading*

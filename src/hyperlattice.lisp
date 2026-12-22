@@ -11,18 +11,23 @@
 
 (in-package #:hyperlattices/hyperlattice)
 
-(defclass hyperlattice (superlattice) ()
+(defclass hyperlattice (superlattice poset) ()
   (:documentation "Join hyperlattice: join is a hyperoperation and meet an ordinary operation
-(Konstantinidou and Mittas, 1977; restated by Rasouli and Davvaz, 2010)."))
+(Konstantinidou and Mittas, 1977; restated by Rasouli and Davvaz, 2010). It is
+ordered by its meet, and its join need not agree with that order:
+STRONG-HYPERLATTICE asks that it does."))
 
 (defmethod required-axioms append ((structure hyperlattice))
   '(:meet-single-valued))
 
-(defun make-hyperlattice (elements join meet &key (test 'equal) (check t) extra-axioms)
-  "Make a join HYPERLATTICE on ELEMENTS. JOIN returns a list of elements, MEET
-returns one element. EXTRA-AXIOMS may name :STRONG or :KONSTANTINIDOU-MITTAS to
-require those conditions too. See MAKE-LATTICE for TEST and CHECK."
-  (%make 'hyperlattice elements join t meet nil
+(defun make-hyperlattice (elements join meet
+                          &key (test 'equal) (check t) (strong t) extra-axioms)
+  "Make a STRONG-HYPERLATTICE on ELEMENTS, or with STRONG NIL a HYPERLATTICE, whose
+join need not agree with its order. JOIN returns a list of elements, MEET
+returns one element. EXTRA-AXIOMS may name more conditions to require. See
+MAKE-LATTICE for TEST and CHECK."
+  (%make (if strong 'hyperlattices/strong-hyperlattice:strong-hyperlattice 'hyperlattice)
+         elements join t meet nil
          :test test :check check :extra-axioms extra-axioms))
 
 (defmethod direct-product ((first hyperlattice) (second hyperlattice) &key (check t))
@@ -42,4 +47,5 @@ neither strong nor Konstantinidou-Mittas."
                        (operation-from-table carrier '((:a :a :a)
                                                        (:a :b :a)
                                                        (:a :a :c)))
-                       :test 'eq)))
+                       :test 'eq
+                       :strong nil)))
