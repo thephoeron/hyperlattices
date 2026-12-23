@@ -290,6 +290,7 @@ functions above that apply to them.
 | `conditional-state` *structure* *given* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
 | `tensor-product` *first* *second* | two of [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection`](projection-hyperlattice.md) |
 | `reduced-state` *structure* *positions* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `draw-values` *structure* *positions* *number* *split* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
 | `schmidt-ranks` *object* | [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
 | `make-projection-index` *structure* | [`projection-structure`](projection-hyperlattice.md) |
 | `store-element` *index* *x* | [`projection-index`](projection-hyperlattice.md) |

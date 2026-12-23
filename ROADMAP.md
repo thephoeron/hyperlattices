@@ -34,8 +34,8 @@ is a promise of a release date.
 
 2.0.0 derives the order of all the types from their axioms, and puts posets above them.
 2.1.0 adds linear maps, which act on the projections and their states, and 2.2.0 looks only
-at the factors where a map acts. 2.2.1 gives the same results in less time, and 2.3.0 takes many
-maps in one call.
+at the factors where a map acts. 2.2.1 gives the same results in less time, 2.3.0 takes many
+maps in one call, and 2.4.0 says what many measurements of one state find.
 
 **What is left, in order.** Machine-checked proofs, ε-machines, papers, and a full
 review of the code at the end. Quantum gates and examples of quantum
@@ -1583,6 +1583,49 @@ joined to, both multiplied out; and times.
 *Found:* the drawn tests agree. A first version pointed to a leg of a star that a later layer
 hid. The drawn maps of that time didn't show it, since their product was 0 nine times in
 ten. The states of 138 circuits did, and the test now draws maps that seldom lose everything.
+
+## 2.4.0: Many measurements of one state
+
+**Status.** Built, for 2.4.0. A measurement of *n* factors, one after another, makes *n* new
+states with `conditional-state`, and a second measurement starts again from the first state. When
+only the values are wanted, no new state is needed.
+
+| Name | What it is |
+| --- | --- |
+| `draw-values` *structure* *positions* *number* *split* | the lists of values that *number* measurements of the factors at *positions* find, and how many times each |
+
+- **The library has no chance in it.** *split* gets a number of draws and the exact
+  probabilities, and says how many of the draws find each value. OPEN-BLACKFIRE brings its own
+  generator, and a test brings exact shares.
+- **The result is a list of what was found and how often**, and not of single measurements in an
+  order, since the order says nothing: they are independent.
+- **An encoding needs no new method.** One without its own applies the projection onto each value
+  with `transform-basis`.
+
+**One pass from the left.** Let the state be R = ∑ W[i, j] |vᵢ⟩⟨vⱼ|. *After the values b of the
+first factors were found, what is left of R is ∑ W[i, j] |mᵢ⟩⟨mⱼ|, up to a number, where mᵢ is
+the row of vᵢ for the values b, a combination of the vectors rₖ that the cores to the right of
+the cut make. Its trace is ∑ W[i, j] M[i, k] ⟨rₗ, rₖ⟩ M[j, l]\*.* The projection onto b takes
+vᵢ = ∑ over all values c of |c⟩ ⊗ m(c)ᵢ to |b⟩ ⊗ m(b)ᵢ, and mᵢ = ∑ M[i, k] rₖ. ∎ So the inner
+products ⟨rₗ, rₖ⟩, found once in a pass from the right, are all that has to be known of the
+factors that come later, and the probability of the next value is a ratio of two traces. A
+number that multiplies all rows of M, or W, or the inner products, falls out of that ratio, so
+each is kept as whole numbers with no common divisor.
+
+**A factor that nobody looks at.** *Its partial trace takes W to W ⊗ 1, on the rows m(c)ᵢ for all
+its values c.* ∑ over c of ⟨c| R |c⟩ is ∑ W[i, j] |m(c)ᵢ⟩⟨m(c)ⱼ|. ∎ There can be more of these
+rows than there are vectors rₖ. *Then the operator Mᵀ W M\* on the vectors rₖ themselves is the
+same one*, by mᵢ = ∑ M[i, k] rₖ. ∎ So there are never more rows than the cut has places.
+
+**What it costs.** The measurements that found the same values so far go on together, so a list of
+values that is found often costs no more than one that is found once. For a pure state with a cut
+of χ, one step costs χ² products for each of them, where a new state costs χ³.
+
+*Checks:* the exact share of each list of values against the density matrix and its partial
+trace, for drawn states on four to seventy-two dimensions, in two encodings; what *split* is
+asked; GHZ states and one excitation on up to 3,000 qubits.
+
+*Found:* the checks agree.
 
 ## Machine-checked proofs
 

@@ -319,6 +319,8 @@
           hyperlattices:projection-structure)))
     (hyperlattices:reduced-state (structure positions)
      ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+    (hyperlattices:draw-values (structure positions number split)
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:schmidt-ranks (object)
      ((or hyperlattices:projection
           hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))

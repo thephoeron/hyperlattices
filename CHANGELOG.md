@@ -4,6 +4,22 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - UNRELEASED
+
+Roadmap milestone "Many measurements of one state". No exported name, package, class relation
+or result of 2.3.0 has changed.
+
+### Added
+
+- `draw-values`, what a number of measurements of chosen factors find, each in the same state,
+  as the lists of values that are found and how many times each is. The caller gives the
+  function that draws, so the library still has no chance in it.
+
+### Documentation and tests
+
+- The exact share of each list of values against the density matrix, for drawn states, pure and
+  mixed, in two encodings, and draws from 3,000 qubits.
+
 ## [2.3.0] - UNRELEASED
 
 Roadmap milestone "Many maps in one call". No exported name, package, class relation or

@@ -65,6 +65,7 @@ the axioms, behind one generic interface."
                              (:file "decoherence")))
                (:file "linear-map")
                (:file "joined-maps")
+               (:file "draws")
                (:file "tensor-train")
                (:module "projection-hyperlattice"
                 :serial t
@@ -158,6 +159,7 @@ the axioms, behind one generic interface."
                              (:file "theorems")
                              (:file "linear-maps")
                              (:file "wide-states")
+                             (:file "draws")
                              (:file "hardening")))
                (:module "encodings"
                 :serial t

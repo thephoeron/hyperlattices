@@ -191,7 +191,8 @@ Define a class, and methods for it on `encode-basis`, `encode-product` and
 `read-basis` (on `(eql 'name)` for its name) and on the other functions of this
 page. `cut-sizes` is only for trains. Then
 `(make-projection-hyperlattice factors :encoding 'name)` uses it for every
-operation. [`transform`](linear-map.md) needs a method on `transform-basis` as well, and goes through the
-whole basis with it, since only a train has the faster way to look at a few factors. Two
+operation. [`transform`](linear-map.md) and [`draw-values`](projection-hyperlattice.md#draw-values-structure-positions-number-split)
+need a method on `transform-basis` as well, and go through the whole basis with it, since only a
+train has the faster ways to look at a few factors. Two
 trains of one span must be told apart from every other by
 `basis-equal-p` after `canonical-form`, and by the octets of `write-basis`.

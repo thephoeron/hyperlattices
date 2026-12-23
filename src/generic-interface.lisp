@@ -1284,6 +1284,23 @@ anything of the rest.")
                         '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
 
+(defgeneric draw-values (structure positions number split)
+  (:documentation "What NUMBER measurements find, each of them in the state of STRUCTURE, when each
+looks at the value of every factor at POSITIONS, an increasing list of numbers counted from 0:
+the values 0, 1 and so on stand for the basis vectors of a factor. Returns a fresh list of
+conses (VALUES . COUNT), one for each list of values that is found, in increasing order, with
+how many of the measurements find it. STRUCTURE keeps its state.
+No chance is in the library. SPLIT is a function of a positive integer N and a list of
+probabilities, which add up to 1. It decides how many of N independent draws find each of as
+many values, and returns the list of these numbers. It is called only where more than one value
+is possible, for the first factor first. Signals HYPERLATTICE-ERROR for wrong POSITIONS and for
+an answer of SPLIT that can't be.")
+  (:method (structure positions number split)
+    (declare (ignore positions number split))
+    (%no-method-applies 'draw-values (list structure)
+                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+
 (defgeneric schmidt-ranks (object)
   (:documentation "For a pure state or a projection of rank 1, the Schmidt rank at the cut after
 each factor but the last: the least number of product vectors, one part on each

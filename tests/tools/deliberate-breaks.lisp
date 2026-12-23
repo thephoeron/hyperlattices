@@ -912,6 +912,40 @@ system, which puts back each method and function a break redefined."
      (defun %check-maps (maps object)
        (declare (ignore maps object)))
      (refusals-of-maps-in-turn))
+    ("SPLIT is asked where only one value is possible"
+     (defun %split-number (number weights split)
+       (let ((total (reduce #'+ weights)))
+         (funcall split number (loop for weight in weights collect (/ weight total)))))
+     (check-what-a-split-is-asked draws-on-many-factors refusals-of-draws))
+    ("the numbers of draws go to the values the other way round"
+     (let ((right (fdefinition '%split-number)))
+       (defun %split-number (number weights split)
+         (reverse (funcall right number weights split))))
+     (check-draws-against-the-density-matrix draws-on-many-factors))
+    ("the coherences between the vectors of a mixture have the wrong sign of i"
+     (let ((right (fdefinition '%weight-on)))
+       (defun %weight-on (weights products)
+         (funcall right (hyperlattices/matrices:%adjoint weights)
+                  (hyperlattices/matrices:%matrix (array-dimension products 0) (array-dimension products 1)
+                                                  (lambda (i j) (aref products j i))))))
+     (check-draws-against-the-density-matrix))
+    ("a factor that nobody looks at keeps its coherences"
+     (defun hyperlattices/tensor-train::%on-both-values (weights d)
+       (let ((size (* d (array-dimension weights 0))))
+         (hyperlattices/matrices:%matrix size size (lambda (i j) (aref weights (floor i d) (floor j d))))))
+     (check-draws-against-the-density-matrix draws-on-many-factors))
+    ("the operator on fewer rows is forgotten"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%fewest-rows)))
+       (defun hyperlattices/tensor-train::%fewest-rows (rows weights)
+         (multiple-value-bind (new operator) (funcall right rows weights)
+           (values new (if (eq new rows) operator (hyperlattices/tensor-train::%unit-matrix (array-dimension new 1)))))))
+     (check-draws-against-the-density-matrix))
+    ("the factors to the right don't count"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%products-to-the-right)))
+       (defun hyperlattices/tensor-train::%products-to-the-right (cores factors)
+         (loop for products in (funcall right cores factors)
+               collect (hyperlattices/tensor-train::%unit-matrix (array-dimension products 0)))))
+     (check-draws-against-the-density-matrix))
     ("the terms of a sum mix between the factors it touches"
      (let ((right (fdefinition 'hyperlattices/tensor-train::%side-by-side)))
        (defun hyperlattices/tensor-train::%side-by-side (parts d)
