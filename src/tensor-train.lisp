@@ -81,19 +81,33 @@ instances with ENCODE-BASIS, ENCODE-PRODUCT or READ-BASIS."))
 
 (defun %tall (core d)
   "CORE with the value of its factor, of dimension D, moved to the rows."
-  (let ((right (floor (array-dimension core 1) d)))
-    (%matrix (* d (array-dimension core 0)) right
-             (lambda (i j)
-               (multiple-value-bind (left value) (floor i d)
-                 (aref core left (+ j (* right value))))))))
+  (declare (type exact-matrix core) (type matrix-size d))
+  (let* ((left (array-dimension core 0))
+         (right (floor (array-dimension core 1) d))
+         (tall (make-array (list (* d left) right))))
+    (declare (type matrix-size left right))
+    (dotimes (i left tall)
+      (dotimes (value d)
+        (let ((row (+ (* d i) value))
+              (from (* right value)))
+          (declare (type matrix-size row from))
+          (dotimes (k right)
+            (setf (aref tall row k) (aref core i (+ from k)))))))))
 
 (defun %wide (matrix d)
   "The inverse of %TALL."
-  (let ((right (array-dimension matrix 1)))
-    (%matrix (floor (array-dimension matrix 0) d) (* d right)
-             (lambda (i j)
-               (multiple-value-bind (value k) (floor j right)
-                 (aref matrix (+ (* d i) value) k))))))
+  (declare (type exact-matrix matrix) (type matrix-size d))
+  (let* ((left (floor (array-dimension matrix 0) d))
+         (right (array-dimension matrix 1))
+         (wide (make-array (list left (* d right)))))
+    (declare (type matrix-size left right))
+    (dotimes (i left wide)
+      (dotimes (value d)
+        (let ((row (+ (* d i) value))
+              (to (* right value)))
+          (declare (type matrix-size row to))
+          (dotimes (k right)
+            (setf (aref wide i (+ to k)) (aref matrix row k))))))))
 
 ;;; Making trains
 
@@ -188,7 +202,7 @@ Then, from the right, put each core in reduced row echelon form."
     (let ((result '()))
       (loop for core in cores
             for d in (reverse factors)
-            do (let ((core (if carry (%wide (%product (%tall core d) carry) d) core)))
+            do (let ((core (if carry (%product core carry d) core)))
                  (multiple-value-bind (echelon pivots) (%echelon core)
                    (setf carry (%columns core pivots))
                    (push echelon result))))
@@ -232,16 +246,23 @@ Then, from the right, put each core in reduced row echelon form."
 
 (defun %core-image (core matrix)
   "CORE with MATRIX applied to the value of its factor."
+  (declare (type exact-matrix core matrix))
   (let* ((d (array-dimension matrix 0))
-         (right (floor (array-dimension core 1) d)))
-    (%matrix (array-dimension core 0) (* d right)
-             (lambda (i j)
-               (multiple-value-bind (value k) (floor j right)
-                 (let ((sum 0))
-                   (dotimes (b d sum)
-                     (let ((x (aref matrix value b)))
-                       (unless (eql x 0)
-                         (incf sum (* x (aref core i (+ k (* b right))))))))))))))
+         (left (array-dimension core 0))
+         (right (floor (array-dimension core 1) d))
+         (image (make-array (list left (* d right)) :initial-element 0)))
+    (declare (type matrix-size d left right))
+    (dotimes (value d image)
+      (dotimes (b d)
+        (let ((x (aref matrix value b))
+              (from (* b right))
+              (to (* value right)))
+          (declare (type matrix-size from to))
+          (unless (eql x 0)
+            (dotimes (i left)
+              (dotimes (k right)
+                (setf (aref image i (+ to k))
+                      (%plus-product (aref image i (+ to k)) x (aref core i (+ from k))))))))))))
 
 (defun %term-image (term train)
   "The images of the vectors of TRAIN under one TERM of a linear map. No cut
@@ -284,74 +305,149 @@ none."
         (values (reduce #'min positions) (reduce #'max positions))
         (values 0 0))))
 
-(defun %sum-core (images d first-p last-p)
-  "The core for a factor of dimension D of a sum of trains that have the cores IMAGES
-there. All of them share the left index if FIRST-P and the right index if LAST-P."
-  (let* ((images (coerce images 'simple-vector))
-         (count (length images))
-         (left (array-dimension (svref images 0) 0))
-         (right (floor (array-dimension (svref images 0) 1) d))
-         (width (if last-p right (* count right))))
-    (%matrix (if first-p left (* count left)) (* d width)
-             (lambda (i j)
-               (multiple-value-bind (value rest) (floor j width)
-                 (multiple-value-bind (row-term row) (floor i left)
-                   (multiple-value-bind (column-term k) (floor rest right)
-                     (let ((column (+ k (* value right))))
-                       (cond ((and first-p last-p)
-                              (loop for image across images sum (aref image row column)))
-                             (first-p (aref (svref images column-term) row column))
-                             ((or last-p (= row-term column-term))
-                              (aref (svref images row-term) row column))
-                             (t 0))))))))))
+(defun %same (new old)
+  "OLD when it is a matrix with the entries of the matrix NEW, and NEW otherwise."
+  (declare (type exact-matrix new) (type (or null exact-matrix) old))
+  (if (and old
+           (= (array-dimension new 0) (array-dimension old 0))
+           (= (array-dimension new 1) (array-dimension old 1))
+           (dotimes (k (array-total-size new) t)
+             (unless (eql (row-major-aref new k) (row-major-aref old k))
+               (return nil))))
+      old
+      new))
 
-(defun %identity-p (matrix)
-  "True for a square matrix with 1 on its diagonal and 0 elsewhere."
-  (destructuring-bind (rows columns) (array-dimensions matrix)
-    (and (= rows columns)
-         (dotimes (i rows t)
-           (unless (dotimes (j columns t)
-                     (unless (eql (aref matrix i j) (if (= i j) 1 0))
-                       (return nil)))
-             (return nil))))))
+(defun %column-block (matrix from width)
+  "The WIDTH columns of MATRIX from the one numbered FROM."
+  (declare (type exact-matrix matrix) (type matrix-size from width))
+  (let* ((rows (array-dimension matrix 0))
+         (part (make-array (list rows width))))
+    (dotimes (i rows part)
+      (dotimes (j width)
+        (setf (aref part i j) (aref matrix i (+ from j)))))))
 
-(defun %canonical-cores (cores factors first last)
-  "Put the simple vector CORES of a train for the vector FACTORS in canonical form, when
-only those from FIRST to LAST have changed since it was in that form. Returns the
-matrix X of %CANONICAL-IMAGE."
-  (let ((size (array-dimension (svref cores 0) 0))
-        (final (1- (length cores)))
+(defun %handed-to (carry images)
+  "The products of CARRY, one block of columns for each of the list IMAGES of cores, with
+these. Without CARRY, the IMAGES."
+  (if carry
+      (let ((left (array-dimension (first images) 0)))
+        (loop for image in images
+              for from from 0 by left
+              collect (%product (%column-block carry from left) image)))
+      images))
+
+(defun %sum-of-parts (parts)
+  "The sum of PARTS, a list of matrices of one size."
+  (let ((sum (make-array (array-dimensions (first parts)) :initial-element 0)))
+    (dolist (part parts sum)
+      (declare (type exact-matrix part))
+      (dotimes (k (array-total-size sum))
+        (setf (row-major-aref sum k)
+              (%plus-product (row-major-aref sum k) 1 (row-major-aref part k)))))))
+
+(defun %side-by-side (parts d)
+  "The cores PARTS, for a factor of dimension D, as %TALL gives them, next to each other. The
+right index of the result is the number of a part and the right index in it."
+  (declare (type matrix-size d))
+  (let* ((first (first parts))
+         (left (array-dimension first 0))
+         (right (floor (array-dimension first 1) d))
+         (tall (make-array (list (* d left) (* (length parts) right)))))
+    (declare (type exact-matrix first) (type matrix-size left right))
+    (loop for part of-type exact-matrix in parts
+          for to of-type matrix-size from 0 by right
+          do (dotimes (i left)
+               (dotimes (value d)
+                 (let ((row (+ (* d i) value))
+                       (from (* right value)))
+                   (declare (type matrix-size row from))
+                   (dotimes (k right)
+                     (setf (aref tall row (+ to k)) (aref part i (+ from k))))))))
+    tall))
+
+(defun %from-left (cores factors terms first last)
+  "Put the images under TERMS, which touch the factors from FIRST to LAST, into the simple
+vector CORES of a canonical train for the vector FACTORS, and keep independent columns at
+each cut, up to one from LAST on that keeps them all. Returns the place where that is."
+  (let ((final (1- (length cores)))
         (carry nil)
-        (end first))
-    ;; From the left: keep independent columns, up to a cut after LAST that keeps them all.
+        ;; The step before: its core, what was handed to it, its result, and whether a term
+        ;; had a matrix for its factor.
+        (old-core nil) (old-carry nil) (old-result nil) (old-touched-p t))
     (loop for q from first
           for d = (svref factors q)
-          for core = (if carry (%product carry (svref cores q)) (svref cores q))
-          do (setf (svref cores q) core
-                   end q)
-             (when (= q final)
-               (return))
-             (let ((tall (%tall core d)))
-               (multiple-value-bind (rest pivots) (%echelon tall)
-                 (cond ((< (length pivots) (array-dimension tall 1))
-                        (setf (svref cores q) (%wide (%columns tall pivots) d)
-                              carry rest))
-                       ((>= q last) (return))
-                       (t (setf carry nil))))))
-    ;; From the right: echelon forms, down to a cut up to FIRST that hands on nothing.
-    (setf carry nil)
+          for core = (svref cores q)
+          for matrices = (loop for term in terms collect (cdr (assoc q term)))
+          for touched-p = (some #'identity matrices)
+          do (if (and (< q last) (not touched-p) (not old-touched-p)
+                      (eq core old-core) (eq carry old-carry))
+                 ;; The same step again, which hands on the same matrix.
+                 (setf (svref cores q) old-result)
+                 (let ((before carry)
+                       (parts (if (> q last)
+                                  (list (%product carry core))
+                                  (%handed-to carry
+                                              (loop for matrix in matrices
+                                                    collect (if matrix
+                                                                (%core-image core matrix)
+                                                                core))))))
+                   (if (< q last)
+                       (let ((tall (%side-by-side parts d)))
+                         (multiple-value-bind (rest pivots) (%echelon tall)
+                           (setf (svref cores q) (%same (%wide (%columns tall pivots) d) old-result)
+                                 carry (%same rest carry))))
+                       ;; From LAST on, the terms share the right index.
+                       (let ((sum (if (rest parts) (%sum-of-parts parts) (first parts))))
+                         (setf (svref cores q) sum)
+                         (when (= q final)
+                           (return q))
+                         (let ((tall (%tall sum d)))
+                           (multiple-value-bind (rest pivots) (%echelon tall)
+                             (when (= (length pivots) (array-dimension tall 1))
+                               (return q))
+                             (setf (svref cores q) (%wide (%columns tall pivots) d)
+                                   carry rest)))))
+                   (setf old-core core
+                         old-carry before
+                         old-result (svref cores q)
+                         old-touched-p touched-p))))))
+
+(defun %from-right (cores factors first end)
+  "Put the simple vector CORES, for the vector FACTORS, in echelon form from the place END
+down to a cut up to FIRST that hands nothing on. Returns what the first core hands on, or
+NIL for nothing."
+  (let ((carry nil)
+        ;; The step before: its core, what was handed to it, its result and what it handed on.
+        (old-core nil) (old-carry nil) (old-result nil) (old-next nil))
     (loop for q from end downto 0
-          for d = (svref factors q)
-          for core = (if carry
-                         (%wide (%product (%tall (svref cores q) d) carry) d)
-                         (svref cores q))
-          do (multiple-value-bind (echelon pivots) (%echelon core)
-               (setf (svref cores q) echelon
-                     carry (%columns core pivots)))
-             (when (%identity-p carry)
-               (setf carry nil)
-               (when (<= q first)
-                 (return))))
+          for core = (svref cores q)
+          do (if (and (eq core old-core) (eq carry old-carry))
+                 (setf (svref cores q) old-result
+                       carry old-next)
+                 (let ((before carry)
+                       (product (if carry (%product core carry (svref factors q)) core)))
+                   (multiple-value-bind (echelon pivots) (%echelon product)
+                     (setf (svref cores q) (%same echelon (and (< (1+ q) (length cores))
+                                                               (svref cores (1+ q))))
+                           ;; A product in echelon form hands on the matrix 1.
+                           carry (if (eq echelon product)
+                                     nil
+                                     (%same (%columns product pivots) before))))
+                   (setf old-core core
+                         old-carry before
+                         old-result (svref cores q)
+                         old-next carry)))
+             (when (and (null carry) (<= q first))
+               (return nil))
+          finally (return carry))))
+
+(defun %canonical-cores (cores factors terms first last)
+  "Put the images under TERMS, which touch the factors from FIRST to LAST, into the simple
+vector CORES of a canonical train for the vector FACTORS, in canonical form. Returns the
+matrix X of %CANONICAL-IMAGE."
+  (let* ((size (array-dimension (svref cores 0) 0))
+         (end (%from-left cores factors terms first last))
+         (carry (%from-right cores factors first end)))
     (if carry
         (%matrix (array-dimension carry 1) size (lambda (i j) (aref carry j i)))
         (%matrix size size (lambda (i j) (if (= i j) 1 0))))))
@@ -430,16 +526,7 @@ to each side as it can have changed."
               (if (and (null (rest terms))
                        (every (lambda (part) (%invertible-diagonal-p (cdr part))) (first terms)))
                   (%scale-cores cores factors (first terms) first last)
-                  (loop for q from first to last
-                        for core = (svref cores q)
-                        do (setf (svref cores q)
-                                 (%sum-core (loop for term in terms
-                                                  for part = (assoc q term)
-                                                  collect (if part
-                                                              (%core-image core (cdr part))
-                                                              core))
-                                            (svref factors q) (= q first) (= q last)))
-                        finally (return (%canonical-cores cores factors first last))))))
+                  (%canonical-cores cores factors terms first last))))
         (values (%train (factor-dimensions basis) (coerce cores 'list)) change)))))
 
 (defmethod inner-products ((first tensor-train) (second tensor-train))

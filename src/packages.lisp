@@ -211,7 +211,8 @@ kept once. Not part of the API.")
   (:use #:common-lisp)
   (:documentation "Exact matrices of rationals and complex rationals, for the encodings of
 HYPERLATTICES. Not part of the API.")
-  (:export #:%matrix #:%product #:%adjoint #:%columns #:%zero-matrix-p
+  (:export #:exact-matrix #:matrix-size
+           #:%matrix #:%plus-product #:%product #:%adjoint #:%columns #:%zero-matrix-p
            #:%echelon #:%null-vectors #:%solve))
 
 (defpackage #:hyperlattices/state-vectors
