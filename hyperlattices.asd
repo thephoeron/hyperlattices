@@ -156,6 +156,7 @@ the axioms, behind one generic interface."
                              (:file "composites")
                              (:file "theorems")
                              (:file "linear-maps")
+                             (:file "wide-states")
                              (:file "hardening")))
                (:module "encodings"
                 :serial t

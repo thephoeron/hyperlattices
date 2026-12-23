@@ -813,16 +813,19 @@ system, which puts back each method and function a break redefined."
      (refusals-of-linear-maps))
     ("a map that loses rank changes no core after the last it touches"
      (let ((right (fdefinition 'hyperlattices/tensor-train::%canonical-cores)))
-       (defun hyperlattices/tensor-train::%canonical-cores (cores factors first last)
+       (defun hyperlattices/tensor-train::%canonical-cores (cores factors terms first last)
          (let* ((part (subseq cores 0 (1+ last)))
-                (change (funcall right part factors first last)))
+                (change (funcall right part factors terms first last)))
            (replace cores part)
            change)))
      (check-canonical-images check-states-core-by-core far-cuts-shrink))
     ("nothing is handed on past the first core that a map touches"
-     (defun hyperlattices/tensor-train::%identity-p (matrix)
-       (declare (ignore matrix))
-       t)
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%from-right)))
+       (defun hyperlattices/tensor-train::%from-right (cores factors first end)
+         (let ((part (subseq cores first)))
+           (funcall right part (subseq factors first) 0 (- end first))
+           (replace cores part :start1 first)
+           nil)))
      (check-canonical-images check-states-core-by-core gates-of-one-and-two-qubits))
     ("a map touches only what its first term touches"
      (let ((right (fdefinition 'hyperlattices/tensor-train::%touched-range)))
@@ -830,12 +833,46 @@ system, which puts back each method and function a break redefined."
          (funcall right (list (or (find-if-not #'null terms) '())))))
      (check-canonical-images check-states-under-a-map))
     ("the terms of a sum mix between the factors it touches"
-     (let ((right (fdefinition 'hyperlattices/tensor-train::%sum-core)))
-       (defun hyperlattices/tensor-train::%sum-core (images d first-p last-p)
-         (if (or first-p last-p)
-             (funcall right images d first-p last-p)
-             (funcall right (loop for image in images collect (first images)) d first-p last-p))))
-     (check-canonical-images))
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%side-by-side)))
+       (defun hyperlattices/tensor-train::%side-by-side (parts d)
+         (funcall right (loop for part in parts collect (first parts)) d)))
+     (check-canonical-images check-maps-on-many-qubits))
+    ("a core is taken for its neighbour when it has the same size"
+     (defun hyperlattices/tensor-train::%same (new old)
+       (if (and old (equal (array-dimensions new) (array-dimensions old))) old new))
+     (check-canonical-images check-maps-on-many-qubits))
+    ("no core is taken for its neighbour"
+     (defun hyperlattices/tensor-train::%same (new old)
+       (declare (ignore old))
+       new)
+     (equal-neighbours-are-one-object))
+    ("a product forgets the denominators of its second matrix"
+     (let ((right (fdefinition 'hyperlattices/matrices::%one-denominator)))
+       (defun hyperlattices/matrices::%one-denominator (matrix)
+         (values (funcall right matrix) 1)))
+     (check-products-of-matrices check-maps-on-many-qubits))
+    ("a product takes each block of columns for the first"
+     (let ((right (fdefinition 'hyperlattices/matrices::%plain-product)))
+       (defun hyperlattices/matrices::%plain-product (a b blocks)
+         (let ((width (array-dimension b 0)))
+           (funcall right
+                    (hyperlattices/matrices:%matrix
+                     (array-dimension a 0) (array-dimension a 1)
+                     (lambda (i j) (aref a i (mod j width))))
+                    b blocks))))
+     (check-products-of-matrices check-maps-on-many-qubits))
+    ("an elimination leaves the rows above a pivot as they are"
+     (let ((right (fdefinition 'hyperlattices/matrices::%nclear-entry)))
+       (defun hyperlattices/matrices::%nclear-entry (row pivot column from)
+         (if (< from column) row (funcall right row pivot column from))))
+     (check-eliminations))
+    ("a row is divided by the content of its real parts"
+     (defun hyperlattices/matrices::%content (row from)
+       (reduce #'gcd (map 'list #'realpart (subseq row from))))
+     (check-eliminations))
+    ("a matrix of another array type is taken for one of the usual type"
+     (defun hyperlattices/matrices::%exact-matrix (array) array)
+     (matrices-of-other-array-types))
     ("0 on a diagonal is no obstacle to scaling"
      (defun hyperlattices/tensor-train::%invertible-diagonal-p (matrix)
        (let ((d (array-dimension matrix 0)))
