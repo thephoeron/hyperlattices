@@ -83,14 +83,17 @@ WEIGHTS singular."
                                      basis))))
           (values range (%on-basis range basis on-basis))))))
 
+(defun %state-class (structure)
+  "The name of the class with a state that has the join of STRUCTURE."
+  (if (typep structure 'projection-lattice)
+      'projection-quantum-lattice
+      'projection-quantum-hyperlattice))
+
 (defun %with-state (structure vectors weights)
   "The projections of STRUCTURE with the density matrix WEIGHTS on VECTORS, and
 the join of STRUCTURE."
   (multiple-value-bind (support weights) (%canonical-state vectors weights)
-    (%with-space (if (typep structure 'projection-lattice)
-                     'projection-quantum-lattice
-                     'projection-quantum-hyperlattice)
-                 structure support weights)))
+    (%with-space (%state-class structure) structure support weights)))
 
 ;;; Construction
 
@@ -268,21 +271,23 @@ same encoding."
 orthocomplement of a range to the orthocomplement of its image."
   (unless (unitary-factor map)
     (hl-error "~S is no multiple of a unitary map, so it has no image of an event." map))
-  (%projection (canonical-form (transform-basis map (%basis object)))
+  (%projection (values (%canonical-image map (%basis object)))
                (%complement-p object)))
 
 (defmethod transform ((map linear-map) (object projection-quantum-structure))
-  "K R K* / tr(K R K*), for the density matrix R and the map K, on the images of the
-support."
-  (let* ((vectors (transform-basis map (%support object)))
-         (weights (%weights object))
-         (trace (realpart (%trace-of-product weights (inner-products vectors vectors)))))
-    (when (zerop trace)
-      (hl-error "~S takes the state of ~S to 0." map object))
-    (values (%with-state object vectors
-                         (%matrix (array-dimension weights 0) (array-dimension weights 1)
-                                  (lambda (i j) (/ (aref weights i j) trace))))
-            trace)))
+  "K R K* / tr(K R K*), for the density matrix R and the map K. The images of the support
+span the range of K R K*, so their canonical form is the new support. The trace is the
+UNITARY-FACTOR when there is one, and needs inner products otherwise."
+  (multiple-value-bind (support change) (%canonical-image map (%support object))
+    (let* ((weights (%conjugated change (%weights object)))
+           (trace (or (unitary-factor map)
+                      (realpart (%trace-of-product weights (inner-products support support))))))
+      (when (zerop trace)
+        (hl-error "~S takes the state of ~S to 0." map object))
+      (values (%with-space (%state-class object) object support
+                           (%matrix (array-dimension weights 0) (array-dimension weights 1)
+                                    (lambda (i j) (/ (aref weights i j) trace))))
+              trace))))
 
 (defmethod conditional-state ((structure projection-quantum-structure) given)
   "X R X / tr(X R), for the projection X = GIVEN, on the basis of X, or for the
