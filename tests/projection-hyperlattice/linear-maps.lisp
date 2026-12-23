@@ -8,7 +8,7 @@
 ;;; Linear maps, against whole matrices multiplied out on lists.
 
 (defsuite linear-map-checks :parent all
-  :documentation "The checks of ROADMAP.md, milestone 2.1.0.")
+  :documentation "The checks of ROADMAP.md, milestones 2.1.0 and 2.2.0.")
 
 (defun unit-matrix (d)
   "The D by D identity."
@@ -274,6 +274,270 @@ factors, or a permutation with phases on one factor for one value of another."
               (expect-equal probability weight)
               (expect (equal-states-p (conditional-state q event) after))))))))
 
+;;; Images in canonical form, against the canonical form of all images
+
+(defun entangled-vectors (prng factors count)
+  "COUNT vectors on FACTORS, each a sum of a few products of drawn vectors that come from a
+small stock. So the cuts are small, and a map on one factor can make cuts far from it
+smaller."
+  (let ((stock (loop for d in factors
+                     collect (loop repeat 2 collect (drawn-vector prng d 1)))))
+    (loop repeat count
+          collect (reduce (lambda (u v) (mapcar #'+ u v))
+                          (loop repeat (1+ (prng-below prng 3))
+                                collect (reduce (lambda (u v)
+                                                  (loop for x in u
+                                                        append (loop for y in v collect (* x y))))
+                                                (mapcar (lambda (pair) (nth (prng-below prng 2) pair))
+                                                        stock)))))))
+
+(defun drawn-diagonal (prng d)
+  "A D by D diagonal matrix, at times with 0 on the diagonal."
+  (matrix (loop for i below d
+                collect (loop for j below d
+                              collect (if (= i j)
+                                          (nth (prng-below prng 6) '(1 1 -1 #C(0 1) 2 0))
+                                          0)))))
+
+(defun drawn-map-terms (prng factors)
+  "The terms of a map of one of seven kinds: a sum of drawn products, a multiple of a unitary
+map, the projection onto a vector of one factor, a product of diagonal matrices, one drawn
+matrix, a sum of two terms on neighbours, or a sum whose terms share no factor."
+  (let* ((count (length factors))
+         (k (prng-below prng count))
+         (next (min (1+ k) (1- count)))
+         (d (nth k factors)))
+    (flet ((part (place) (cons place (drawn-matrix prng (nth place factors)))))
+      (ecase (prng-below prng 7)
+        (0 (drawn-terms prng factors))
+        (1 (drawn-gate-terms prng factors))
+        (2 (let ((value (prng-below prng d)))
+             (list (list (cons k (projector-on (loop for i below d
+                                                     collect (if (= i value) 1 0))))))))
+        (3 (list (loop for d in factors
+                       for place from 0
+                       when (zerop (prng-below prng 2))
+                         collect (cons place (drawn-diagonal prng d)))))
+        (4 (list (list (part k))))
+        (5 (loop repeat 2
+                 collect (remove-duplicates (list (part k) (part next)) :key #'car)))
+        (6 (list (list (part 0)) (list (part (1- count))) '()))))))
+
+(defun entangled-systems ()
+  "Lists of a list of factors, their product and a number to draw from."
+  (make-generator (lambda (prng)
+                    (let ((factors (nth (prng-below prng 7)
+                                        '((2 2 2 2 2) (2 2 2 2 2 2) (3 2 3 2) (2 1 3 2 2) (2 2 2)
+                                          (2 2 2 2) (3 3 3)))))
+                      (list factors (reduce #'* factors) (prng-below prng 1000000))))
+                  "factors of four to seventy-two dimensions with a number to draw from"))
+
+(deftest check-canonical-images
+    (:suite linear-map-checks :trials 300 :evidence (:max-failure-rate 1/90)
+     :claim "The image that is made canonical only where a drawn map acts, whether or not the map loses rank, has the cores of the canonical form of all images, and with its matrix X it gives the image of each vector")
+  (with-factors ((system (entangled-systems)) (count (integers 0 4)))
+    (destructuring-bind (factors width seed) system
+      (let* ((prng (make-prng seed))
+             (map (make-linear-map factors (drawn-map-terms prng factors)))
+             (basis (canonical-form
+                     (encode-basis 'tensor-train factors (entangled-vectors prng factors count))))
+             (images (transform-basis map basis)))
+        (multiple-value-bind (canonical change) (hyperlattices/internals:%canonical-image map basis)
+          (expect (basis-equal-p (canonical-form images) canonical))
+          (expect-equal (list (basis-size canonical) (basis-size basis)) (array-dimensions change))
+          (let ((rows (decode-basis canonical)))
+            (expect-equal (decode-basis images)
+                          (loop for j below (basis-size basis)
+                                collect (reduce (lambda (u v) (mapcar #'+ u v))
+                                                (loop for row in rows
+                                                      for i from 0
+                                                      collect (mapcar (lambda (x) (* (aref change i j) x))
+                                                                      row))
+                                                :initial-value (make-list width :initial-element 0))))))))))
+
+(defun moved-mixture (whole mixture)
+  "The mixture K R K* / tr(K R K*) for the matrix WHOLE of K and the MIXTURE R, a list of
+conses of a weight and a vector, and that trace. The list is empty when the trace is 0."
+  (let* ((parts (loop for (weight . vector) in mixture
+                      for image = (matrix-image whole vector)
+                      collect (cons (/ (* weight (scalar-product image image))
+                                       (scalar-product vector vector))
+                                    image)))
+         (trace (reduce #'+ parts :key #'car)))
+    (values (loop for (weight . image) in parts
+                  unless (zerop weight) collect (cons (/ weight trace) image))
+            trace)))
+
+(deftest check-states-core-by-core
+    (:suite linear-map-checks :trials 250 :evidence (:max-failure-rate 1/80)
+     :claim "A drawn map takes a pure or mixed state of entangled vectors to the state that is made from the images of the vectors, with the same cores and the same matrix on them, and gives the trace, or refuses when the trace is 0")
+  (with-factors ((system (entangled-systems)) (count (integers 1 3)))
+    (destructuring-bind (factors width seed) system
+      (declare (ignore width))
+      (let* ((prng (make-prng seed))
+             (h (make-projection-hyperlattice factors))
+             (terms (drawn-map-terms prng factors))
+             (map (make-linear-map factors terms))
+             (vectors (or (remove-if (lambda (v) (every #'zerop v))
+                                     (entangled-vectors prng factors count))
+                          (list (loop repeat (reduce #'* factors) collect 1))))
+             (mixture (loop for v in vectors collect (cons (/ (length vectors)) v)))
+             (state (make-projection-quantum-hyperlattice h mixture)))
+        (multiple-value-bind (moved trace) (moved-mixture (whole-matrix factors terms) mixture)
+          (if (zerop trace)
+              (expect-signals hyperlattice-error (transform map state))
+              (multiple-value-bind (after weight) (transform map state)
+                (expect-equal trace weight)
+                (expect (equal-states-p (make-projection-quantum-hyperlattice h moved) after)))))))))
+
+(deftest far-cuts-shrink
+    (:suite known-answers
+     :claim "A projection of one qubit of a GHZ state of 9, or of a mixture of two entangled states, takes the cuts on both sides to 1, and one of two equal qubits leaves the far cuts as they are")
+  (let* ((factors (make-list 9 :initial-element 2))
+         (h (make-projection-hyperlattice factors))
+         (ghz (superpose h '(1 1) (list (qubits 9 '(1 0)) (qubits 9 '(0 1)))))
+         (other (superpose h '(1 -1) (list (qubits 9 '(1 0)) (qubits 9 '(0 1)))))
+         (pure (make-projection-quantum-hyperlattice h ghz))
+         (mixed (mix-states pure (make-projection-quantum-hyperlattice h other) 1/2))
+         (zeros (make-projection-quantum-hyperlattice h (qubits 9 '(1 0))))
+         (halves (make-projection-quantum-hyperlattice (make-projection-hyperlattice factors)
+                                                       (superpose h '(1 1) (list (qubits 9 '(1 1)) (qubits 9 '(1 -1)))))))
+    (expect-equal '(2 2 2 2 2 2 2 2) (schmidt-ranks pure))
+    (dolist (k '(0 4 8))
+      (let ((map (make-linear-map factors (list (list (cons k (matrix '((1 0) (0 0)))))))))
+        (dolist (state (list pure mixed))
+          (multiple-value-bind (after weight) (transform map state)
+            (expect-equal 1/2 weight)
+            (expect-equal '(1 1 1 1 1 1 1 1) (schmidt-ranks after))
+            (expect (equal-states-p zeros after))))
+        ;; |0...0> + |1...1> along x: nothing is learned of the others but a parity.
+        (multiple-value-bind (after weight) (transform map halves)
+          (expect-equal 1/2 weight)
+          (expect-equal (loop for cut from 1 to 8
+                              collect (if (or (and (= k 0) (= cut 1)) (and (= k 8) (= cut 8))) 1 2))
+                        (schmidt-ranks after)))))
+    (let ((none (make-linear-map factors (list (list (cons 4 (matrix '((0 0) (0 1)))))))))
+      (expect-signals hyperlattice-error (transform none zeros)))))
+
+(deftest diagonal-matrices-only-scale
+    (:suite known-answers
+     :claim "Phases on qubits of a GHZ state multiply, and give the phase of its second part")
+  (let* ((factors (make-list 5 :initial-element 2))
+         (h (make-projection-hyperlattice factors))
+         (parts (list (qubits 5 '(1 0)) (qubits 5 '(0 1))))
+         (state (make-projection-quantum-hyperlattice h (superpose h '(1 1) parts)))
+         (s (matrix '((1 0) (0 #C(0 1)))))
+         (z (matrix '((1 0) (0 -1)))))
+    (loop for (term phase) in (list (list (list (cons 0 s)) #C(0 1))
+                                    (list (list (cons 4 s) (cons 2 z)) #C(0 -1))
+                                    (list (list (cons 1 z) (cons 3 z)) 1)
+                                    (list (list (cons 2 (matrix '((2 0) (0 2))))) 1))
+          do (expect (equal-states-p
+                      (transform (make-linear-map factors (list term)) state)
+                      (make-projection-quantum-hyperlattice h (superpose h (list 1 phase) parts)))))))
+
+;;; An encoding of its own
+
+(defclass listed-vectors ()
+  ((factors :initarg :factors :reader factor-dimensions
+            :documentation "The dimensions of the factors.")
+   (rows :initarg :rows :reader rows-of
+         :documentation "The vectors, a list of lists of numbers."))
+  (:documentation "A basis as plain lists, an encoding with the methods that the documentation asks for
+and no other."))
+
+(defun listed (factors rows)
+  "The LISTED-VECTORS with ROWS on FACTORS."
+  (make-instance 'listed-vectors :factors factors :rows rows))
+
+(defmethod encode-basis ((encoding (eql 'listed-vectors)) factors vectors)
+  "Keep the lists."
+  (listed factors (mapcar (lambda (v) (coerce v 'list)) vectors)))
+
+(defmethod decode-basis ((basis listed-vectors))
+  "Copy the lists."
+  (mapcar #'copy-list (rows-of basis)))
+
+(defmethod basis-size ((basis listed-vectors))
+  "The number of lists."
+  (length (rows-of basis)))
+
+(defmethod canonical-form ((basis listed-vectors))
+  "The echelon form of the model."
+  (let ((factors (factor-dimensions basis)))
+    (listed factors (row-echelon (rows-of basis) (reduce #'* factors)))))
+
+(defmethod basis-equal-p ((first listed-vectors) (second listed-vectors))
+  "Compare the lists."
+  (equal (rows-of first) (rows-of second)))
+
+(defmethod inner-products ((first listed-vectors) (second listed-vectors))
+  "One by one."
+  (matrix-of-rows (loop for u in (rows-of first)
+                        collect (loop for v in (rows-of second) collect (scalar-product u v)))
+                  (basis-size second)))
+
+(defmethod transform-basis ((map linear-map) (basis listed-vectors))
+  "The whole matrix times each list."
+  (let* ((factors (factor-dimensions basis))
+         (whole (whole-matrix factors (linear-map-terms map))))
+    (listed factors (mapcar (lambda (v) (matrix-image whole v)) (rows-of basis)))))
+
+(deftest check-an-encoding-of-its-own
+    (:suite linear-map-checks :trials 100 :evidence (:max-failure-rate 1/30)
+     :claim "A drawn map gives the same events, states and traces with an encoding that has no way of its own to an image in canonical form")
+  (with-factors ((system (entangled-systems)))
+    (destructuring-bind (factors width seed) system
+      (let* ((prng (make-prng seed))
+             (map (make-linear-map factors (drawn-map-terms prng factors)))
+             (v (or (find-if-not (lambda (v) (every #'zerop v)) (entangled-vectors prng factors 3))
+                    (loop repeat width collect 1)))
+             (results (loop for encoding in '(tensor-train listed-vectors)
+                            for h = (make-projection-hyperlattice factors :encoding encoding)
+                            for state = (make-projection-quantum-hyperlattice h (list (cons 1 v)))
+                            collect (append
+                                     (when (unitary-factor map)
+                                       (list (projection-basis (transform map (projection-onto h (list v))))))
+                                     (handler-case (multiple-value-bind (after weight) (transform map state)
+                                                     (list weight (projection-basis (state-support after))))
+                                       (hyperlattice-error () '(:none)))))))
+        (expect-equal (first results) (second results))))))
+
+;;; One map on other factors
+
+(deftest a-map-on-other-factors
+    (:suite known-answers
+     :claim "CNOT placed on qubits 3 and 1 of four has its control on 3, and a map placed with its factors in their old order is the same map")
+  (let* ((cnot (make-linear-map '(2 2) (controlled-x '(0) 1)))
+         (factors '(2 2 2 2))
+         (placed (place-linear-map cnot '(3 1) factors)))
+    (expect-equal factors (factor-dimensions placed))
+    (expect-equal 1 (unitary-factor placed))
+    (expect (equalp (linear-map-terms (place-linear-map cnot '(0 1) '(2 2))) (linear-map-terms cnot)))
+    (expect (matrix-equal-p (whole-matrix factors (controlled-x '(3) 1))
+                            (whole-matrix factors (linear-map-terms placed))))
+    (expect-equal nil (unitary-factor (place-linear-map (make-linear-map 2 '()) '(1) '(3 2))))))
+
+(deftest check-placed-maps
+    (:suite linear-map-checks :trials 120 :evidence (:max-failure-rate 1/40)
+     :claim "A drawn map placed on drawn positions has the matrix of the map with 1 on the other factors, and its UNITARY-FACTOR")
+  (with-factors ((system (systems 0)) (seed (integers 0 1000000)) (kind (integers 0 1)))
+    (let* ((prng (make-prng seed))
+           (factors (first system))
+           (positions (loop with left = (loop for k below (length factors) collect k)
+                            repeat (1+ (prng-below prng (length factors)))
+                            for k = (nth (prng-below prng (length left)) left)
+                            do (setf left (remove k left))
+                            collect k))
+           (own (loop for k in positions collect (nth k factors)))
+           (map (make-linear-map own (if (zerop kind) (drawn-terms prng own) (drawn-gate-terms prng own))))
+           (placed (place-linear-map map positions factors))
+           (terms (loop for term in (linear-map-terms map)
+                        collect (loop for (k . m) in term collect (cons (nth k positions) m)))))
+      (expect (matrix-equal-p (whole-matrix factors terms)
+                              (whole-matrix factors (linear-map-terms placed))))
+      (expect-equal (whole-unitary-factor (whole-matrix factors terms)) (unitary-factor placed)))))
+
 (deftest a-homomorphism-need-not-be-a-gate
     (:suite linear-map-checks
      :claim "The map [[1, 1], [0, 1]] keeps meet, span and superposition join of all pairs of ten events of a qubit, but not the orthocomplement, and TRANSFORM refuses it")
@@ -339,4 +603,11 @@ factors, or a permutation with phases on one factor for one value of another."
     (expect-signals type-error (transform x (top h)))
     (expect-signals type-error (transform-basis one '((1 0))))
     (expect-signals type-error (unitary-factor x))
-    (expect-signals type-error (linear-map-terms x))))
+    (expect-signals type-error (linear-map-terms x))
+    (dolist (positions '(0 () (0 1) (2) (-1) (1/2) (x) (0 . 1)))
+      (expect-signals hyperlattice-error (place-linear-map one positions '(2 2))))
+    (expect-signals hyperlattice-error (place-linear-map map '(1 1) '(2 2)))
+    (expect-signals hyperlattice-error (place-linear-map one '(1) '(2 3)))
+    (dolist (factors '(2 () (2 0)))
+      (expect-signals hyperlattice-error (place-linear-map one '(0) factors)))
+    (expect-signals type-error (place-linear-map x '(0) '(2)))))
