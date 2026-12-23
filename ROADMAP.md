@@ -33,7 +33,8 @@ they lean on, and the brute-force checks that could falsify them. Nothing here
 is a promise of a release date.
 
 2.0.0 derives the order of all the types from their axioms, and puts posets above them.
-2.1.0 adds linear maps, which act on the projections and their states.
+2.1.0 adds linear maps, which act on the projections and their states, and 2.2.0 looks only
+at the factors where a map acts.
 
 **What is left, in order.** Machine-checked proofs, ε-machines, papers, and a full
 review of the code at the end. Quantum gates and examples of quantum
@@ -1408,6 +1409,65 @@ were planned here are about the finite types, and stay:
   both |0⟩ and |+⟩ (see 1.4.0). A projection hyperlattice can't.
 
 Whether that arXiv version matches the published paper has not been determined.
+
+## 2.2.0: Linear maps where they act
+
+**Status.** Planned, for 2.2.0. In 2.1.0 `transform` goes through every factor of the space
+after each map: it makes the canonical form of the whole tensor train again, and takes
+inner products over all of it. Most of that finds what was there before. No result changes,
+and one name is new, so it is a minor release.
+
+| Name | What it is |
+| --- | --- |
+| `place-linear-map` *map* *positions* *factors* | the map on the factors at *positions* among *factors*, with 1 on the others and the `unitary-factor` of *map* |
+
+- **`transform` works where the map acts**, on an event and on a state, for every linear map.
+  An encoding other than `tensor-train` keeps the way of 2.1.0, through `transform-basis` and
+  `canonical-form`, and needs no new method.
+- **A product of diagonal matrices only scales**, when no number on their diagonals is 0.
+- **The trace of K R K\*** is the `unitary-factor` of K when there is one. Only the other maps
+  need inner products.
+- **A map is checked once.** (U ⊗ 1)\*(U ⊗ 1) = U\*U ⊗ 1 is *c* exactly when U\*U is, so
+  `place-linear-map` hands the `unitary-factor` on. A gate that is used on many qubits
+  asks for it only once.
+
+**Setting.** A train has the cores C₁ … Cₘ. The *right space* at the cut after factor *q* is
+the least space S with every vector of the train in H₁ ⊗ … ⊗ H_q ⊗ S. In canonical form the
+cores after *q* are the echelon basis of the right space at *q*, so they depend on it alone.
+Let the map K act on the factors from A to B only, and let the train be canonical. Written
+for this library, and not machine-checked.
+
+**The cores after B.** *For a cut q ≥ B, the right space of the images lies in the old one.
+If its dimension is the old one, the cores after q stay.* K acts on the left of the cut, so
+the parts on the right are combinations of the old ones. With equal dimensions both spaces
+are the same, and so are the right spaces at the cuts after *q*, which are made of the
+right parts of its vectors. ∎ The pass from the left finds the dimension: it is the number of
+independent columns at the cut, since the cores after it are independent. For an
+invertible K it never falls, and the pass ends at B.
+
+**The cores before A.** *The pass from the left can begin at A. The pass from the right can
+end at a factor q ≤ A as soon as the matrix that it hands on is 1.* The cores before A are
+those of a canonical train, so their columns at each cut are independent already. If the
+matrix handed on is 1, the core before *q* is the old one, which is an echelon matrix
+already, and hands on 1 in its turn. ∎
+
+**The state.** *Let R = Σ W[i, j] |bᵢ⟩⟨bⱼ| with b the canonical basis of its range, and let e be
+the canonical form of the images, with K bⱼ = Σ X[i, j] eᵢ. Then K R K\* has the canonical
+basis e and the matrix X W X\* on it. Its trace is c if K\*K = c and tr R = 1.* The matrix
+follows by linearity. W is positive definite, so the range of K R K\* is the image of the
+range of R, which is the span of *e*. The trace of K R K\* is that of R K\*K. ∎ X is the
+transpose of what the pass from the right hands on at the end.
+
+**Diagonal matrices.** *An echelon matrix with its columns times numbers other than 0, and
+then each row divided by its first number, is an echelon matrix again.* No entry becomes 0 and
+no 0 becomes another number, so the pivots stay. ∎ The first numbers of the rows then
+multiply the columns of the core before.
+
+*Checks:* the images of drawn events and states are, core by core, the canonical form of the
+images of 2.1.0, for maps with and without a `unitary-factor`, on trains with and without
+entanglement; an encoding with no method of its own gives the same answers; a placed map
+is the map that `make-linear-map` makes for the whole space. Times of whole sequences of
+maps are given with the making and the checking of the maps, and without.
 
 ## Machine-checked proofs
 
