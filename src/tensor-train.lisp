@@ -332,7 +332,7 @@ these. Without CARRY, the IMAGES."
   (if carry
       (let ((left (array-dimension (first images) 0)))
         (loop for image in images
-              for from from 0 by left
+              for from = 0 then (+ from left)
               collect (%product (%column-block carry from left) image)))
       images))
 
@@ -355,7 +355,7 @@ right index of the result is the number of a part and the right index in it."
          (tall (make-array (list (* d left) (* (length parts) right)))))
     (declare (type exact-matrix first) (type matrix-size left right))
     (loop for part of-type exact-matrix in parts
-          for to of-type matrix-size from 0 by right
+          for to of-type matrix-size = 0 then (+ to right)
           do (dotimes (i left)
                (dotimes (value d)
                  (let ((row (+ (* d i) value))
@@ -497,10 +497,12 @@ scaled, so nothing is eliminated."
                (let ((core (%scaled-core (svref cores q) d diagonal leads)))
                  (setf leads (%leads core)
                        (svref cores q)
-                       (%matrix (array-dimension core 0) (array-dimension core 1)
-                                (lambda (i j)
-                                  (let ((x (aref core i j)))
-                                    (if (eql x 0) 0 (/ x (svref leads i)))))))
+                       ;; Often a phase that is handed on leaves the core as it was.
+                       (%same (%matrix (array-dimension core 0) (array-dimension core 1)
+                                       (lambda (i j)
+                                         (let ((x (aref core i j)))
+                                           (if (eql x 0) 0 (/ x (svref leads i))))))
+                              (svref cores q)))
                  (when (every (lambda (lead) (eql lead 1)) leads)
                    (setf leads nil))))
              (when (and (null leads) (<= q first))
