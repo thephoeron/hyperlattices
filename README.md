@@ -31,7 +31,8 @@ the types. Posets, generalized lattices and multilattices join it, a hyperlattic
 strong unless you ask otherwise, a type may be infinite, and finite orders are kept as
 bits in place of tables. [CHANGELOG.md](./CHANGELOG.md#200---unreleased) has a guide for
 code written for 1.6.0. Version 2.1.0 adds linear maps, which act on projections and
-their states, on one factor or a few of many.
+their states, on one factor or a few of many, and version 2.2.0 looks only at the factors
+where a map acts.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -437,7 +438,7 @@ The generic functions, by area:
 | Projections | `make-projection-hyperlattice` `make-projection-lattice` `projection-onto` `product-vector` `superpose` `projection-rank` `projection-basis` `projection-matrix` `in-join-p` `equal-elements-p` `associativity-witness` `element-key` `write-element` `read-element` |
 | States on projections | `make-projection-quantum-hyperlattice` `density-matrix` `state-support` `purity` `equal-states-p` `conditional-state`, and `probability` `decoherence` `conditional-quasiprobability` `mix-states` from above |
 | Composites | `tensor-product` `reduced-state` `schmidt-ranks` |
-| Linear maps | `make-linear-map` `linear-map-terms` `unitary-factor` `transform` `transform-basis` |
+| Linear maps | `make-linear-map` `place-linear-map` `linear-map-terms` `unitary-factor` `transform` `transform-basis` |
 | Indexes of projections | `make-projection-index` `index-structure` `store-element` `stored-position` `stored-element` |
 | Encodings | `encode-basis` `encode-product` `decode-basis` `factor-dimensions` `basis-size` `cut-sizes` `canonical-form` `basis-equal-p` `append-bases` `combine-basis` `inner-products` `tensor-basis` `split-basis` `write-basis` `read-basis` |
 | Display | `print-tables` |
@@ -588,7 +589,8 @@ library on purpose to show that the tests notice), `hasse-diagrams.lisp`
 third, on every lattice up to 8 elements), `join-readings.lisp` (prints how a
 decoherence functional can read a join that is a set) and
 `hyperjoin-counts.lisp` (counts the hyperjoins that satisfy the postulate of
-quantum hyperlattices on small lattices).
+quantum hyperlattices on small lattices), and `map-times.lisp` (times whole sequences
+of linear maps).
 [docs/testing.md](./docs/testing.md) says more.
 
 [cl-falsify]: https://github.com/thephoeron/cl-falsify
@@ -607,16 +609,16 @@ newer commit on a pull request cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 229 tests, 7525 trials |
-| Clozure CL | 1.14 (binary release) | passes: 229 tests, 7525 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 229 tests, 7525 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 229 tests, 7525 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 229 tests, 7525 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 229 tests, 7525 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 229 tests, 7525 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 229 tests, 7525 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 229 tests, 7525 trials |
-| LispWorks on Windows | 8.1.2 | version 2.0.0 passes: 218 tests, 6779 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 236 tests, 8298 trials |
+| Clozure CL | 1.14 (binary release) | passes: 236 tests, 8298 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 236 tests, 8298 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 236 tests, 8298 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 236 tests, 8298 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 236 tests, 8298 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 236 tests, 8298 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | version 2.1.0 passes: 229 tests, 7525 trials; no machine was free for 2.2.0 |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 236 tests, 8298 trials |
+| LispWorks on Windows | 8.1.2 | passes: 236 tests, 8298 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
 
 SBCL on Linux decides whether a CI run passes, and each of the other Lisps
 shows its own pass or fail. macOS and Windows are optional: CI doesn't wait
@@ -624,7 +626,7 @@ for them, and gives up on one that has no machine after 6 minutes. On Windows
 every text file is checked out with CR LF line ends, and the tests need
 cl-falsify 0.1.2 or later, the first version that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from 2026-12-22, from CI on PR 14 and the LispWorks run on PR 13.
+Results are from 2026-12-23, from CI and the LispWorks run on PR 15, except macOS, from CI on PR 14.
 
 ## References
 
@@ -698,7 +700,7 @@ probabilistic hyperlattices, release 1.3.0, the quantum measures and
 decoherence functionals, release 1.4.0, the ortholattices and quantum
 lattices, release 1.5.0, the quantum hyperlattices, release 1.6.0, the
 projection hyperlattices and composites, release 2.0.0, the class hierarchy and
-the encodings, and release 2.1.0, the linear maps.
+the encodings, release 2.1.0, the linear maps, and release 2.2.0, their faster way.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

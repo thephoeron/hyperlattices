@@ -1322,6 +1322,15 @@ order, meet, span and superposition join.")
   (:method (map)
     (%no-method-applies 'unitary-factor (list map) '(hyperlattices/linear-map:linear-map))))
 
+(defgeneric place-linear-map (map positions factors)
+  (:documentation "The linear MAP on some of FACTORS, a list of dimensions, with 1 on the others.
+POSITIONS lists where the factors of MAP go, in their order, each position counted from
+0. The new map has the UNITARY-FACTOR of MAP, which is computed only once however often
+MAP is placed.")
+  (:method (map positions factors)
+    (declare (ignore positions factors))
+    (%no-method-applies 'place-linear-map (list map) '(hyperlattices/linear-map:linear-map))))
+
 (defgeneric transform-basis (map basis)
   (:documentation "The images of the vectors of BASIS under the linear MAP, exactly and in their
 order, in the encoding of BASIS. They need not be in canonical form, nor

@@ -119,7 +119,8 @@ signals TYPE-ERROR.")
    ;; Composites of quantum systems
    #:split-basis #:tensor-product #:reduced-state #:schmidt-ranks
    ;; Linear maps
-   #:make-linear-map #:linear-map-terms #:unitary-factor #:transform-basis #:transform))
+   #:make-linear-map #:linear-map-terms #:unitary-factor #:place-linear-map #:transform-basis
+   #:transform))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -178,7 +179,7 @@ signals TYPE-ERROR.")
    #:lattice-join-operation #:%lattice-join
    #:%rejoin #:%with-joins #:%upset-joins #:%superposition-joins #:%rule-or-stored #:%check-modular #:%hyperproduct
    ;; Encodings
-   #:%factors-name #:%check-factors #:%check-numbers))
+   #:%factors-name #:%check-factors #:%check-numbers #:%canonical-image))
 
 (defpackage #:hyperlattices/hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
@@ -509,7 +510,8 @@ HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
 defined. Use a package-local nickname if you want a short prefix, e.g.
 (:local-nicknames (#:hl #:hyperlattices)).")
   (:import-from #:hyperlattices/generic-interface
-                #:linear-map-terms #:make-linear-map #:transform #:transform-basis #:unitary-factor
+                #:linear-map-terms #:make-linear-map #:place-linear-map #:transform
+                #:transform-basis #:unitary-factor
                 #:axiom-violations #:boolean-p #:bottom #:bounded-p #:cardinality
                 #:check-axioms #:complemented-p #:complements #:congruence-p #:covers
                 #:direct-product #:distributive-p #:element-p #:elements #:filter-p
@@ -658,5 +660,5 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:make-projection-quantum-hyperlattice #:projection-quantum-hyperlattice
            #:projection-quantum-lattice #:projection-structure #:purity #:state-support
            #:reduced-state #:schmidt-ranks #:split-basis #:tensor-product
-           #:linear-map #:linear-map-terms #:make-linear-map #:transform #:transform-basis
-           #:unitary-factor))
+           #:linear-map #:linear-map-terms #:make-linear-map #:place-linear-map #:transform
+           #:transform-basis #:unitary-factor))

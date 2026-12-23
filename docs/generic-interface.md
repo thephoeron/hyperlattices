@@ -306,6 +306,7 @@ Documented on [linear maps](linear-map.md).
 | `make-linear-map` *factors* *terms* | `integer`, `list` |
 | `linear-map-terms` *map* | [`linear-map`](linear-map.md) |
 | `unitary-factor` *map* | [`linear-map`](linear-map.md) |
+| `place-linear-map` *map* *positions* *factors* | [`linear-map`](linear-map.md) |
 | `transform-basis` *map* *basis* | [`linear-map`](linear-map.md) and [`tensor-train`](tensor-train.md) |
 | `transform` *map* *object* | [`linear-map`](linear-map.md), and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection-quantum-lattice`](projection-hyperlattice.md) |
 

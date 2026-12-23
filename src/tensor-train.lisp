@@ -252,11 +252,15 @@ changes."
                 for part = (assoc position term)
                 collect (if part (%core-image core (cdr part)) core))))
 
+(defun %check-same-space (map basis)
+  "Signal an error unless the linear MAP acts on the space of BASIS."
+  (unless (equal (factor-dimensions map) (factor-dimensions basis))
+    (hl-error "~S does not act on the space of ~S." map basis)))
+
 (defmethod transform-basis ((map linear-map) (basis tensor-train))
   "Each term acts on the cores of its factors. The sum over the terms has every cut
 as often as there are terms."
-  (unless (equal (factor-dimensions map) (factor-dimensions basis))
-    (hl-error "~S does not act on the space of ~S." map basis))
+  (%check-same-space map basis)
   (let ((images (mapcar (lambda (term) (%term-image term basis)) (linear-map-terms map)))
         (size (basis-size basis)))
     (cond ((null images) (combine-basis (%matrix size size (constantly 0)) basis))
@@ -264,6 +268,179 @@ as often as there are terms."
           (t (combine-basis (%matrix size (* size (length images))
                                      (lambda (i j) (if (= i (mod j size)) 1 0)))
                             (reduce #'append-bases images))))))
+
+;;; Images in canonical form, made where a map acts
+;;;
+;;; Let a map act on the factors from A to B only, and let the train be canonical. Then
+;;; ROADMAP.md, milestone 2.2.0, shows that the cores that follow B stay unless the rank
+;;; at the cut after B falls, and that the cores before A stay as soon as the pass from
+;;; the right has nothing to hand on.
+
+(defun %touched-range (terms)
+  "The first and the last position that TERMS have a matrix for, or 0 twice when there is
+none."
+  (let ((positions (loop for term in terms append (mapcar #'car term))))
+    (if positions
+        (values (reduce #'min positions) (reduce #'max positions))
+        (values 0 0))))
+
+(defun %sum-core (images d first-p last-p)
+  "The core for a factor of dimension D of a sum of trains that have the cores IMAGES
+there. All of them share the left index if FIRST-P and the right index if LAST-P."
+  (let* ((images (coerce images 'simple-vector))
+         (count (length images))
+         (left (array-dimension (svref images 0) 0))
+         (right (floor (array-dimension (svref images 0) 1) d))
+         (width (if last-p right (* count right))))
+    (%matrix (if first-p left (* count left)) (* d width)
+             (lambda (i j)
+               (multiple-value-bind (value rest) (floor j width)
+                 (multiple-value-bind (row-term row) (floor i left)
+                   (multiple-value-bind (column-term k) (floor rest right)
+                     (let ((column (+ k (* value right))))
+                       (cond ((and first-p last-p)
+                              (loop for image across images sum (aref image row column)))
+                             (first-p (aref (svref images column-term) row column))
+                             ((or last-p (= row-term column-term))
+                              (aref (svref images row-term) row column))
+                             (t 0))))))))))
+
+(defun %identity-p (matrix)
+  "True for a square matrix with 1 on its diagonal and 0 elsewhere."
+  (destructuring-bind (rows columns) (array-dimensions matrix)
+    (and (= rows columns)
+         (dotimes (i rows t)
+           (unless (dotimes (j columns t)
+                     (unless (eql (aref matrix i j) (if (= i j) 1 0))
+                       (return nil)))
+             (return nil))))))
+
+(defun %canonical-cores (cores factors first last)
+  "Put the simple vector CORES of a train for the vector FACTORS in canonical form, when
+only those from FIRST to LAST have changed since it was in that form. Returns the
+matrix X of %CANONICAL-IMAGE."
+  (let ((size (array-dimension (svref cores 0) 0))
+        (final (1- (length cores)))
+        (carry nil)
+        (end first))
+    ;; From the left: keep independent columns, up to a cut after LAST that keeps them all.
+    (loop for q from first
+          for d = (svref factors q)
+          for core = (if carry (%product carry (svref cores q)) (svref cores q))
+          do (setf (svref cores q) core
+                   end q)
+             (when (= q final)
+               (return))
+             (let ((tall (%tall core d)))
+               (multiple-value-bind (rest pivots) (%echelon tall)
+                 (cond ((< (length pivots) (array-dimension tall 1))
+                        (setf (svref cores q) (%wide (%columns tall pivots) d)
+                              carry rest))
+                       ((>= q last) (return))
+                       (t (setf carry nil))))))
+    ;; From the right: echelon forms, down to a cut up to FIRST that hands on nothing.
+    (setf carry nil)
+    (loop for q from end downto 0
+          for d = (svref factors q)
+          for core = (if carry
+                         (%wide (%product (%tall (svref cores q) d) carry) d)
+                         (svref cores q))
+          do (multiple-value-bind (echelon pivots) (%echelon core)
+               (setf (svref cores q) echelon
+                     carry (%columns core pivots)))
+             (when (%identity-p carry)
+               (setf carry nil)
+               (when (<= q first)
+                 (return))))
+    (if carry
+        (%matrix (array-dimension carry 1) size (lambda (i j) (aref carry j i)))
+        (%matrix size size (lambda (i j) (if (= i j) 1 0))))))
+
+(defun %invertible-diagonal-p (matrix)
+  "True when the square MATRIX has no 0 on its diagonal and nothing else elsewhere."
+  (let ((d (array-dimension matrix 0)))
+    (dotimes (i d t)
+      (unless (dotimes (j d t)
+                (when (eq (= i j) (zerop (aref matrix i j)))
+                  (return nil)))
+        (return nil)))))
+
+(defun %scaled-core (core d diagonal leads)
+  "CORE, for a factor of dimension D, with column b r + k times the entry of the matrix
+DIAGONAL for the value b of the factor and times entry k of the vector LEADS. Either may
+be NIL."
+  (let ((right (floor (array-dimension core 1) d)))
+    (%matrix (array-dimension core 0) (* d right)
+             (lambda (i j)
+               (let ((x (aref core i j)))
+                 (if (eql x 0)
+                     0
+                     (multiple-value-bind (value k) (floor j right)
+                       (* x
+                          (if diagonal (aref diagonal value value) 1)
+                          (if leads (svref leads k) 1)))))))))
+
+(defun %leads (core)
+  "The vector of the first entry of each row of CORE that is not 0."
+  (coerce (loop for i below (array-dimension core 0)
+                collect (loop for j from 0
+                              for x = (aref core i j)
+                              unless (eql x 0) return x))
+          'simple-vector))
+
+(defun %scale-cores (cores factors term first last)
+  "What %CANONICAL-CORES does, and the images themselves, for a TERM whose matrices are all
+diagonal and invertible. An echelon form with its columns scaled is one with its rows
+scaled, so nothing is eliminated."
+  (let ((size (array-dimension (svref cores 0) 0))
+        (leads nil))
+    (loop for q from last downto 0
+          for d = (svref factors q)
+          for diagonal = (cdr (assoc q term))
+          do (when (or diagonal leads)
+               (let ((core (%scaled-core (svref cores q) d diagonal leads)))
+                 (setf leads (%leads core)
+                       (svref cores q)
+                       (%matrix (array-dimension core 0) (array-dimension core 1)
+                                (lambda (i j)
+                                  (let ((x (aref core i j)))
+                                    (if (eql x 0) 0 (/ x (svref leads i)))))))
+                 (when (every (lambda (lead) (eql lead 1)) leads)
+                   (setf leads nil))))
+             (when (and (null leads) (<= q first))
+               (return)))
+    (%matrix size size
+             (lambda (i j)
+               (cond ((/= i j) 0)
+                     (leads (svref leads i))
+                     (t 1))))))
+
+(defmethod %canonical-image ((map linear-map) (basis tensor-train))
+  "Change the cores that the map touches, and make the canonical form again only as far
+to each side as it can have changed."
+  (%check-same-space map basis)
+  (let* ((factors (coerce (factor-dimensions basis) 'simple-vector))
+         (cores (coerce (tensor-train-cores basis) 'simple-vector))
+         (terms (or (linear-map-terms map)
+                    ;; No terms are the map to 0.
+                    (let ((d (svref factors 0)))
+                      (list (list (cons 0 (%matrix d d (constantly 0)))))))))
+    (multiple-value-bind (first last) (%touched-range terms)
+      (let ((change
+              (if (and (null (rest terms))
+                       (every (lambda (part) (%invertible-diagonal-p (cdr part))) (first terms)))
+                  (%scale-cores cores factors (first terms) first last)
+                  (loop for q from first to last
+                        for core = (svref cores q)
+                        do (setf (svref cores q)
+                                 (%sum-core (loop for term in terms
+                                                  for part = (assoc q term)
+                                                  collect (if part
+                                                              (%core-image core (cdr part))
+                                                              core))
+                                            (svref factors q) (= q first) (= q last)))
+                        finally (return (%canonical-cores cores factors first last))))))
+        (values (%train (factor-dimensions basis) (coerce cores 'list)) change)))))
 
 (defmethod inner-products ((first tensor-train) (second tensor-train))
   "Contract both trains together, from the right."

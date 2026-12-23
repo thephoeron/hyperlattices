@@ -138,3 +138,45 @@ form loses a number, and two inner products give it back."
   (if (slot-boundp map 'unitary-factor)
       (slot-value map 'unitary-factor)
       (setf (slot-value map 'unitary-factor) (%unitary-factor map))))
+
+;;; The same map on other factors
+
+(defmethod place-linear-map ((map linear-map) positions factors)
+  "The matrices are shared. U (x) 1 has the UNITARY-FACTOR of U, so it is computed once,
+for MAP."
+  (%check-factors factors)
+  (let ((dimensions (factor-dimensions map))
+        (count (length factors)))
+    (unless (and (proper-list-p positions)
+                 (= (length positions) (length dimensions))
+                 (every (lambda (position) (typep position `(integer 0 (,count)))) positions)
+                 (= (length positions) (length (remove-duplicates positions))))
+      (hl-error "~S is no list of ~D different positions among ~D factors."
+                positions (length dimensions) count))
+    (loop for position in positions
+          for d in dimensions
+          unless (= d (nth position factors))
+            do (hl-error "The factor at ~D has the dimension ~D, not ~D as in ~S."
+                         position (nth position factors) d map))
+    (let ((placed (make-instance 'linear-map
+                                 :factors (copy-list factors)
+                                 :terms (loop for term in (linear-map-terms map)
+                                              collect (loop for (place . matrix) in term
+                                                            collect (cons (nth place positions)
+                                                                          matrix))))))
+      (setf (slot-value placed 'unitary-factor) (unitary-factor map))
+      placed)))
+
+;;; Images in canonical form
+
+(defgeneric %canonical-image (map basis)
+  (:documentation "The canonical form of the images of the vectors of BASIS under the linear MAP,
+and the matrix X such that the image of vector j of BASIS is the sum over i of X[i, j]
+times vector i of that form. BASIS must be in canonical form. An encoding needs no
+method of its own, but one that sees which parts of BASIS stay can be much faster.")
+  (:method (map basis)
+    (let* ((images (transform-basis map basis))
+           (canonical (canonical-form images)))
+      (values canonical
+              (%solve (inner-products canonical canonical)
+                      (inner-products canonical images))))))

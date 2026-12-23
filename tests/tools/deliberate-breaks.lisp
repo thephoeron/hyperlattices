@@ -29,7 +29,7 @@
 encoding answers."
   (append '(required-axioms operation-set operation-index operation-member-p related-p
             encoded-leq encoded-in-join-p encoded-join-set encoded-meet-set encoded-join
-            encoded-meet %with-joins lattice-join-operation)
+            encoded-meet %with-joins lattice-join-operation %canonical-image)
         (loop for s being the external-symbols of :hyperlattices/generic-interface
               when (typep (and (fboundp s) (fdefinition s)) 'generic-function) collect s)))
 
@@ -811,6 +811,67 @@ system, which puts back each method and function a break redefined."
        (declare (ignore factors))
        part)
      (refusals-of-linear-maps))
+    ("a map that loses rank changes no core after the last it touches"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%canonical-cores)))
+       (defun hyperlattices/tensor-train::%canonical-cores (cores factors first last)
+         (let* ((part (subseq cores 0 (1+ last)))
+                (change (funcall right part factors first last)))
+           (replace cores part)
+           change)))
+     (check-canonical-images check-states-core-by-core far-cuts-shrink))
+    ("nothing is handed on past the first core that a map touches"
+     (defun hyperlattices/tensor-train::%identity-p (matrix)
+       (declare (ignore matrix))
+       t)
+     (check-canonical-images check-states-core-by-core gates-of-one-and-two-qubits))
+    ("a map touches only what its first term touches"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%touched-range)))
+       (defun hyperlattices/tensor-train::%touched-range (terms)
+         (funcall right (list (or (find-if-not #'null terms) '())))))
+     (check-canonical-images check-states-under-a-map))
+    ("the terms of a sum mix between the factors it touches"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%sum-core)))
+       (defun hyperlattices/tensor-train::%sum-core (images d first-p last-p)
+         (if (or first-p last-p)
+             (funcall right images d first-p last-p)
+             (funcall right (loop for image in images collect (first images)) d first-p last-p))))
+     (check-canonical-images))
+    ("0 on a diagonal is no obstacle to scaling"
+     (defun hyperlattices/tensor-train::%invertible-diagonal-p (matrix)
+       (let ((d (array-dimension matrix 0)))
+         (loop for i below d
+               always (loop for j below d always (or (= i j) (zerop (aref matrix i j)))))))
+     (check-canonical-images check-states-core-by-core))
+    ("scaled cores are not divided by their first numbers"
+     (defun hyperlattices/tensor-train::%leads (core)
+       (make-array (array-dimension core 0) :initial-element 1))
+     (check-canonical-images diagonal-matrices-only-scale))
+    ("the images are taken for the canonical basis itself"
+     (defmethod %canonical-image :around (map basis)
+       (let* ((canonical (call-next-method))
+              (size (basis-size canonical)))
+         (values canonical
+                 (hyperlattices/matrices:%matrix size (basis-size basis)
+                                                 (lambda (i j) (if (= i j) 1 0))))))
+     (check-canonical-images check-states-core-by-core))
+    ("an encoding with no way of its own gets the images as they are"
+     (defmethod %canonical-image (map basis)
+       (let ((size (basis-size basis)))
+         (values (transform-basis map basis)
+                 (hyperlattices/matrices:%matrix size size (lambda (i j) (if (= i j) 1 0))))))
+     (check-an-encoding-of-its-own))
+    ("a placed map keeps its factors in the order of the space"
+     (defmethod place-linear-map :around (map positions factors)
+       (call-next-method map (if (every #'integerp positions) (sort (copy-list positions) #'<) positions)
+                         factors))
+     (a-map-on-other-factors check-placed-maps))
+    ("a placed map is always a multiple of a unitary one"
+     (defmethod place-linear-map :around (map positions factors)
+       (let ((placed (call-next-method)))
+         (unless (unitary-factor placed)
+           (setf (slot-value placed 'hyperlattices/linear-map::unitary-factor) 1))
+         placed))
+     (a-map-on-other-factors check-placed-maps))
     ("the bounds of the projections have no second value"
      (defmethod bottom :around ((structure hyperlattices/projection-hyperlattice:projection-structure))
        (values (call-next-method)))
