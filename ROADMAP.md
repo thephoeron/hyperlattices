@@ -34,7 +34,8 @@ is a promise of a release date.
 
 2.0.0 derives the order of all the types from their axioms, and puts posets above them.
 2.1.0 adds linear maps, which act on the projections and their states, and 2.2.0 looks only
-at the factors where a map acts. 2.2.1 gives the same results in less time.
+at the factors where a map acts. 2.2.1 gives the same results in less time, and 2.3.0 takes many
+maps in one call.
 
 **What is left, in order.** Machine-checked proofs, ε-machines, papers, and a full
 review of the code at the end. Quantum gates and examples of quantum
@@ -1520,6 +1521,40 @@ by octet with those of 2.2.0, and the times of both.
 *Found:* the drawn tests agree. So do the states of 138 circuits on 2 to 60 qubits, with
 gates of every kind and with noise, that were run in 2.2.0 and in 2.2.1: every number of
 every core and weight. [docs/linear-map.md](docs/linear-map.md#many-factors) has the times.
+
+## 2.3.0: Many maps in one call
+
+**Status.** Built, for 2.3.0. A circuit is a list of maps. `transform` puts the cores of the
+state into a vector and makes a new state of it for each map, which on many qubits is most of
+the work.
+
+| Name | What it is |
+| --- | --- |
+| `transform-in-turn` *maps* *object* | the image of *object* under each of the list *maps*, the first of them first, and for a state the product of the traces |
+
+- **An element of *maps* is a map, or a list of a map and positions**, for the map that
+  `place-linear-map` makes of them. So a gate that is made once is used in many places, and no
+  list as long as the space is made for it.
+- **It is a name of its own**, and not a method of `transform` on a list, so that the first
+  argument of `transform` is always one linear map.
+- **An encoding needs no new method.** One without its own goes through the maps one by one.
+
+**The state.** *Let the maps K₁ … Kₙ have the matrices X₁ … Xₙ of 2.2.0, each from the canonical
+basis before the map to the one after it, and let c be the product of those traces that are
+known as a `unitary-factor`. Then the last basis has the matrix (Xₙ … X₁) W (Xₙ … X₁)\* / c, and
+the trace of that is the product of the other traces.* Each step is the statement on the
+state in 2.2.0, and a number that divides W divides every later matrix. ∎ So the inner
+products, which go through the whole train, are needed once at the end, and not after each
+map without a `unitary-factor`. A map that takes the state to 0 leaves a basis with no vector,
+and the trace at the end is 0.
+
+**One product of invertible matrices.** *Such a map keeps the columns at each cut independent.*
+On the left of a cut it is invertible, and so is what it does to the columns there. ∎ So the pass
+from the left has nothing to do, and each core changes by itself.
+
+*Checks:* drawn maps in turn on mixtures of basis states of 12 to 40 qubits, against tables of
+the entries that are not 0, and against `transform` for one map after another; drawn events; an
+encoding with plain lists; and times.
 
 ## Machine-checked proofs
 

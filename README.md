@@ -32,7 +32,8 @@ strong unless you ask otherwise, a type may be infinite, and finite orders are k
 bits in place of tables. [CHANGELOG.md](./CHANGELOG.md#200---unreleased) has a guide for
 code written for 1.6.0. Version 2.1.0 adds linear maps, which act on projections and
 their states, on one factor or a few of many, and version 2.2.0 looks only at the factors
-where a map acts. Version 2.2.1 gives the same results in less time.
+where a map acts. Version 2.2.1 gives the same results in less time, and version 2.3.0 takes many
+maps in one call.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -438,7 +439,7 @@ The generic functions, by area:
 | Projections | `make-projection-hyperlattice` `make-projection-lattice` `projection-onto` `product-vector` `superpose` `projection-rank` `projection-basis` `projection-matrix` `in-join-p` `equal-elements-p` `associativity-witness` `element-key` `write-element` `read-element` |
 | States on projections | `make-projection-quantum-hyperlattice` `density-matrix` `state-support` `purity` `equal-states-p` `conditional-state`, and `probability` `decoherence` `conditional-quasiprobability` `mix-states` from above |
 | Composites | `tensor-product` `reduced-state` `schmidt-ranks` |
-| Linear maps | `make-linear-map` `place-linear-map` `linear-map-terms` `unitary-factor` `transform` `transform-basis` |
+| Linear maps | `make-linear-map` `place-linear-map` `linear-map-terms` `unitary-factor` `transform` `transform-in-turn` `transform-basis` |
 | Indexes of projections | `make-projection-index` `index-structure` `store-element` `stored-position` `stored-element` |
 | Encodings | `encode-basis` `encode-product` `decode-basis` `factor-dimensions` `basis-size` `cut-sizes` `canonical-form` `basis-equal-p` `append-bases` `combine-basis` `inner-products` `tensor-basis` `split-basis` `write-basis` `read-basis` |
 | Display | `print-tables` |
@@ -700,7 +701,7 @@ probabilistic hyperlattices, release 1.3.0, the quantum measures and
 decoherence functionals, release 1.4.0, the ortholattices and quantum
 lattices, release 1.5.0, the quantum hyperlattices, release 1.6.0, the
 projection hyperlattices and composites, release 2.0.0, the class hierarchy and
-the encodings, release 2.1.0, the linear maps, and releases 2.2.0 and 2.2.1, their faster ways.
+the encodings, release 2.1.0, the linear maps, and releases 2.2.0, 2.2.1 and 2.3.0, their faster ways.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

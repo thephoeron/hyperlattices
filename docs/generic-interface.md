@@ -309,6 +309,7 @@ Documented on [linear maps](linear-map.md).
 | `place-linear-map` *map* *positions* *factors* | [`linear-map`](linear-map.md) |
 | `transform-basis` *map* *basis* | [`linear-map`](linear-map.md) and [`tensor-train`](tensor-train.md) |
 | `transform` *map* *object* | [`linear-map`](linear-map.md), and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `transform-in-turn` *maps* *object* | `list`, and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection-quantum-lattice`](projection-hyperlattice.md) |
 
 ## Direct products
 

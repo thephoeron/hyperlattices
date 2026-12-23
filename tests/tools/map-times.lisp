@@ -4,15 +4,18 @@
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 ;;;;
 ;;;; Prints, for nine sequences of maps on states of qubits, the time of all of them in
-;;;; milliseconds, in three ways:
+;;;; milliseconds, in four ways:
 ;;;;
 ;;;; NEW     each map is made for the whole space when it is needed
 ;;;; PLACED  each kind of map is made once on its own qubits, and placed when it is needed
 ;;;; READY   all maps are made, and their unitary factors known, before the time starts
+;;;; TURN    each kind of map is made once on its own qubits, and all go to one call of
+;;;;         TRANSFORM-IN-TURN
 ;;;;
 ;;;; The last column is a number for the final state, from the octets of its encoding. It
-;;;; must be the same in every version, and the three ways must agree on it. The script also
-;;;; runs with 2.1.0, which has no PLACE-LINEAR-MAP, so two versions can be compared:
+;;;; must be the same in every version, and the four ways must agree on it. The script also
+;;;; runs with 2.1.0, which has no PLACE-LINEAR-MAP, and with 2.2.1, which has no
+;;;; TRANSFORM-IN-TURN, so two versions can be compared:
 ;;;;
 ;;;;   sbcl --non-interactive --no-userinit --load tests/tools/map-times.lisp
 
@@ -136,36 +139,50 @@ three, and the value of the last. The clock may tick only every few milliseconds
     (dolist (map maps state)
       (setf state (transform (funcall map) state)))))
 
+(defun result-in-ways (start steps count own)
+  "The mean times in milliseconds of STEPS on START, a state of COUNT qubits, for the ways NEW,
+PLACED, READY and TURN, with NIL for a way that this version doesn't have, and a number for
+the final state. OWN is a property list of the map of each kind on its own qubits."
+  (let ((factors (qubits count))
+        (place (find-symbol "PLACE-LINEAR-MAP" '#:hyperlattices))
+        (in-turn (find-symbol "TRANSFORM-IN-TURN" '#:hyperlattices))
+        (ready (mapcar (lambda (step) (constantly (new-map step count))) steps))
+        (results '()))
+    (dolist (map ready)
+      (unitary-factor (funcall map)))
+    (flet ((time-of (function)
+             (multiple-value-bind (time state) (milliseconds function)
+               (push (digest state) results)
+               time))
+           (maps-of (function)
+             (mapcar (lambda (step) (lambda () (funcall function step))) steps)))
+      (let ((new (maps-of (lambda (step) (new-map step count))))
+            (placed (maps-of (lambda (step)
+                               (funcall place (getf own (first step)) (rest step) factors)))))
+        (multiple-value-prog1
+            (values (list (time-of (lambda () (run new start)))
+                          (and place (time-of (lambda () (run placed start))))
+                          (time-of (lambda () (run ready start)))
+                          (and in-turn
+                               (time-of (lambda ()
+                                          (values (funcall in-turn
+                                                           (loop for (kind . places) in steps
+                                                                 collect (cons (getf own kind) places))
+                                                           start))))))
+                    (first results))
+          (assert (every (lambda (result) (= result (first results))) results)))))))
+
 (defun report ()
   "Print a line for each sequence."
-  (let ((place (find-symbol "PLACE-LINEAR-MAP" '#:hyperlattices)))
-    (format t "~&~A ~A~%~34A ~5@A ~9@A ~9@A ~9@A  ~A~%"
-            (lisp-implementation-type) (lisp-implementation-version)
-            "sequence" "maps" "new" "placed" "ready" "state")
+  (format t "~&~A ~A~%~34A ~5@A ~9@A ~9@A ~9@A ~9@A  ~A~%"
+          (lisp-implementation-type) (lisp-implementation-version)
+          "sequence" "maps" "new" "placed" "ready" "turn" "state")
+  (let ((own (loop for kind in '(:h :x :z :s :turn :zero :cx :cz)
+                   append (list kind (own-map kind)))))
     (loop for (name count steps) in (sequences)
-          do (let* ((start (start count))
-                    (factors (qubits count))
-                    (own (loop for kind in '(:h :x :z :s :turn :zero :cx :cz)
-                               append (list kind (own-map kind))))
-                    (ready (mapcar (lambda (step) (constantly (new-map step count))) steps))
-                    (results '()))
-               (dolist (map ready)
-                 (unitary-factor (funcall map)))
-               (flet ((time-of (maps)
-                        (multiple-value-bind (time state) (milliseconds (lambda () (run maps start)))
-                          (push (digest state) results)
-                          time)))
-                 (let ((new (time-of (mapcar (lambda (step) (lambda () (new-map step count))) steps)))
-                       (placed (and place
-                                    (time-of (mapcar (lambda (step)
-                                                       (lambda ()
-                                                         (funcall place (getf own (first step))
-                                                                  (rest step) factors)))
-                                                     steps))))
-                       (ready (time-of ready)))
-                   (assert (every (lambda (result) (= result (first results))) results))
-                   (format t "~34A ~5D ~9,3F ~9@A ~9,3F  ~D~%"
-                           name (length steps) new (if placed (format nil "~,3F" placed) "-") ready
-                           (first results))))))))
+          do (multiple-value-bind (times state) (result-in-ways (start count) steps count own)
+               (format t "~34A ~5D~{ ~9@A~}  ~D~%" name (length steps)
+                       (loop for time in times collect (if time (format nil "~,3F" time) "-"))
+                       state)))))
 
 (report)
