@@ -34,7 +34,7 @@ time. No exported name, package or class relation has changed.
 - The reasons that nothing changes, in [ROADMAP.md](ROADMAP.md).
 - Drawn products and eliminations against sums and eliminations on lists, and up to 24 drawn
   maps on far qubits among 12 to 40 against tables of the entries that are not 0.
-- Two more sequences in `tests/tools/map-times.lisp`, and seven more deliberate breaks.
+- Two more sequences in `tests/tools/map-times.lisp`, and eight more deliberate breaks.
 
 ## [2.2.0] - UNRELEASED
 
