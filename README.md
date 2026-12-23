@@ -31,7 +31,8 @@ the types. Posets, generalized lattices and multilattices join it, a hyperlattic
 strong unless you ask otherwise, a type may be infinite, and finite orders are kept as
 bits in place of tables. [CHANGELOG.md](./CHANGELOG.md#200---unreleased) has a guide for
 code written for 1.6.0. Version 2.1.0 adds linear maps, which act on projections and
-their states, on one factor or a few of many.
+their states, on one factor or a few of many, and version 2.2.0 looks only at the factors
+where a map acts.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -437,7 +438,7 @@ The generic functions, by area:
 | Projections | `make-projection-hyperlattice` `make-projection-lattice` `projection-onto` `product-vector` `superpose` `projection-rank` `projection-basis` `projection-matrix` `in-join-p` `equal-elements-p` `associativity-witness` `element-key` `write-element` `read-element` |
 | States on projections | `make-projection-quantum-hyperlattice` `density-matrix` `state-support` `purity` `equal-states-p` `conditional-state`, and `probability` `decoherence` `conditional-quasiprobability` `mix-states` from above |
 | Composites | `tensor-product` `reduced-state` `schmidt-ranks` |
-| Linear maps | `make-linear-map` `linear-map-terms` `unitary-factor` `transform` `transform-basis` |
+| Linear maps | `make-linear-map` `place-linear-map` `linear-map-terms` `unitary-factor` `transform` `transform-basis` |
 | Indexes of projections | `make-projection-index` `index-structure` `store-element` `stored-position` `stored-element` |
 | Encodings | `encode-basis` `encode-product` `decode-basis` `factor-dimensions` `basis-size` `cut-sizes` `canonical-form` `basis-equal-p` `append-bases` `combine-basis` `inner-products` `tensor-basis` `split-basis` `write-basis` `read-basis` |
 | Display | `print-tables` |
@@ -588,7 +589,8 @@ library on purpose to show that the tests notice), `hasse-diagrams.lisp`
 third, on every lattice up to 8 elements), `join-readings.lisp` (prints how a
 decoherence functional can read a join that is a set) and
 `hyperjoin-counts.lisp` (counts the hyperjoins that satisfy the postulate of
-quantum hyperlattices on small lattices).
+quantum hyperlattices on small lattices), and `map-times.lisp` (times whole sequences
+of linear maps).
 [docs/testing.md](./docs/testing.md) says more.
 
 [cl-falsify]: https://github.com/thephoeron/cl-falsify
@@ -698,7 +700,7 @@ probabilistic hyperlattices, release 1.3.0, the quantum measures and
 decoherence functionals, release 1.4.0, the ortholattices and quantum
 lattices, release 1.5.0, the quantum hyperlattices, release 1.6.0, the
 projection hyperlattices and composites, release 2.0.0, the class hierarchy and
-the encodings, and release 2.1.0, the linear maps.
+the encodings, release 2.1.0, the linear maps, and release 2.2.0, their faster way.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

@@ -1412,7 +1412,7 @@ Whether that arXiv version matches the published paper has not been determined.
 
 ## 2.2.0: Linear maps where they act
 
-**Status.** Planned, for 2.2.0. In 2.1.0 `transform` goes through every factor of the space
+**Status.** Built, for 2.2.0. In 2.1.0 `transform` goes through every factor of the space
 after each map: it makes the canonical form of the whole tensor train again, and takes
 inner products over all of it. Most of that finds what was there before. No result changes,
 and one name is new, so it is a minor release.
@@ -1430,6 +1430,9 @@ and one name is new, so it is a minor release.
 - **A map is checked once.** (U ⊗ 1)\*(U ⊗ 1) = U\*U ⊗ 1 is *c* exactly when U\*U is, so
   `place-linear-map` hands the `unitary-factor` on. A gate that is used on many qubits
   asks for it only once.
+
+The plan had this way for the maps with a `unitary-factor` only, and the way of 2.1.0 for the
+others. One way does for all, since the pass from the left sees by itself when a rank falls.
 
 **Setting.** A train has the cores C₁ … Cₘ. The *right space* at the cut after factor *q* is
 the least space S with every vector of the train in H₁ ⊗ … ⊗ H_q ⊗ S. In canonical form the
@@ -1468,6 +1471,13 @@ images of 2.1.0, for maps with and without a `unitary-factor`, on trains with an
 entanglement; an encoding with no method of its own gives the same answers; a placed map
 is the map that `make-linear-map` makes for the whole space. Times of whole sequences of
 maps are given with the making and the checking of the maps, and without.
+
+*Found:* the drawn tests agree, and so do 5,998 drawn cases that were run in 2.1.0 and in
+2.2.0 and compared octet by octet: every core, weight and trace, and the text of every
+error. Of their maps, 4,745 have no `unitary-factor`. In 553 cases a cut before the factors
+that the map touches gets smaller, in 197 a cut after them, in 472 the images of the
+support are dependent, and in 1,042 the map takes the state to 0.
+[docs/linear-map.md](docs/linear-map.md#many-factors) has the times.
 
 ## Machine-checked proofs
 

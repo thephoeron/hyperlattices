@@ -4,6 +4,40 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - UNRELEASED
+
+Roadmap milestone "Linear maps where they act". No exported name, package, class relation or
+result of 2.1.0 has changed, and code written for it needs no change.
+
+### Added
+
+- `place-linear-map`, a linear map on chosen factors of a larger space, with 1 on the
+  others. It keeps the `unitary-factor` of the map, so a map that is used in many places is
+  checked once.
+
+### Changed
+
+- `transform` looks only at the factors where a linear map acts, and as far to each side as
+  something changed. It went through every factor before. A product of invertible diagonal
+  matrices only scales. The trace of a moved state is the `unitary-factor` when there is
+  one, and needs no inner products then.
+- What that does to the time, on one machine with SBCL 2.6.11, for the seven sequences of
+  2 to 192 maps in `tests/tools/map-times.lisp`:
+  - *With a new map for each step*, its `unitary-factor` included, six of them take a half to
+    an eighth of the time of 2.1.0. The seventh, two maps on two qubits, takes 0.07 ms in
+    place of 0.01 ms, since `transform` now asks each new map for its `unitary-factor`.
+  - *With each kind of map made once and then placed*, the six take a fifth to a
+    fiftieth of the time, and the seventh about half.
+
+### Documentation and tests
+
+- The proofs that nothing is missed, for maps that lose rank as well, in
+  [ROADMAP.md](ROADMAP.md).
+- Drawn maps of seven kinds on entangled pure and mixed states, compared with states made
+  from the images of the vectors, and an encoding with plain lists that has only the
+  methods the documentation asks for.
+- `tests/tools/map-times.lisp`, which prints the times above and also runs with 2.1.0.
+
 ## [2.1.0] - UNRELEASED
 
 Roadmap milestone "Linear maps". No exported name, package or class relation of 2.0.0

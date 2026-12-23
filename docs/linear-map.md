@@ -74,6 +74,25 @@ gives the factors.
 (factor-dimensions *controlled-x*)  ; => (2 2)
 ```
 
+### `place-linear-map` *map positions factors*
+
+*map* on some of the factors of a larger space, with 1 on the others. *positions* lists
+where its factors go, in their order, and *factors* is the list of all dimensions. So a
+map is written once, on factors of its own, and used anywhere:
+
+```lisp
+(defparameter *placed* (place-linear-map *controlled-x* '(3 1) '(2 2 2 2)))
+*placed*                           ; => #<LINEAR-MAP on 2^4, 2 terms>
+(mapcar (lambda (term) (mapcar #'car term)) (linear-map-terms *placed*))  ; => (NIL (3 1))
+```
+
+The first qubit of `*controlled-x*`, the one that controls, is now the last of four. The
+[`unitary-factor`](#unitary-factor-map) of *map* is computed once and kept, and each
+placed map has it from the start.
+
+A list of another length, a position twice or that there is not, or a factor of another
+dimension signals [`hyperlattice-error`](conditions.md).
+
 ## Applying one
 
 ### `transform` *map object*
@@ -208,7 +227,33 @@ The cost is set by the cuts. Maps that build no structure double them every two 
 until nothing is saved over a plain list of numbers. [Tensor trains](tensor-train.md)
 says what decides the size.
 
+**`transform` looks only where the map acts.** It starts at the factors that the map
+touches, and goes on to each side as far as something changes. For a map with a
+`unitary-factor` the factors after the last one never change. A map that finds one qubit
+in |0⟩ can change them all, and then they are all visited. [ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md)
+has the proof that nothing is missed.
+
+**Make a map once.** Next to that, making a map and finding its `unitary-factor` is much
+of the work. `transform` asks for that number, and it is kept with the map and with every
+map placed from it. The table has the milliseconds for a whole sequence of maps, the
+middle one of three runs on one machine with SBCL 2.6.11, from
+`tests/tools/map-times.lisp`:
+
+| Sequence | Maps | 2.1.0, a new map for each step | 2.2.0, a new map for each step | 2.2.0, each kind made once and placed |
+| --- | ---: | ---: | ---: | ---: |
+| Bell pair, 2 qubits | 2 | 0.01 | 0.07 | 0.006 |
+| GHZ state, 64 qubits | 64 | 20.8 | 3.0 | 0.39 |
+| Line cluster, 64 qubits | 127 | 30.9 | 3.8 | 0.61 |
+| The same, then \|0⟩ found on each | 191 | 33.6 | 6.3 | 2.7 |
+| Hadamard, Z and Hadamard on each of 64 qubits | 192 | 16.9 | 4.2 | 1.8 |
+| Drawn maps, 8 qubits | 48 | 10.1 | 3.4 | 1.8 |
+| Drawn maps, 10 qubits | 50 | 6.7 | 3.0 | 1.2 |
+
+On two qubits a new map costs more than in 2.1.0, because its `unitary-factor` takes
+longer than the rest.
+
 ## An encoding of your own
 
 An encoding needs a method on `transform-basis` for `linear-map` and its class, and
-then `transform` works with it. `unitary-factor` does not depend on the encoding.
+then `transform` works with it. It then makes all images and their canonical form, since
+only tensor trains have the faster way. `unitary-factor` does not depend on the encoding.
