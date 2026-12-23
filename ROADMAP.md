@@ -1495,7 +1495,7 @@ No name is new, and none has changed, so it is a patch release. Three changes in
   and a step that meets the same two objects as the step before takes its result.
 - **Whole numbers inside.** A product or an elimination first multiplies each row by its
   common denominator, works with integers and Gaussian integers, and makes each entry a
-  fraction once, at the end. A floating-point weight for `combine-basis`, which was let
+  fraction once, at the end. Where nothing is added, the fractions stay. A floating-point weight for `combine-basis`, which was let
   through although a train has exact entries, is now an error.
 
 **Why nothing changes.** Written for this library, and not machine-checked.

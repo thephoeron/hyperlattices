@@ -269,15 +269,15 @@ two each kind of map made once and placed, and the last one the same kinds in on
 
 | Sequence | Maps | 2.2.0, new | 2.3.0, new | 2.2.0, placed | 2.3.0, placed | 2.3.0, in turn |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Bell pair, 2 qubits | 2 | 0.10 | 0.08 | 0.009 | 0.007 | 0.003 |
-| GHZ state, 64 qubits | 64 | 4.9 | 4.1 | 0.56 | 0.46 | 0.19 |
-| Line cluster, 64 qubits | 127 | 5.2 | 5.3 | 0.85 | 0.91 | 0.22 |
-| The same, then \|0⟩ found on each | 191 | 9.7 | 8.8 | 3.6 | 3.5 | 0.35 |
-| Hadamard, Z and Hadamard on each of 64 qubits | 192 | 5.0 | 3.7 | 2.2 | 1.1 | 0.20 |
-| Drawn maps, 8 qubits | 48 | 4.8 | 4.1 | 2.5 | 1.9 | 1.6 |
-| Drawn maps, 10 qubits | 50 | 3.5 | 3.0 | 1.5 | 1.2 | 1.0 |
-| GHZ state, 256 qubits, with every X controlled by the first | 256 | 160 | 21 | 139 | 5.4 | 1.6 |
-| Drawn maps, 14 qubits | 84 | 16.1 | 11.0 | 11.9 | 7.4 | 6.2 |
+| Bell pair, 2 qubits | 2 | 0.10 | 0.08 | 0.009 | 0.006 | 0.003 |
+| GHZ state, 64 qubits | 64 | 4.9 | 4.0 | 0.56 | 0.48 | 0.18 |
+| Line cluster, 64 qubits | 127 | 5.2 | 5.5 | 0.85 | 0.88 | 0.22 |
+| The same, then \|0⟩ found on each | 191 | 9.7 | 9.0 | 3.6 | 3.6 | 0.34 |
+| Hadamard, Z and Hadamard on each of 64 qubits | 192 | 5.0 | 3.6 | 2.2 | 1.0 | 0.20 |
+| Drawn maps, 8 qubits | 48 | 4.8 | 4.1 | 2.5 | 1.7 | 1.7 |
+| Drawn maps, 10 qubits | 50 | 3.5 | 3.0 | 1.5 | 1.0 | 0.9 |
+| GHZ state, 256 qubits, with every X controlled by the first | 256 | 160 | 20 | 139 | 4.8 | 1.6 |
+| Drawn maps, 14 qubits | 84 | 16.1 | 11.1 | 11.9 | 7.2 | 6.9 |
 
 The library does the step between two far qubits once when all the qubits between them have
 equal cores, and adds fractions as whole numbers. The more qubits lie between, and the larger

@@ -909,6 +909,11 @@ system, which puts back each method and function a break redefined."
        (defun hyperlattices/matrices::%nclear-entry (row pivot column from)
          (if (< from column) row (funcall right row pivot column from))))
      (check-eliminations))
+    ("a row by itself is no echelon form of its own"
+     (let ((right (fdefinition 'hyperlattices/matrices::%divided-row)))
+       (defun hyperlattices/matrices::%divided-row (matrix)
+         (values matrix (nth-value 1 (funcall right matrix)))))
+     (check-eliminations))
     ("a row is divided by the content of its real parts"
      (defun hyperlattices/matrices::%content (row from)
        (reduce #'gcd (map 'list #'realpart (subseq row from))))

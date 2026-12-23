@@ -35,7 +35,8 @@ small integers where these have 60 bits."
 ;;;
 ;;; A sum of fractions is brought to lowest terms after each addition. So a product and an
 ;;; elimination first multiply each row by its common denominator, work with integers and
-;;; Gaussian integers, and make each entry a fraction once, at the end.
+;;; Gaussian integers, and make each entry a fraction once, at the end. Where nothing is added
+;;; they leave the fractions alone, since a common denominator can then only cost time.
 
 (declaim (inline %plus-product))
 (defun %plus-product (sum x y)
@@ -121,7 +122,8 @@ that is not exact."
 other, and each block is multiplied by B."
   (let ((a (%exact-matrix a))
         (b (%exact-matrix b)))
-    (if (and (%whole-matrix-p a) (%whole-matrix-p b))
+    (if (or (= 1 (array-dimension b 0)) ; Nothing is added.
+            (and (%whole-matrix-p a) (%whole-matrix-p b)))
         (%plain-product a b blocks)
         (multiple-value-bind (a denominators) (%whole-rows a)
           (declare (type simple-vector denominators))
@@ -291,15 +293,29 @@ their entries at PIVOTS."
     (let ((pivots (nreverse pivots)))
       (values (%matrix-of-rows rows pivots width) pivots))))
 
+(defun %divided-row (matrix)
+  "%ECHELON of MATRIX with one row, where nothing is eliminated."
+  (declare (type exact-matrix matrix))
+  (let* ((width (array-dimension matrix 1))
+         (pivot (loop for j of-type matrix-size from 0 below width
+                      unless (eql (aref matrix 0 j) 0) return j)))
+    (if pivot
+        (let ((lead (aref matrix 0 pivot)))
+          (values (%matrix 1 width (lambda (i j)
+                                     (let ((x (aref matrix i j)))
+                                       (if (eql x 0) 0 (/ x lead)))))
+                  (list pivot)))
+        (values (make-array (list 0 width)) '()))))
+
 (defun %echelon (matrix)
   "The reduced row echelon form of MATRIX without its zero rows, and the list of
 its pivot columns. It depends only on the space that the rows span. The result is MATRIX
 itself when it is in this form."
   (let ((matrix (%exact-matrix matrix)))
     (multiple-value-bind (echelon-p pivots) (%echelon-p matrix)
-      (if echelon-p
-          (values matrix pivots)
-          (%eliminated matrix)))))
+      (cond (echelon-p (values matrix pivots))
+            ((= 1 (array-dimension matrix 0)) (%divided-row matrix))
+            (t (%eliminated matrix))))))
 
 (defun %null-vectors (matrix)
   "A basis of the row vectors v with sum over j of MATRIX[i, j] v[j] = 0 for
