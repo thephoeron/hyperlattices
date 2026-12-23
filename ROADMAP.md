@@ -1479,6 +1479,43 @@ that the map touches gets smaller, in 197 a cut after them, in 472 the images of
 support are dependent, and in 1,042 the map takes the state to 0.
 [docs/linear-map.md](docs/linear-map.md#many-factors) has the times.
 
+## 2.2.1: Faster linear maps
+
+**Status.** Being built, for 2.2.1. The same results as 2.2.0, core for core, in less time.
+No name is new, and none has changed, so it is a patch release. Three changes inside
+`hyperlattices/matrices` and `hyperlattices/tensor-train`:
+
+- **Loops with known types.** 2.2.0 makes a matrix by calling a function for each entry,
+  which finds the place of its source again with a division. The products, the
+  eliminations and the moves between the rows and the columns of a core become loops over
+  arrays of a declared type, in safe code. Matrices with other array types are copied first.
+- **Equal neighbours are done once.** Between two factors that a map touches, the same step
+  is often repeated. A core that comes out equal to its neighbour becomes the same object,
+  and a step that meets the same two objects as the step before takes its result.
+- **Whole numbers inside.** A product or an elimination first multiplies each row by its
+  common denominator, works with integers and Gaussian integers, and makes each entry a
+  fraction once, at the end.
+
+**Why nothing changes.** Written for this library, and not machine-checked.
+
+*A step of a pass depends on its core and on the matrix handed on, and on nothing else*, as
+long as the map has no matrix for its factor. So the step before gives the result when both
+are the same. In the pass from the left it handed on the matrix that it was given, or the
+matrices would not be the same, and so the next step meets the same matrix again. ∎
+
+*A row times a number other than 0 spans what it spanned.* So the rows times their
+denominators have the same reduced row echelon form, which depends on their span alone. Each
+step of the elimination replaces a row *r* by *a r* + *b p*, with *p* the pivot row and *a* an
+integer other than 0, or divides a row by an integer that divides all its entries. Neither
+changes the span. ∎ In a product, row *i* of the first matrix times *d* and the second matrix
+times *e* give row *i* of the product times *d e*.
+
+*Checks:* drawn products and eliminations of rationals and complex rationals against sums
+and eliminations on lists, written without the library's matrices; drawn maps on states of 12
+to 40 qubits whose neighbours are equal or differ in one place, against inner products and
+amplitudes that are computed without a canonical form; the states of whole circuits octet
+by octet with those of 2.2.0, and the times of both.
+
 ## Machine-checked proofs
 
 Brute force covers small structures. This milestone proves the general results
