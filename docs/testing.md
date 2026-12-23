@@ -39,7 +39,7 @@ the trials run: they are corroborated, not proven.
 | `hyperlattices/quantum-hyperlattice-test:all` | `tests/quantum-hyperlattice/` | Quantum hyperlattices: known answers, refusals, and checks 1, 2, 4 and 5 of milestone 1.5.0. |
 | `hyperlattices/projection-hyperlattice-test:all` | `tests/projection-hyperlattice/` | Projection hyperlattices, tensor trains and indexes: known answers, refusals, and the checks of milestone 1.6.0 on drawn subspaces, against echelon forms written on lists without the library's matrices. Linear maps: known answers, refusals, and the checks of milestones 2.1.0 and 2.2.0 on drawn maps, vectors, events and states, against whole matrices multiplied out, and with a second encoding that keeps plain lists. The checks of milestone 2.2.1: matrices against sums and eliminations on lists, and maps on 12 to 40 qubits, one by one and in turn, against tables of the entries that are not 0. |
 
-The run on SBCL 2.6.11 is 248 tests and 9324 trials, in about 30 seconds.
+The run on SBCL 2.6.11 is 250 tests and 9625 trials, in about 30 seconds.
 The enumeration of lattices is checked against OEIS A006966 (1, 1, 1, 2,
 5, 15, 53, 222 lattices of 1 to 8 elements) and the count of modular ones
 against OEIS A006981 and Kohonen's table (1, 1, 1, 2, 4, 8, 16, 34).
@@ -55,7 +55,7 @@ Each tool is a script, run from the repository root with
 | Tool | What it does |
 | --- | --- |
 | `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 it counts 1228 branches, and 1223 are covered. Four of the others are on an `nconc` in a `loop`, over lists that are never empty here (one in `src/preordered-set.lisp`, two in `src/quantum-measure.lisp`, one in `src/quantum-lattice/quantum-lattice.lisp`). The last is on a `typep` in `src/finite-hyperstructure/structure.lisp` that the tests see return both true and false. |
-| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 168 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
+| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 172 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
 | `hasse-diagrams.lisp` | Writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG, from the library's own covering relation. |
 | `class-diagrams.lisp` | Writes the Hasse diagrams of the types in the same place, from the classes themselves. It stops when a type has no place in the diagram or a line crosses a box. |
 | `examples.lisp` | Runs every example in `docs/`, each page in a fresh SBCL, and compares each result with the one on the page. |

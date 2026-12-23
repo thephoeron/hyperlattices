@@ -398,6 +398,86 @@ one signals HYPERLATTICE-ERROR."
         (expect-signals hyperlattice-error
           (transform-in-turn (append maps (list (make-linear-map factors '()))) event))))))
 
+(defun drawn-idempotent (prng d)
+  "A D by D matrix P with P P = P: half of the time the one for the last value, or else one with
+a drawn 0 or 1 at each place of the diagonal, or for two values one of |+>, |-> and a slanted
+one that is not its own adjoint."
+  (let ((kind (prng-below prng 4)))
+    (if (and (= d 2) (= kind 3))
+        (matrix (nth (prng-below prng 3)
+                     '(((1/2 1/2) (1/2 1/2)) ((1/2 -1/2) (-1/2 1/2)) ((1 1) (0 0)))))
+        (matrix (loop for i below d
+                      for bit = (if (< kind 2) (if (= i (1- d)) 1 0) (prng-below prng 2))
+                      collect (loop for j below d collect (if (= i j) bit 0)))))))
+
+(defun drawn-small-map (prng factors)
+  "A list of a drawn map on one or two of FACTORS and their positions: one matrix, or 1 with
+another matrix on part of a second factor, and seldom drawn terms, 1 or 0, so that the product
+of many is seldom 0."
+  (let* ((a (prng-below prng (length factors)))
+         (b (mod (+ a 1 (prng-below prng (1- (length factors)))) (length factors)))
+         (d (nth a factors))
+         (e (nth b factors))
+         (kind (prng-below prng 60)))
+    (cond
+      ((< kind 20) (list (make-linear-map d (list (list (cons 0 (drawn-unitary prng d))))) a))
+      ((< kind 57)
+       (let ((minus-1 (matrix (loop with u = (drawn-unitary prng e)
+                                    for i below e
+                                    collect (loop for j below e
+                                                  collect (- (aref u i j) (if (= i j) 1 0)))))))
+         (list (make-linear-map (list d e) (list '() (list (cons 0 (drawn-idempotent prng d))
+                                                           (cons 1 minus-1))))
+               a b)))
+      ((= kind 57) (list (make-linear-map (list d e) (drawn-terms prng (list d e))) a b))
+      (t (list (make-linear-map d (if (zerop (prng-below prng 8)) '() '(()))) a)))))
+
+(deftest check-joined-maps
+    (:suite maps-in-turn :trials 300 :evidence (:max-failure-rate 1/90)
+     :claim "The maps that up to 24 drawn maps on one or two of a few factors are joined to have the product of their matrices, and the product of their unitary factors when each has one")
+  (with-factors ((choice (integers 0 5)) (length (integers 0 24)) (seed (integers 0 1000000)))
+    (let* ((prng (make-prng seed))
+           (factors (nth choice '((2 2) (2 2 2) (2 2 2 2) (2 3) (3 2 2) (2 1 2))))
+           (maps (loop repeat length collect (drawn-small-map prng factors)))
+           (joined (hyperlattices/internals:%joined-maps maps factors))
+           (unit (unit-matrix (reduce #'* factors))))
+      (flet ((product (list-of-terms)
+               (reduce (lambda (product terms) (times (whole-matrix factors terms) product))
+                       list-of-terms :initial-value unit)))
+        (expect (<= (length joined) (length maps)))
+        (expect (matrix-equal-p (product (loop for (map . places) in maps
+                                               collect (loop for term in (linear-map-terms map)
+                                                             collect (loop for (k . m) in term
+                                                                           collect (cons (nth k places) m)))))
+                                (product (mapcar #'linear-map-terms joined))))
+        (let ((known (mapcar (lambda (map) (unitary-factor (first map))) maps)))
+          (unless (member nil known)
+            (expect-equal (reduce #'* known) (reduce #'* (mapcar #'unitary-factor joined)))))))))
+
+(deftest what-is-joined
+    (:suite known-answers
+     :claim "Controlled X with one control, controlled X with one target, and one matrix on each qubit are one map each, whatever acts on other qubits between them, and controlled X from qubit to qubit stays as many maps")
+  (let ((factors (make-list 6 :initial-element 2))
+        (x (make-linear-map 2 (list (list (cons 0 (matrix '((0 1) (1 0))))))))
+        (cnot (make-linear-map '(2 2) (controlled-x '(0) 1)))
+        (cz (make-linear-map '(2 2) (list '() (list (cons 0 (matrix '((0 0) (0 1))))
+                                                    (cons 1 (matrix '((0 0) (0 -2)))))))))
+    (flet ((counts (&rest maps)
+             (let ((joined (hyperlattices/internals:%joined-maps maps factors)))
+               (list (length joined)
+                     (reduce #'max (mapcar (lambda (map) (length (linear-map-terms map))) joined)
+                             :initial-value 0)))))
+      (expect-equal '(0 0) (counts))
+      (expect-equal '(1 2) (apply #'counts (loop for k from 1 to 5 collect (list cnot 0 k))))
+      (expect-equal '(1 2) (apply #'counts (loop for k from 1 to 5 collect (list cnot k 0))))
+      (expect-equal '(1 2) (apply #'counts (loop for k from 1 to 5
+                                                 collect (list (if (oddp k) cnot cz) 0 k))))
+      (expect-equal '(1 1) (apply #'counts (loop for k below 12 collect (list x (mod k 6)))))
+      (expect-equal '(5 2) (apply #'counts (loop for k from 1 to 5 collect (list cnot (1- k) k))))
+      ;; X on the leg 1 comes after the star, and does not keep the star from growing.
+      (expect-equal '(2 2) (counts (list cnot 0 1) (list x 1) (list cnot 0 2) (list x 1) (list cnot 0 3)))
+      (expect-equal '(3 2) (counts (list cnot 0 1) (list x 0) (list cnot 0 2))))))
+
 (deftest check-maps-in-turn-in-another-encoding
     (:suite maps-in-turn :trials 60 :evidence (:max-failure-rate 1/20)
      :claim "Drawn maps in turn give the same state and trace with an encoding that has no way of its own")

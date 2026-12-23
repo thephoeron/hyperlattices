@@ -269,15 +269,15 @@ two each kind of map made once and placed, and the last one the same kinds in on
 
 | Sequence | Maps | 2.2.0, new | 2.3.0, new | 2.2.0, placed | 2.3.0, placed | 2.3.0, in turn |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Bell pair, 2 qubits | 2 | 0.10 | 0.08 | 0.009 | 0.006 | 0.003 |
-| GHZ state, 64 qubits | 64 | 4.9 | 4.0 | 0.56 | 0.48 | 0.18 |
-| Line cluster, 64 qubits | 127 | 5.2 | 5.5 | 0.85 | 0.88 | 0.22 |
-| The same, then \|0⟩ found on each | 191 | 9.7 | 9.0 | 3.6 | 3.6 | 0.34 |
-| Hadamard, Z and Hadamard on each of 64 qubits | 192 | 5.0 | 3.6 | 2.2 | 1.0 | 0.20 |
-| Drawn maps, 8 qubits | 48 | 4.8 | 4.1 | 2.5 | 1.7 | 1.7 |
-| Drawn maps, 10 qubits | 50 | 3.5 | 3.0 | 1.5 | 1.0 | 0.9 |
-| GHZ state, 256 qubits, with every X controlled by the first | 256 | 160 | 20 | 139 | 4.8 | 1.6 |
-| Drawn maps, 14 qubits | 84 | 16.1 | 11.1 | 11.9 | 7.2 | 6.9 |
+| Bell pair, 2 qubits | 2 | 0.10 | 0.08 | 0.009 | 0.005 | 0.003 |
+| GHZ state, 64 qubits | 64 | 4.9 | 4.0 | 0.56 | 0.41 | 0.17 |
+| Line cluster, 64 qubits | 127 | 5.2 | 5.4 | 0.85 | 0.74 | 0.18 |
+| The same, then \|0⟩ found on each | 191 | 9.7 | 8.0 | 3.6 | 3.2 | 0.32 |
+| Hadamard, Z and Hadamard on each of 64 qubits | 192 | 5.0 | 3.4 | 2.2 | 0.90 | 0.09 |
+| Drawn maps, 8 qubits | 48 | 4.8 | 4.0 | 2.5 | 1.8 | 1.3 |
+| Drawn maps, 10 qubits | 50 | 3.5 | 3.3 | 1.5 | 1.1 | 0.77 |
+| GHZ state, 256 qubits, with every X controlled by the first | 256 | 160 | 22 | 139 | 4.9 | 0.41 |
+| Drawn maps, 14 qubits | 84 | 16.1 | 10.9 | 11.9 | 7.3 | 5.6 |
 
 The library does the step between two far qubits once when all the qubits between them have
 equal cores, and adds fractions as whole numbers. The more qubits lie between, and the larger
@@ -285,7 +285,10 @@ the cuts are, the more that saves.
 
 **Give many maps at once.** `transform` puts the cores of the state into a vector, and makes
 a new state of it, for each map. `transform-in-turn` does that once for all of them. On many
-qubits that is most of the work.
+qubits that is most of the work. It also joins maps, where the joined map has no more terms
+than each of them: maps of one matrix each, and controlled gates that share their control or
+their target. So a hundred controlled X with one control cross the qubits between them as
+one map. A map is joined past others only when it shares no factor with them.
 
 ## An encoding of your own
 

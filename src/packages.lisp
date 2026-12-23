@@ -180,7 +180,7 @@ signals TYPE-ERROR.")
    #:%rejoin #:%with-joins #:%upset-joins #:%superposition-joins #:%rule-or-stored #:%check-modular #:%hyperproduct
    ;; Encodings
    #:%factors-name #:%check-factors #:%check-numbers #:%canonical-image
-   #:%canonical-image-in-turn #:%check-maps #:%placed-factor #:%terms-in-place))
+   #:%canonical-image-in-turn #:%check-maps #:%placed-factor #:%joined-maps))
 
 (defpackage #:hyperlattices/hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions

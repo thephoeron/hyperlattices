@@ -13,7 +13,9 @@ result of 2.2.1 has changed.
 
 - `transform-in-turn`, the image of an event or a structure with a state under a list of
   linear maps, one after another. A map may be given with the positions of its factors, as
-  for `place-linear-map`, and then no map is made for the whole space.
+  for `place-linear-map`, and then no map is made for the whole space. Maps of one matrix
+  each are joined into one, and so are controlled gates that share their control or their
+  target.
 
 ### Changed
 
@@ -21,13 +23,14 @@ result of 2.2.1 has changed.
   changes then.
 - What `transform-in-turn` does to the time, on one machine with SBCL 2.6.11, against
   `transform` for one map after another with the maps ready, for the sequences in
-  `tests/tools/map-times.lisp`: a half to a tenth on 64 and 256 qubits, and the same time on
-  8 to 14 qubits, where the matrices are most of the work.
+  `tests/tools/map-times.lisp`: a half to a tenth on 64 and 256 qubits, and three
+  quarters on 8 to 14 qubits, where the matrices are most of the work.
 
 ### Documentation and tests
 
 - Up to 24 drawn maps in turn on 12 to 40 qubits against tables of the entries that are not 0,
-  and against `transform`, in two encodings.
+  and against `transform`, in two encodings. The maps that others are joined to, against the
+  products of whole matrices.
 
 ## [2.2.1] - UNRELEASED
 

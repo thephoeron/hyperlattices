@@ -64,6 +64,7 @@ the axioms, behind one generic interface."
                              (:file "quantum-lattice")
                              (:file "decoherence")))
                (:file "linear-map")
+               (:file "joined-maps")
                (:file "tensor-train")
                (:module "projection-hyperlattice"
                 :serial t

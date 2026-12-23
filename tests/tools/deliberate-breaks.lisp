@@ -866,11 +866,48 @@ system, which puts back each method and function a break redefined."
          (values state (if (every #'%placed-factor maps) trace 1))))
      (check-maps-in-turn-on-many-qubits))
     ("the positions of a map in turn are put in order"
-     (defun %terms-in-place (map)
-       (if (consp map)
-           (hyperlattices/linear-map::%placed-terms (first map) (sort (copy-list (rest map)) #'<))
-           (linear-map-terms map)))
-     (check-maps-in-turn-on-many-qubits))
+     (let ((right (fdefinition '%joined-maps)))
+       (defun %joined-maps (maps factors)
+         (funcall right (loop for map in maps
+                              collect (if (consp map) (cons (first map) (sort (copy-list (rest map)) #'<)) map))
+                  factors)))
+     (check-maps-in-turn-on-many-qubits check-joined-maps))
+    ("a star points to its first legs though a layer follows them"
+     (let ((right (fdefinition 'hyperlattices/linear-map::%join-hubs)))
+       (defun hyperlattices/linear-map::%join-hubs (joiner hubs factor place-of)
+         (funcall right joiner hubs factor place-of)
+         (loop for group across (hyperlattices/linear-map::joiner-groups joiner)
+               when (and (eq :star (first group)) (null (rest (second group))))
+                 do (loop for part in (hyperlattices/linear-map::hub-legs (first (second group)))
+                          do (setf (svref (hyperlattices/linear-map::joiner-parts joiner) (car part)) part)))))
+     (check-joined-maps))
+    ("two stars are joined whatever the matrix of their hub"
+     (let ((right (fdefinition 'hyperlattices/linear-map::%joined-hub)))
+       (defun hyperlattices/linear-map::%joined-hub (hub other place-of old-part)
+         (funcall right hub
+                  (make-instance 'hyperlattices/linear-map::hub
+                                 :place (hyperlattices/linear-map::hub-place other)
+                                 :projection (hyperlattices/linear-map::hub-projection hub)
+                                 :rest (hyperlattices/linear-map::hub-rest hub)
+                                 :legs (hyperlattices/linear-map::hub-legs other))
+                  place-of old-part)))
+     (check-joined-maps))
+    ("a matrix goes into a layer before the one that is there"
+     (let ((right (fdefinition 'hyperlattices/linear-map::%join-matrix)))
+       (defun hyperlattices/linear-map::%join-matrix (joiner place matrix)
+         (let* ((parts (hyperlattices/linear-map::joiner-parts joiner))
+                (number (svref (hyperlattices/linear-map::joiner-last-groups joiner) place))
+                (group (and (<= 0 number) (aref (hyperlattices/linear-map::joiner-groups joiner) number))))
+           (if (and group (eq :layer (first group)))
+               (setf (cdr (svref parts place))
+                     (hyperlattices/matrices:%product (cdr (svref parts place)) matrix))
+               (funcall right joiner place matrix)))))
+     (check-joined-maps))
+    ("nothing is joined"
+     (defun hyperlattices/linear-map::%joined-hub (&rest arguments)
+       (declare (ignore arguments))
+       nil)
+     (what-is-joined))
     ("the positions of a map in turn are not checked"
      (defun %check-maps (maps object)
        (declare (ignore maps object)))

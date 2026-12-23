@@ -19,7 +19,8 @@
             :documentation "List of the dimensions of the factors, from left to right.")
    (terms :initarg :terms :reader linear-map-terms
           :documentation "List of terms, each a list of conses of a position and a matrix.")
-   (unitary-factor :documentation "The value of UNITARY-FACTOR, once it was asked for."))
+   (unitary-factor :documentation "The value of UNITARY-FACTOR, once it was asked for.")
+   (hubs :documentation "The ways to write the map as a HUB, once they were asked for."))
   (:documentation "A linear map of a tensor product of finite-dimensional complex spaces to
 itself, with rational and complex rational entries. Make instances with
 MAKE-LINEAR-MAP."))
@@ -198,12 +199,6 @@ with the dimensions of the factors of MAP."
   "The UNITARY-FACTOR of MAP, one of several maps in turn."
   (unitary-factor (if (consp map) (first map) map)))
 
-(defun %terms-in-place (map)
-  "The terms of MAP, one of several maps in turn, on the whole space."
-  (if (consp map)
-      (%placed-terms (first map) (rest map))
-      (linear-map-terms map)))
-
 ;;; Images in canonical form
 
 (defgeneric %canonical-image (map basis)
@@ -219,18 +214,13 @@ method of its own, but one that sees which parts of BASIS stay can be much faste
                       (inner-products canonical images))))))
 
 (defgeneric %canonical-image-in-turn (maps basis)
-  (:documentation "The canonical form of the images of the vectors of BASIS under MAPS, a list of
-maps in turn that %CHECK-MAPS lets through, and the list of the matrix X of %CANONICAL-IMAGE for
+  (:documentation "The canonical form of the images of the vectors of BASIS under each of the list
+MAPS of linear maps, one after another, and the list of the matrix X of %CANONICAL-IMAGE for
 each map, or NIL for the identity. BASIS must be in canonical form. An encoding needs no method
 of its own.")
   (:method (maps basis)
-    (let ((factors (factor-dimensions basis))
-          (changes '()))
+    (let ((changes '()))
       (dolist (map maps (values basis (nreverse changes)))
-        (multiple-value-bind (image change)
-            (%canonical-image (if (consp map)
-                                  (place-linear-map (first map) (rest map) factors)
-                                  map)
-                              basis)
+        (multiple-value-bind (image change) (%canonical-image map basis)
           (setf basis image)
           (push change changes))))))

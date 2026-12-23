@@ -300,21 +300,24 @@ UNITARY-FACTOR when there is one, and needs inner products otherwise."
   (dolist (map maps)
     (unless (%placed-factor map)
       (hl-error "~S is no multiple of a unitary map, so it has no image of an event." map)))
-  (%projection (values (%canonical-image-in-turn maps (%basis object)))
-               (%complement-p object)))
+  (let ((basis (%basis object)))
+    (%projection (values (%canonical-image-in-turn (%joined-maps maps (factor-dimensions basis))
+                                                   basis))
+                 (%complement-p object))))
 
 (defmethod transform-in-turn ((maps list) (object projection-quantum-structure))
   "The density matrix follows each map on the support, and is divided by the UNITARY-FACTOR of
 each map that has one. What the others leave of the trace needs inner products once, at the
 end."
   (%check-maps maps object)
-  (multiple-value-bind (support changes) (%canonical-image-in-turn maps (%support object))
-    (let ((weights (%weights object))
-          (trace 1)
-          (all-known-p t))
-      (loop for map in maps
+  (let ((joined (%joined-maps maps (factor-dimensions object)))
+        (weights (%weights object))
+        (trace 1)
+        (all-known-p t))
+    (multiple-value-bind (support changes) (%canonical-image-in-turn joined (%support object))
+      (loop for map in joined
             for change in changes
-            for factor = (%placed-factor map)
+            for factor = (unitary-factor map)
             do (when change
                  (setf weights (%conjugated change weights)))
                (if factor

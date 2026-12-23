@@ -1538,6 +1538,9 @@ the work.
 - **It is a name of its own**, and not a method of `transform` on a list, so that the first
   argument of `transform` is always one linear map.
 - **An encoding needs no new method.** One without its own goes through the maps one by one.
+- **Maps are joined** before they act, when one map with as few terms can do what they do.
+  A map with two terms doubles each cut that it crosses, before the echelon forms make it
+  small again, so fewer of them is most of the gain where many share a factor.
 
 **The state.** *Let the maps K₁ … Kₙ have the matrices X₁ … Xₙ of 2.2.0, each from the canonical
 basis before the map to the one after it, and let c be the product of those traces that are
@@ -1552,9 +1555,34 @@ and the trace at the end is 0.
 On the left of a cut it is invertible, and so is what it does to the columns there. ∎ So the pass
 from the left has nothing to do, and each core changes by itself.
 
+**Stars.** Let P be idempotent, P P = P, and on another factor than B and C. *Then ((1 − P) + P ⊗ C)
+((1 − P) + P ⊗ B) = (1 − P) + P ⊗ C B.* The mixed products have (1 − P) P = 0. ∎ With B and C on
+different factors, C B is C ⊗ B. So any number of such maps with one P is a map with two terms,
+a *star* with the factor of P as its *hub*. A controlled U is one, with P the projection onto
+the 1 of the control and B = U.
+
+*Let A = a P and B = b Q with P and Q idempotent. Then 1 + A ⊗ B is a star in two ways: with the
+hub P and the leg 1 + a B, and with the hub Q and the leg 1 + b A.* It is 1 + P ⊗ a B, and
+(1 − P) + P ⊗ (1 + a B) is the same, and so for Q. ∎ Controlled X is 1 + P₁ ⊗ (X − 1), and
+X − 1 = −2 P₋, so it has the hub P₋ on its target, with the leg 1 − 2 P₁ = Z on its control. A
+matrix A is a multiple of an idempotent one exactly when A A = a A for a number a other than 0,
+which is how the library finds P, with no names of gates.
+
+**Which maps are joined.** Maps on different factors commute. So a map can go next to the last
+one before it that shares a factor with it, and join it there. A map with one term is a
+product of matrices, and each of these goes to the last layer that no later map on its factor
+hides, or into a new one. The `unitary-factor` of a product is the product of the
+`unitary-factor`s, since (U V)\*(U V) = V\* (U\*U) V, so it is known without a check. Only maps
+that have one are joined.
+
 *Checks:* drawn maps in turn on mixtures of basis states of 12 to 40 qubits, against tables of
 the entries that are not 0, and against `transform` for one map after another; drawn events; an
-encoding with plain lists; and times.
+encoding with plain lists; up to 24 drawn maps on two to four factors against the maps they are
+joined to, both multiplied out; and times.
+
+*Found:* the drawn tests agree. A first version pointed to a leg of a star that a later layer
+hid. The drawn maps of that time didn't show it, since their product was 0 nine times in
+ten. The states of 138 circuits did, and the test now draws maps that seldom lose everything.
 
 ## Machine-checked proofs
 
