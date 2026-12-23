@@ -297,13 +297,23 @@ as often as there are terms."
 ;;; at the cut after B falls, and that the cores before A stay as soon as the pass from
 ;;; the right has nothing to hand on.
 
-(defun %touched-range (terms)
-  "The first and the last position that TERMS have a matrix for, or 0 twice when there is
-none."
-  (let ((positions (loop for term in terms append (mapcar #'car term))))
-    (if positions
-        (values (reduce #'min positions) (reduce #'max positions))
-        (values 0 0))))
+(defun %touch (touched terms)
+  "Put the matrices of TERMS into TOUCHED, a vector of NIL for each factor: at each factor that
+a term touches, a list with the matrix or NIL of each term. Returns the first and the last
+such place, or 0 twice when there is none."
+  (declare (type simple-vector touched))
+  (let ((count (length terms))
+        (first nil)
+        (last 0))
+    (loop for term in terms
+          for k from 0
+          do (loop for (q . matrix) in term
+                   do (unless (svref touched q)
+                        (setf (svref touched q) (make-list count :initial-element nil)))
+                      (setf (nth k (svref touched q)) matrix
+                            first (if first (min first q) q)
+                            last (max last q))))
+    (values (or first 0) last)))
 
 (defun %same (new old)
   "OLD when it is a matrix with the entries of the matrix NEW, and NEW otherwise."
@@ -365,32 +375,37 @@ right index of the result is the number of a part and the right index in it."
                      (setf (aref tall row (+ to k)) (aref part i (+ from k))))))))
     tall))
 
-(defun %from-left (cores factors terms first last)
-  "Put the images under TERMS, which touch the factors from FIRST to LAST, into the simple
-vector CORES of a canonical train for the vector FACTORS, and keep independent columns at
-each cut, up to one from LAST on that keeps them all. Returns the place where that is."
+(defun %core-images (core matrices count)
+  "The images of CORE under COUNT terms with the MATRICES for its factor, a list with NIL for a
+term that has none, or NIL when no term has one."
+  (if matrices
+      (loop for matrix in matrices
+            collect (if matrix (%core-image core matrix) core))
+      (make-list count :initial-element core)))
+
+(defun %from-left (cores factors touched count first last)
+  "Put the images under COUNT terms, whose matrices are in TOUCHED from FIRST to LAST as %TOUCH
+puts them there, into the simple vector CORES of a canonical train for the vector FACTORS, and
+keep independent columns at each cut, up to one from LAST on that keeps them all. Returns the
+place where that is."
+  (declare (type simple-vector cores factors touched) (type matrix-size count first last))
   (let ((final (1- (length cores)))
         (carry nil)
         ;; The step before: its core, what was handed to it, its result, and whether a term
         ;; had a matrix for its factor.
-        (old-core nil) (old-carry nil) (old-result nil) (old-touched-p t))
-    (loop for q from first
+        (old-core nil) (old-carry nil) (old-result nil) (old-matrices t))
+    (loop for q of-type matrix-size from first
           for d = (svref factors q)
           for core = (svref cores q)
-          for matrices = (loop for term in terms collect (cdr (assoc q term)))
-          for touched-p = (some #'identity matrices)
-          do (if (and (< q last) (not touched-p) (not old-touched-p)
-                      (eq core old-core) (eq carry old-carry))
+          for matrices = (and (<= q last) (svref touched q))
+          do (if (and (eq core old-core) (eq carry old-carry)
+                      (null matrices) (null old-matrices) (< q last))
                  ;; The same step again, which hands on the same matrix.
                  (setf (svref cores q) old-result)
                  (let ((before carry)
                        (parts (if (> q last)
                                   (list (%product carry core))
-                                  (%handed-to carry
-                                              (loop for matrix in matrices
-                                                    collect (if matrix
-                                                                (%core-image core matrix)
-                                                                core))))))
+                                  (%handed-to carry (%core-images core matrices count)))))
                    (if (< q last)
                        (let ((tall (%side-by-side parts d)))
                          (multiple-value-bind (rest pivots) (%echelon tall)
@@ -410,12 +425,24 @@ each cut, up to one from LAST on that keeps them all. Returns the place where th
                    (setf old-core core
                          old-carry before
                          old-result (svref cores q)
-                         old-touched-p touched-p))))))
+                         old-matrices matrices))))))
+
+(defun %core-by-core (cores touched first last)
+  "Put the image under one product of invertible matrices, which are in TOUCHED from FIRST to
+LAST, into the simple vector CORES. The columns at each cut stay independent."
+  (declare (type simple-vector cores touched))
+  (loop for q from first to last
+        for matrices = (svref touched q)
+        when matrices
+          do (setf (svref cores q)
+                   (%same (%core-image (svref cores q) (first matrices))
+                          (and (< first q) (svref cores (1- q)))))))
 
 (defun %from-right (cores factors first end)
   "Put the simple vector CORES, for the vector FACTORS, in echelon form from the place END
 down to a cut up to FIRST that hands nothing on. Returns what the first core hands on, or
 NIL for nothing."
+  (declare (type simple-vector cores factors) (type matrix-size first end))
   (let ((carry nil)
         ;; The step before: its core, what was handed to it, its result and what it handed on.
         (old-core nil) (old-carry nil) (old-result nil) (old-next nil))
@@ -441,16 +468,12 @@ NIL for nothing."
                (return nil))
           finally (return carry))))
 
-(defun %canonical-cores (cores factors terms first last)
-  "Put the images under TERMS, which touch the factors from FIRST to LAST, into the simple
-vector CORES of a canonical train for the vector FACTORS, in canonical form. Returns the
-matrix X of %CANONICAL-IMAGE."
-  (let* ((size (array-dimension (svref cores 0) 0))
-         (end (%from-left cores factors terms first last))
-         (carry (%from-right cores factors first end)))
-    (if carry
-        (%matrix (array-dimension carry 1) size (lambda (i j) (aref carry j i)))
-        (%matrix size size (lambda (i j) (if (= i j) 1 0))))))
+(defun %change-of (carry size)
+  "The matrix X of %CANONICAL-IMAGE for SIZE vectors, when the pass from the right hands on
+CARRY at the end, or NIL for nothing."
+  (if carry
+      (%matrix (array-dimension carry 1) size (lambda (i j) (aref carry j i)))
+      (%matrix size size (lambda (i j) (if (= i j) 1 0)))))
 
 (defun %invertible-diagonal-p (matrix)
   "True when the square MATRIX has no 0 on its diagonal and nothing else elsewhere."
@@ -484,15 +507,15 @@ be NIL."
                               unless (eql x 0) return x))
           'simple-vector))
 
-(defun %scale-cores (cores factors term first last)
-  "What %CANONICAL-CORES does, and the images themselves, for a TERM whose matrices are all
+(defun %scale-cores (cores factors touched first last)
+  "What %CANONICAL-CORES does for one term whose matrices, in TOUCHED from FIRST to LAST, are all
 diagonal and invertible. An echelon form with its columns scaled is one with its rows
 scaled, so nothing is eliminated."
-  (let ((size (array-dimension (svref cores 0) 0))
-        (leads nil))
+  (declare (type simple-vector cores factors touched))
+  (let ((leads nil))
     (loop for q from last downto 0
           for d = (svref factors q)
-          for diagonal = (cdr (assoc q term))
+          for diagonal = (first (svref touched q))
           do (when (or diagonal leads)
                (let ((core (%scaled-core (svref cores q) d diagonal leads)))
                  (setf leads (%leads core)
@@ -507,29 +530,56 @@ scaled, so nothing is eliminated."
                    (setf leads nil))))
              (when (and (null leads) (<= q first))
                (return)))
-    (%matrix size size
-             (lambda (i j)
-               (cond ((/= i j) 0)
-                     (leads (svref leads i))
-                     (t 1))))))
+    (and leads
+         (%matrix (length leads) (length leads)
+                  (lambda (i j) (if (= i j) (svref leads i) 0))))))
 
-(defmethod %canonical-image ((map linear-map) (basis tensor-train))
-  "Change the cores that the map touches, and make the canonical form again only as far
-to each side as it can have changed."
-  (%check-same-space map basis)
+(defun %canonical-cores (cores factors touched terms invertible-p)
+  "Put the images under TERMS into the simple vector CORES of a canonical train for the vector
+FACTORS, in canonical form. TOUCHED is a vector of NIL for each factor, and is one again
+afterwards. INVERTIBLE-P is true when the sum of TERMS is known to be invertible. Returns what
+the pass from the right hands on at the end, or NIL for nothing."
+  (multiple-value-bind (first last) (%touch touched terms)
+    (prog1 (cond ((rest terms)
+                  (%from-right cores factors first
+                               (%from-left cores factors touched (length terms) first last)))
+                 ((every (lambda (part) (%invertible-diagonal-p (cdr part))) (first terms))
+                  (%scale-cores cores factors touched first last))
+                 (invertible-p
+                  (%core-by-core cores touched first last)
+                  (%from-right cores factors first last))
+                 (t (%from-right cores factors first
+                                 (%from-left cores factors touched 1 first last))))
+      (fill touched nil :start first :end (1+ last)))))
+
+(defun %terms-or-zero (terms factors)
+  "TERMS, or one term with the matrix 0 for the first of the vector FACTORS when there are
+none, which is the map to 0 as well."
+  (or terms
+      (let ((d (svref factors 0)))
+        (list (list (cons 0 (%matrix d d (constantly 0))))))))
+
+(defmethod %canonical-image-in-turn ((maps list) (basis tensor-train))
+  "Change the cores that each map touches, in one vector, and make the canonical form again
+only as far to each side as it can have changed."
   (let* ((factors (coerce (factor-dimensions basis) 'simple-vector))
          (cores (coerce (tensor-train-cores basis) 'simple-vector))
-         (terms (or (linear-map-terms map)
-                    ;; No terms are the map to 0.
-                    (let ((d (svref factors 0)))
-                      (list (list (cons 0 (%matrix d d (constantly 0)))))))))
-    (multiple-value-bind (first last) (%touched-range terms)
-      (let ((change
-              (if (and (null (rest terms))
-                       (every (lambda (part) (%invertible-diagonal-p (cdr part))) (first terms)))
-                  (%scale-cores cores factors (first terms) first last)
-                  (%canonical-cores cores factors terms first last))))
-        (values (%train (factor-dimensions basis) (coerce cores 'list)) change)))))
+         (touched (make-array (length cores) :initial-element nil))
+         (changes (loop for map in maps
+                        for terms = (%terms-or-zero (%terms-in-place map) factors)
+                        for size = (array-dimension (svref cores 0) 0)
+                        collect (let ((carry (%canonical-cores cores factors touched terms
+                                                               (and (null (rest terms))
+                                                                    (%placed-factor map)))))
+                                  (and carry (%change-of carry size))))))
+    (values (%train (factor-dimensions basis) (coerce cores 'list)) changes)))
+
+(defmethod %canonical-image ((map linear-map) (basis tensor-train))
+  "One map in turn."
+  (%check-same-space map basis)
+  (multiple-value-bind (canonical changes) (%canonical-image-in-turn (list map) basis)
+    (values canonical
+            (or (first changes) (%change-of nil (basis-size canonical))))))
 
 (defmethod inner-products ((first tensor-train) (second tensor-train))
   "Contract both trains together, from the right."

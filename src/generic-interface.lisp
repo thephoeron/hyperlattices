@@ -1354,3 +1354,19 @@ that K takes to 0.")
                           (or hyperlattices/projection-hyperlattice:projection
                               hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+
+(defgeneric transform-in-turn (maps object)
+  (:documentation "The image of OBJECT under each of the list MAPS, one after another, the first
+of them first. It is what TRANSFORM gives for one map after another, in less time when there
+are many. An element of MAPS is a linear map on the whole space of OBJECT, or a list (MAP
+POSITION ...) of a linear map on fewer factors and of the position of each of them, for the map
+that PLACE-LINEAR-MAP makes. For a structure with a state the second value is the product of
+the traces, which is the trace of K R K* for the product K of all MAPS. Signals
+HYPERLATTICE-ERROR for a projection when one of MAPS has no UNITARY-FACTOR, and for a state that
+MAPS take to 0.")
+  (:method (maps object)
+    (%no-method-applies 'transform-in-turn (list maps object)
+                        '(list
+                          (or hyperlattices/projection-hyperlattice:projection
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))

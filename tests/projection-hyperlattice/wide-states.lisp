@@ -291,3 +291,172 @@ with SPREAD-P may it double the entries that are not 0."
       (expect-equal '(1 #C(0 1)) (loop for place in (list 0 (1- (expt 2 count)))
                                        collect (entry-in basis '(1) place count)))
       (expect (<= (different-cores) 4)))))
+
+;;; Several maps in turn
+
+(defsuite maps-in-turn :parent all
+  :documentation "The checks of ROADMAP.md, milestone 2.3.0.")
+
+(defun own-map (terms count)
+  "The map with TERMS on COUNT qubits, as a list of a map on the qubits that TERMS touch, in
+the order in which they come up, and of these."
+  (let ((positions (or (remove-duplicates (loop for term in terms append (mapcar #'car term))
+                                          :from-end t)
+                       '(0))))
+    (cons (make-linear-map (loop for nil in positions collect 2)
+                           (loop for term in terms
+                                 collect (loop for (k . matrix) in term
+                                               collect (cons (position k positions) matrix))))
+          (progn (assert (every (lambda (k) (< -1 k count)) positions)) positions))))
+
+(defun drawn-maps (prng terms count)
+  "For each of the list TERMS of terms the same map, on COUNT qubits or on the few it touches."
+  (loop with factors = (make-list count :initial-element 2)
+        for list in terms
+        collect (if (zerop (prng-below prng 2))
+                    (make-linear-map factors list)
+                    (own-map list count))))
+
+(defun one-after-another (maps object)
+  "OBJECT after TRANSFORM for each of MAPS, and the product of the second values, or NIL if
+one signals HYPERLATTICE-ERROR."
+  (let ((trace 1))
+    (handler-case
+        (dolist (map maps (values object trace))
+          (multiple-value-bind (image weight)
+              (transform (if (consp map)
+                             (place-linear-map (first map) (rest map) (factor-dimensions object))
+                             map)
+                         object)
+            (setf object image
+                  trace (* trace (or weight 1)))))
+      (hyperlattice-error () nil))))
+
+(defun mixture-weights (state places)
+  "The probabilities in STATE of the basis vectors at PLACES."
+  (loop with count = (length (factor-dimensions state))
+        for place in places
+        collect (probability state (projection-onto state (bits-vector place count)))))
+
+(deftest check-maps-in-turn-on-many-qubits
+    (:suite maps-in-turn :trials 120 :evidence (:max-failure-rate 1/40)
+     :claim "Up to 24 drawn maps in turn, on all of 12 to 40 qubits or on their own, take a mixture of two basis vectors to the state and the trace that the tables of their entries give, and that TRANSFORM gives for one map after another, or are refused when the trace is 0")
+  (with-factors ((count (integers 12 40)) (length (integers 0 24)) (seed (integers 0 1000000)))
+    (let* ((prng (make-prng seed))
+           (h (make-projection-hyperlattice (make-list count :initial-element 2)))
+           (first (drawn-start prng count))
+           (places (list first (logxor first (ash 1 (prng-below prng count)))))
+           (state (mix-states (make-projection-quantum-hyperlattice h (bits-vector (first places) count))
+                              (make-projection-quantum-hyperlattice h (bits-vector (second places) count))
+                              1/3))
+           (tables (loop for place in places
+                         collect (let ((table (make-hash-table)))
+                                   (setf (gethash place table) 1)
+                                   table)))
+           (terms (loop repeat length
+                        collect (let ((terms (drawn-far-terms
+                                              prng count
+                                              (every (lambda (table) (< (hash-table-count table) 32))
+                                                     tables))))
+                                  (setf tables (loop for table in tables
+                                                     collect (table-image terms table count)))
+                                  terms)))
+           (maps (drawn-maps prng terms count))
+           (trace (loop for table in tables
+                        for weight in (mixture-weights state places)
+                        sum (* weight (table-product table table)))))
+      (if (zerop trace)
+          (expect-signals hyperlattice-error (transform-in-turn maps state))
+          (multiple-value-bind (after weight) (transform-in-turn maps state)
+            (expect-equal trace weight)
+            (loop for table in tables
+                  do (expect (loop for place being the hash-keys of table
+                                   repeat 8
+                                   always (= (probability after (projection-onto
+                                                                 h (bits-vector place count)))
+                                             (/ (loop for table in tables
+                                                      for weight in (mixture-weights state places)
+                                                      for x = (gethash place table 0)
+                                                      sum (* weight x (conjugate x)))
+                                                trace)))))
+            (multiple-value-bind (same same-weight) (one-after-another maps state)
+              (expect-equal same-weight weight)
+              (expect (equal-states-p same after))))))))
+
+(deftest check-events-in-turn
+    (:suite maps-in-turn :trials 120 :evidence (:max-failure-rate 1/40)
+     :claim "Drawn multiples of unitary maps in turn take an event to the image that TRANSFORM gives for one after another, and a map that is none is refused")
+  (with-factors ((system (systems 1)) (length (integers 0 6)) (seed (integers 0 1000000)))
+    (destructuring-bind (factors width (vectors)) system
+      (declare (ignore width))
+      (let* ((prng (make-prng seed))
+             (h (make-projection-hyperlattice factors))
+             (event (projection-onto h vectors))
+             (maps (loop repeat length
+                         collect (make-linear-map factors (drawn-gate-terms prng factors)))))
+        (expect (equal-elements-p h (one-after-another maps event) (transform-in-turn maps event)))
+        (expect-signals hyperlattice-error
+          (transform-in-turn (append maps (list (make-linear-map factors '()))) event))))))
+
+(deftest check-maps-in-turn-in-another-encoding
+    (:suite maps-in-turn :trials 60 :evidence (:max-failure-rate 1/20)
+     :claim "Drawn maps in turn give the same state and trace with an encoding that has no way of its own")
+  (with-factors ((system (entangled-systems)) (length (integers 0 4)))
+    (destructuring-bind (factors width seed) system
+      (let* ((prng (make-prng seed))
+             (maps (loop repeat length collect (make-linear-map factors (drawn-map-terms prng factors))))
+             (vectors (or (remove-if (lambda (v) (every #'zerop v)) (entangled-vectors prng factors 2))
+                          (list (loop repeat width collect 1))))
+             (results (loop for encoding in '(tensor-train listed-vectors)
+                            for h = (make-projection-hyperlattice factors :encoding encoding)
+                            for state = (make-projection-quantum-hyperlattice
+                                         h (loop for v in vectors
+                                                 collect (cons (/ (length vectors)) v)))
+                            collect (handler-case (multiple-value-bind (after weight)
+                                                      (transform-in-turn maps state)
+                                                    (list weight (projection-basis (state-support after))
+                                                          (density-matrix after)))
+                                      (hyperlattice-error () '(:none))))))
+        (expect (equalp (first results) (second results)))))))
+
+(deftest a-circuit-in-turn
+    (:suite known-answers
+     :claim "Hadamard and controlled X in turn, each made once on its own qubits, give the state |0...0> + |1...1> of 300 qubits and the trace 2, and no maps leave a state and an event as they are")
+  (let* ((count 300)
+         (h (make-projection-hyperlattice (make-list count :initial-element 2)))
+         (start (make-projection-quantum-hyperlattice h (bits-vector 0 count)))
+         (hadamard (make-linear-map 2 (list (list (cons 0 (matrix '((1 1) (1 -1))))))))
+         (cnot (make-linear-map '(2 2) (controlled-x '(0) 1)))
+         (last (1- (expt 2 count))))
+    (dolist (maps (list (cons (list hadamard 0)
+                              (loop for k from 1 below count collect (list cnot (1- k) k)))
+                        (cons (list hadamard 7)
+                              (loop for k below count
+                                    unless (= k 7) collect (list cnot 7 k)))))
+      (multiple-value-bind (state trace) (transform-in-turn maps start)
+        (expect-equal 2 trace)
+        (expect-equal '(1/2 1/2 0) (mixture-weights state (list 0 last 1)))
+        (expect-equal (make-list (1- count) :initial-element 2) (schmidt-ranks state))))
+    (multiple-value-bind (state trace) (transform-in-turn '() start)
+      (expect-equal 1 trace)
+      (expect (equal-states-p start state)))
+    (expect (equal-elements-p h (state-support start) (transform-in-turn '() (state-support start))))))
+
+(deftest refusals-of-maps-in-turn
+    (:suite hardening
+     :claim "What is no list of maps on the space or of maps with their positions, and maps that take a state to 0, signal HYPERLATTICE-ERROR")
+  (let* ((h (make-projection-hyperlattice '(2 3)))
+         (state (make-projection-quantum-hyperlattice h '((1 1 0 0 0 0 0))))
+         (one (make-linear-map 2 '(())))
+         (whole (make-linear-map '(2 3) '(())))
+         (up (make-linear-map 2 (list (list (cons 0 (matrix '((0 1) (0 0)))))))))
+    (dolist (maps (list (list one) (list (list one)) (list (list one 1)) (list (list one 2))
+                        (list (list one 0 0)) (list (list* one 0)) (list (list one -1)) (list (list one 1/2))
+                        (list whole 42) (list (list 42 0)) (cons whole 42) (list (list whole 1 0))
+                        (list whole (list up 0)) (list (make-linear-map '(2 3) '()) whole)))
+      (expect-signals hyperlattice-error (transform-in-turn maps state)))
+    (dolist (maps (list (list one) (list whole (list up 0))))
+      (expect-signals hyperlattice-error (transform-in-turn maps (top h))))
+    (expect-signals type-error (transform-in-turn whole state))
+    (expect-signals type-error (transform-in-turn (list whole) h))
+    (expect (equal-states-p state (transform-in-turn (list whole (list one 0) (list whole 0 1)) state)))))
