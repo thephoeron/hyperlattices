@@ -618,7 +618,7 @@ newer commit on a pull request cancels the run still going for an older one.
 | CMUCL | 21f (common-lisp.net binary release) | passes: 236 tests, 8298 trials |
 | SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | version 2.1.0 passes: 229 tests, 7525 trials; no machine was free for 2.2.0 |
 | SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 236 tests, 8298 trials |
-| LispWorks on Windows | 8.1.2 | version 2.0.0 passes: 218 tests, 6779 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
+| LispWorks on Windows | 8.1.2 | passes: 236 tests, 8298 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
 
 SBCL on Linux decides whether a CI run passes, and each of the other Lisps
 shows its own pass or fail. macOS and Windows are optional: CI doesn't wait
@@ -626,7 +626,7 @@ for them, and gives up on one that has no machine after 6 minutes. On Windows
 every text file is checked out with CR LF line ends, and the tests need
 cl-falsify 0.1.2 or later, the first version that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from 2026-12-22, from CI on PR 14 and the LispWorks run on PR 13.
+Results are from 2026-12-23, from CI and the LispWorks run on PR 15, except macOS, from CI on PR 14.
 
 ## References
 
