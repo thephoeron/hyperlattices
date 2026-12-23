@@ -3,7 +3,7 @@
 ;;;; Copyright (c) 2023--2026, "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 ;;;; Released under the MIT License. See hyperlattices/LICENSE for more information.
 ;;;;
-;;;; Prints, for seven sequences of maps on states of qubits, the time of all of them in
+;;;; Prints, for nine sequences of maps on states of qubits, the time of all of them in
 ;;;; milliseconds, in three ways:
 ;;;;
 ;;;; NEW     each map is made for the whole space when it is needed
@@ -97,7 +97,10 @@
           (list "H, Z and H on each of 64 qubits" 64
                 (append (on-each :h 64) (on-each :z 64) (on-each :h 64)))
           (list "drawn, 8 qubits" 8 (drawn-steps 8 48))
-          (list "drawn, 10 qubits" 10 (drawn-steps 10 50)))))
+          (list "drawn, 10 qubits" 10 (drawn-steps 10 50))
+          (list "GHZ, X from the first, 256 qubits" 256
+                (cons '(:h 0) (loop for k from 1 below 256 collect (list :cx 0 k))))
+          (list "drawn, 14 qubits" 14 (drawn-steps 14 84)))))
 
 ;;; The time
 
@@ -136,7 +139,7 @@ three, and the value of the last. The clock may tick only every few milliseconds
 (defun report ()
   "Print a line for each sequence."
   (let ((place (find-symbol "PLACE-LINEAR-MAP" '#:hyperlattices)))
-    (format t "~&~A ~A~%~32A ~5@A ~9@A ~9@A ~9@A  ~A~%"
+    (format t "~&~A ~A~%~34A ~5@A ~9@A ~9@A ~9@A  ~A~%"
             (lisp-implementation-type) (lisp-implementation-version)
             "sequence" "maps" "new" "placed" "ready" "state")
     (loop for (name count steps) in (sequences)
@@ -161,7 +164,7 @@ three, and the value of the last. The clock may tick only every few milliseconds
                                                      steps))))
                        (ready (time-of ready)))
                    (assert (every (lambda (result) (= result (first results))) results))
-                   (format t "~32A ~5D ~9,3F ~9@A ~9,3F  ~D~%"
+                   (format t "~34A ~5D ~9,3F ~9@A ~9,3F  ~D~%"
                            name (length steps) new (if placed (format nil "~,3F" placed) "-") ready
                            (first results))))))))
 

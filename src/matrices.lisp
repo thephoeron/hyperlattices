@@ -58,10 +58,12 @@ small integers where these have 60 bits."
       (return nil))))
 
 (defun %common-denominator (x)
-  "The least positive integer that makes the number X whole."
-  (if (complexp x)
-      (lcm (denominator (realpart x)) (denominator (imagpart x)))
-      (denominator x)))
+  "The least positive integer that makes the number X whole. Signals an error for a number
+that is not exact."
+  (etypecase x
+    (rational (denominator x))
+    ((complex rational)
+     (lcm (denominator (realpart x)) (denominator (imagpart x))))))
 
 (defun %whole-rows (matrix)
   "MATRIX with each row times its least common denominator, and the vector of these."

@@ -4,6 +4,38 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1] - UNRELEASED
+
+Roadmap milestone "Faster linear maps". The same results as 2.2.0, number for number, in less
+time. No exported name, package or class relation has changed.
+
+### Changed
+
+- The products and eliminations of exact matrices, and the moves inside the cores of a
+  tensor train, are loops over arrays of a declared type, in safe code. They called a function
+  for each entry before.
+- `transform` does a step between two factors that a map touches once, when the next step
+  has the same core and the same matrix to work with. Equal cores next to each other are kept as
+  one object.
+- A product or an elimination works with integers and Gaussian integers, and makes each entry
+  a fraction once, at the end.
+- What that does to the time, on one machine with SBCL 2.6.11, for the nine sequences of
+  maps in `tests/tools/map-times.lisp`, with each kind of map made once and placed: a GHZ
+  state of 256 qubits, with the first qubit as every control, takes 5.4 ms in place of 139.
+  Drawn maps on 14 qubits, and phases, take a half to two thirds of the time. Two sequences
+  take what they took: those on neighbours in a line cluster of 64 qubits. The larger the cuts
+  are and the farther apart the qubits, the more there is to gain.
+- `combine-basis` signals `type-error` when a weight is a floating-point number. The entries
+  of a tensor train are rationals and complex rationals, as its documentation says, and
+  `encode-basis` always asked for them, but `combine-basis` let others through.
+
+### Documentation and tests
+
+- The reasons that nothing changes, in [ROADMAP.md](ROADMAP.md).
+- Drawn products and eliminations against sums and eliminations on lists, and up to 24 drawn
+  maps on far qubits among 12 to 40 against tables of the entries that are not 0.
+- Two more sequences in `tests/tools/map-times.lisp`, and seven more deliberate breaks.
+
 ## [2.2.0] - UNRELEASED
 
 Roadmap milestone "Linear maps where they act". No exported name, package, class relation or

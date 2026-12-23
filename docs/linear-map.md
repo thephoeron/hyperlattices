@@ -237,20 +237,24 @@ has the proof that nothing is missed.
 of the work. `transform` asks for that number, and it is kept with the map and with every
 map placed from it. The table has the milliseconds for a whole sequence of maps, the
 middle one of three runs on one machine with SBCL 2.6.11, from
-`tests/tools/map-times.lisp`:
+`tests/tools/map-times.lisp`. The first two columns have a new map for each step, and the last
+two each kind of map made once and placed:
 
-| Sequence | Maps | 2.1.0, a new map for each step | 2.2.0, a new map for each step | 2.2.0, each kind made once and placed |
-| --- | ---: | ---: | ---: | ---: |
-| Bell pair, 2 qubits | 2 | 0.01 | 0.07 | 0.006 |
-| GHZ state, 64 qubits | 64 | 20.8 | 3.0 | 0.39 |
-| Line cluster, 64 qubits | 127 | 30.9 | 3.8 | 0.61 |
-| The same, then \|0⟩ found on each | 191 | 33.6 | 6.3 | 2.7 |
-| Hadamard, Z and Hadamard on each of 64 qubits | 192 | 16.9 | 4.2 | 1.8 |
-| Drawn maps, 8 qubits | 48 | 10.1 | 3.4 | 1.8 |
-| Drawn maps, 10 qubits | 50 | 6.7 | 3.0 | 1.2 |
+| Sequence | Maps | 2.2.0, new | 2.2.1, new | 2.2.0, placed | 2.2.1, placed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bell pair, 2 qubits | 2 | 0.10 | 0.08 | 0.009 | 0.007 |
+| GHZ state, 64 qubits | 64 | 4.9 | 4.1 | 0.56 | 0.46 |
+| Line cluster, 64 qubits | 127 | 5.2 | 5.3 | 0.85 | 0.91 |
+| The same, then \|0⟩ found on each | 191 | 9.7 | 8.8 | 3.6 | 3.5 |
+| Hadamard, Z and Hadamard on each of 64 qubits | 192 | 5.0 | 3.7 | 2.2 | 1.1 |
+| Drawn maps, 8 qubits | 48 | 4.8 | 4.1 | 2.5 | 1.9 |
+| Drawn maps, 10 qubits | 50 | 3.5 | 3.0 | 1.5 | 1.2 |
+| GHZ state, 256 qubits, with every X controlled by the first | 256 | 160 | 21 | 139 | 5.4 |
+| Drawn maps, 14 qubits | 84 | 16.1 | 11.0 | 11.9 | 7.4 |
 
-On two qubits a new map costs more than in 2.1.0, because its `unitary-factor` takes
-longer than the rest.
+2.2.1 does the step between two far qubits once when all the qubits between them have
+equal cores, and adds fractions as whole numbers. The more qubits lie between, and the larger
+the cuts are, the more that saves.
 
 ## An encoding of your own
 

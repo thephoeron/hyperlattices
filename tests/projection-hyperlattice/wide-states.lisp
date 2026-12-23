@@ -87,6 +87,17 @@ digits."
           (expect (eq echelon again))
           (expect-equal places same-pivots))))))
 
+(deftest a-sum-with-a-product
+    (:suite known-answers
+     :claim "S + X Y is right when any of them is 0 or 1")
+  (let ((numbers (list 0 1 -1 2 1/3 #C(0 1) #C(1/2 -3))))
+    (dolist (s numbers)
+      (dolist (x numbers)
+        (dolist (y numbers)
+          ;; Through FUNCALL, so that this is the function and not its inline copy.
+          (expect-equal (+ s (* x y))
+                        (funcall (fdefinition 'hyperlattices/matrices:%plus-product) s x y)))))))
+
 (deftest matrices-of-other-array-types
     (:suite known-answers
      :claim "Adjustable, displaced and specialized arrays are multiplied and reduced like any other")
@@ -102,6 +113,13 @@ digits."
       (expect-equal '((1 2) (3 4))
                     (decode-basis (combine-basis a (encode-basis 'tensor-train '(2)
                                                                  '((1 0) (0 1)))))))))
+
+(deftest refusal-of-numbers-that-are-not-exact
+    (:suite hardening
+     :claim "A weight that is a floating-point number, or has a part that is one, signals TYPE-ERROR")
+  (let ((basis (encode-basis 'tensor-train '(2 2) '((1 2 3 4) (0 1 1 0)))))
+    (dolist (weight (list 0.5 1.0 #C(0.5 1.0)))
+      (expect-signals type-error (combine-basis (matrix-of-rows (list (list weight 1)) 2) basis)))))
 
 ;;; Vectors of many qubits
 ;;;

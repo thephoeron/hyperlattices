@@ -32,7 +32,7 @@ strong unless you ask otherwise, a type may be infinite, and finite orders are k
 bits in place of tables. [CHANGELOG.md](./CHANGELOG.md#200---unreleased) has a guide for
 code written for 1.6.0. Version 2.1.0 adds linear maps, which act on projections and
 their states, on one factor or a few of many, and version 2.2.0 looks only at the factors
-where a map acts.
+where a map acts. Version 2.2.1 gives the same results in less time.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -700,7 +700,7 @@ probabilistic hyperlattices, release 1.3.0, the quantum measures and
 decoherence functionals, release 1.4.0, the ortholattices and quantum
 lattices, release 1.5.0, the quantum hyperlattices, release 1.6.0, the
 projection hyperlattices and composites, release 2.0.0, the class hierarchy and
-the encodings, release 2.1.0, the linear maps, and release 2.2.0, their faster way.
+the encodings, release 2.1.0, the linear maps, and releases 2.2.0 and 2.2.1, their faster ways.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

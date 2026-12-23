@@ -1,6 +1,6 @@
 # HYPERLATTICES documentation
 
-These pages document version 2.2.0. HYPERLATTICES builds posets, multilattices,
+These pages document version 2.2.1. HYPERLATTICES builds posets, multilattices,
 lattices, join hyperlattices, superlattices, Morgado hyperlattices, probabilistic
 lattices, probabilistic hyperlattices, quantum measures, ortholattices,
 quantum lattices and quantum hyperlattices from tables or from functions,
