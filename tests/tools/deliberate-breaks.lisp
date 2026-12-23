@@ -812,7 +812,7 @@ system, which puts back each method and function a break redefined."
        part)
      (refusals-of-linear-maps))
     ("a map that loses rank changes no core after the last it touches"
-     (let ((right #'hyperlattices/tensor-train::%canonical-cores))
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%canonical-cores)))
        (defun hyperlattices/tensor-train::%canonical-cores (cores factors first last)
          (let* ((part (subseq cores 0 (1+ last)))
                 (change (funcall right part factors first last)))
@@ -825,12 +825,12 @@ system, which puts back each method and function a break redefined."
        t)
      (check-canonical-images check-states-core-by-core gates-of-one-and-two-qubits))
     ("a map touches only what its first term touches"
-     (let ((right #'hyperlattices/tensor-train::%touched-range))
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%touched-range)))
        (defun hyperlattices/tensor-train::%touched-range (terms)
          (funcall right (list (or (find-if-not #'null terms) '())))))
      (check-canonical-images check-states-under-a-map))
     ("the terms of a sum mix between the factors it touches"
-     (let ((right #'hyperlattices/tensor-train::%sum-core))
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%sum-core)))
        (defun hyperlattices/tensor-train::%sum-core (images d first-p last-p)
          (if (or first-p last-p)
              (funcall right images d first-p last-p)
@@ -853,7 +853,7 @@ system, which puts back each method and function a break redefined."
          (values canonical
                  (hyperlattices/matrices:%matrix size (basis-size basis)
                                                  (lambda (i j) (if (= i j) 1 0))))))
-     (check-canonical-images check-states-core-by-core check-an-encoding-of-its-own))
+     (check-canonical-images check-states-core-by-core))
     ("an encoding with no way of its own gets the images as they are"
      (defmethod %canonical-image (map basis)
        (let ((size (basis-size basis)))

@@ -328,6 +328,8 @@
      (hyperlattices:linear-map))
     (hyperlattices:unitary-factor (map)
      (hyperlattices:linear-map))
+    (hyperlattices:place-linear-map (map positions factors)
+     (hyperlattices:linear-map))
     (hyperlattices:transform-basis (map basis)
      (hyperlattices:linear-map hyperlattices:tensor-train))
     (hyperlattices:transform (map object)

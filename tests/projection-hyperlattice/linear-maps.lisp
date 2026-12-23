@@ -490,18 +490,21 @@ and no other."))
     (destructuring-bind (factors width seed) system
       (let* ((prng (make-prng seed))
              (map (make-linear-map factors (drawn-map-terms prng factors)))
-             (v (or (find-if-not (lambda (v) (every #'zerop v)) (entangled-vectors prng factors 3))
-                    (loop repeat width collect 1)))
+             (vectors (or (remove-if (lambda (v) (every #'zerop v)) (entangled-vectors prng factors 2))
+                          (list (loop repeat width collect 1))))
              (results (loop for encoding in '(tensor-train listed-vectors)
                             for h = (make-projection-hyperlattice factors :encoding encoding)
-                            for state = (make-projection-quantum-hyperlattice h (list (cons 1 v)))
+                            for state = (make-projection-quantum-hyperlattice
+                                         h (loop for v in vectors
+                                                 collect (cons (/ (length vectors)) v)))
                             collect (append
                                      (when (unitary-factor map)
-                                       (list (projection-basis (transform map (projection-onto h (list v))))))
+                                       (list (projection-basis (transform map (projection-onto h vectors)))))
                                      (handler-case (multiple-value-bind (after weight) (transform map state)
-                                                     (list weight (projection-basis (state-support after))))
+                                                     (list weight (projection-basis (state-support after))
+                                                           (density-matrix after)))
                                        (hyperlattice-error () '(:none)))))))
-        (expect-equal (first results) (second results))))))
+        (expect (equalp (first results) (second results)))))))
 
 ;;; One map on other factors
 
