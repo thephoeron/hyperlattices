@@ -19,7 +19,8 @@
             :documentation "List of the dimensions of the factors, from left to right.")
    (terms :initarg :terms :reader linear-map-terms
           :documentation "List of terms, each a list of conses of a position and a matrix.")
-   (unitary-factor :documentation "The value of UNITARY-FACTOR, once it was asked for."))
+   (unitary-factor :documentation "The value of UNITARY-FACTOR, once it was asked for.")
+   (hubs :documentation "The ways to write the map as a HUB, once they were asked for."))
   (:documentation "A linear map of a tensor product of finite-dimensional complex spaces to
 itself, with rational and complex rational entries. Make instances with
 MAKE-LINEAR-MAP."))
@@ -145,27 +146,58 @@ form loses a number, and two inner products give it back."
   "The matrices are shared. U (x) 1 has the UNITARY-FACTOR of U, so it is computed once,
 for MAP."
   (%check-factors factors)
+  (%check-positions map positions (coerce factors 'simple-vector))
+  (let ((placed (make-instance 'linear-map
+                               :factors (copy-list factors)
+                               :terms (%placed-terms map positions))))
+    (setf (slot-value placed 'unitary-factor) (unitary-factor map))
+    placed))
+
+;;; Several maps in turn
+;;;
+;;; A map among several is a LINEAR-MAP on the whole space, or a list of one on fewer factors
+;;; and of their positions, which stands for what PLACE-LINEAR-MAP makes of them.
+
+(defun %check-positions (map positions factors)
+  "Signal an error unless POSITIONS is a list of different positions in the vector FACTORS
+with the dimensions of the factors of MAP."
   (let ((dimensions (factor-dimensions map))
         (count (length factors)))
     (unless (and (proper-list-p positions)
                  (= (length positions) (length dimensions))
-                 (every (lambda (position) (typep position `(integer 0 (,count)))) positions)
+                 (every (lambda (position) (and (integerp position) (< -1 position count))) positions)
                  (= (length positions) (length (remove-duplicates positions))))
       (hl-error "~S is no list of ~D different positions among ~D factors."
                 positions (length dimensions) count))
     (loop for position in positions
           for d in dimensions
-          unless (= d (nth position factors))
+          unless (= d (svref factors position))
             do (hl-error "The factor at ~D has the dimension ~D, not ~D as in ~S."
-                         position (nth position factors) d map))
-    (let ((placed (make-instance 'linear-map
-                                 :factors (copy-list factors)
-                                 :terms (loop for term in (linear-map-terms map)
-                                              collect (loop for (place . matrix) in term
-                                                            collect (cons (nth place positions)
-                                                                          matrix))))))
-      (setf (slot-value placed 'unitary-factor) (unitary-factor map))
-      placed)))
+                         position (svref factors position) d map))))
+
+(defun %placed-terms (map positions)
+  "The terms of MAP with its factors at POSITIONS. The matrices are shared."
+  (loop for term in (linear-map-terms map)
+        collect (loop for (place . matrix) in term
+                      collect (cons (nth place positions) matrix))))
+
+(defun %check-maps (maps object)
+  "Signal an error unless MAPS is a list of maps in turn on the factors of OBJECT."
+  (unless (proper-list-p maps)
+    (hl-error "~S is no list of linear maps." maps))
+  (let* ((dimensions (factor-dimensions object))
+         (factors (coerce dimensions 'simple-vector)))
+    (dolist (map maps)
+      (cond ((typep map 'linear-map)
+             (unless (equal (factor-dimensions map) dimensions)
+               (hl-error "~S does not act on the space of ~S." map object)))
+            ((and (consp map) (typep (first map) 'linear-map))
+             (%check-positions (first map) (rest map) factors))
+            (t (hl-error "~S is no linear map, nor a list of one and positions." map))))))
+
+(defun %placed-factor (map)
+  "The UNITARY-FACTOR of MAP, one of several maps in turn."
+  (unitary-factor (if (consp map) (first map) map)))
 
 ;;; Images in canonical form
 
@@ -180,3 +212,21 @@ method of its own, but one that sees which parts of BASIS stay can be much faste
       (values canonical
               (%solve (inner-products canonical canonical)
                       (inner-products canonical images))))))
+
+(defgeneric %joined-for (basis maps)
+  (:documentation "MAPS, a list of maps in turn, as a list of linear maps on the whole space of BASIS
+that are the same one after another. An encoding needs no method of its own.")
+  (:method (basis maps)
+    (%joined-maps maps (factor-dimensions basis))))
+
+(defgeneric %canonical-image-in-turn (maps basis)
+  (:documentation "The canonical form of the images of the vectors of BASIS under each of the list
+MAPS of linear maps, one after another, and the list of the matrix X of %CANONICAL-IMAGE for
+each map, or NIL for the identity. BASIS must be in canonical form. An encoding needs no method
+of its own.")
+  (:method (maps basis)
+    (let ((changes '()))
+      (dolist (map maps (values basis (nreverse changes)))
+        (multiple-value-bind (image change) (%canonical-image map basis)
+          (setf basis image)
+          (push change changes))))))

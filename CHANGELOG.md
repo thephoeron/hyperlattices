@@ -4,6 +4,61 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] - UNRELEASED
+
+Roadmap milestone "Linear maps in less time". No exported name, package or class relation of
+2.2.0 has changed, and its results are the same, number for number.
+
+### Added
+
+- `transform-in-turn`, the image of an event or a structure with a state under a list of
+  linear maps, one after another. A map may be given with the positions of its factors, as
+  for `place-linear-map`, and then no map is made for the whole space. Maps of one matrix
+  each are joined into one, and so are controlled gates that share their control or their
+  target.
+- `draw-values`, what a number of measurements of chosen factors find, each in the same state,
+  as the lists of values that are found and how many times each is. The caller gives the
+  function that draws, so the library still has no chance in it.
+
+- `flat-basis`, a second encoding of the projections and states of a `projection-hyperlattice`,
+  with every entry of each vector, in machine words where they fit. Name it with the argument
+  `:encoding` that `make-projection-hyperlattice` has had since 1.6.0. Its size never depends on the
+  vectors, so it is for deep circuits on up to about 25 qubits. `tensor-train` stays the default, and
+  the results are the same.
+
+### Changed
+
+- The products and eliminations of exact matrices, the inner products of two lists of vectors,
+  and the moves inside the cores of a tensor train, are loops over arrays of a declared type, in safe code. They called a function
+  for each entry before.
+- `transform` does a step between two factors that a map touches once, when the next step
+  has the same core and the same matrix to work with. Equal cores next to each other are kept as
+  one object. For a product of invertible matrices it changes each core by itself, since no cut
+  changes then.
+- A product or an elimination works with integers and Gaussian integers, and makes each entry
+  a fraction once, at the end.
+- What that does to the time, on one machine with SBCL 2.6.11, for the nine sequences of
+  maps in `tests/tools/map-times.lisp`: with each kind of map made once and placed, from the same
+  to a thirtieth, and in one call of `transform-in-turn`, a half to a three-hundredth.
+  [docs/linear-map.md](docs/linear-map.md) has the table. The larger the cuts are and the farther
+  apart the qubits, the more there is to gain.
+- `combine-basis` signals `type-error` when a weight is a floating-point number. The entries
+  of a tensor train are rationals and complex rationals, as its documentation says, and
+  `encode-basis` always asked for them, but `combine-basis` let others through.
+
+### Documentation and tests
+
+- The reasons that nothing changes, in [ROADMAP.md](ROADMAP.md).
+- Drawn products and eliminations against sums and eliminations on lists, and up to 24 drawn
+  maps on far qubits among 12 to 40, one by one and in turn, against tables of the entries that
+  are not 0. The maps that others are joined to, against the products of whole matrices.
+- The exact share of each list of drawn values against the density matrix, for drawn states, pure
+  and mixed, in three encodings, and draws from 3,000 qubits.
+- The drawn tests of projections, states and linear maps take one of both encodings, with twice as
+  many trials. Entries near the limits of machine words, against sums and products of lists.
+- Two more sequences and a column for maps in turn in `tests/tools/map-times.lisp`, and 40 more
+  deliberate breaks.
+
 ## [2.2.0] - UNRELEASED
 
 Roadmap milestone "Linear maps where they act". No exported name, package, class relation or

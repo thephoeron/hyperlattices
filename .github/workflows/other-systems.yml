@@ -221,7 +221,7 @@ jobs:
       - name: Run the tests
         timeout-minutes: 3
         run: |
-          cmd /c "sbcl --non-interactive --no-userinit --load .github/ci/run-tests.lisp 2>&1" | Tee-Object -FilePath test.log
+          cmd /c "sbcl --dynamic-space-size 4GB --non-interactive --no-userinit --load .github/ci/run-tests.lisp 2>&1" | Tee-Object -FilePath test.log
           if ($LASTEXITCODE -ne 0) { throw "the tests ended with status $LASTEXITCODE" }
           if (-not (Select-String -Path test.log -Pattern '^HYPERLATTICES-TESTS-PASSED$' -Quiet)) { throw 'the tests did not print HYPERLATTICES-TESTS-PASSED' }
 

@@ -170,14 +170,15 @@ factors, or a permutation with phases on one factor for one value of another."
                      (make-linear-map factors (controlled-x (loop for k below 63 collect k) 63))))))
 
 (deftest check-images-of-vectors
-    (:suite linear-map-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite linear-map-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "TRANSFORM-BASIS on a drawn map and drawn vectors gives the whole matrix times each vector, in their order and with no factor lost")
-  (with-factors ((system (systems 1)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 1)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width (vectors)) system
       (let* ((terms (drawn-terms (make-prng seed) factors))
              (whole (whole-matrix factors terms))
              (map (make-linear-map factors terms))
-             (basis (encode-basis 'tensor-train factors vectors)))
+             (basis (encode-basis encoding factors vectors)))
         (dolist (basis (list basis (canonical-form basis)))
           (expect-equal (mapcar (lambda (v) (matrix-image whole v)) (decode-basis basis))
                         (decode-basis (transform-basis map basis))))
@@ -198,15 +199,16 @@ factors, or a permutation with phases on one factor for one value of another."
       (expect-equal c (unitary-factor map)))))
 
 (deftest check-events-under-a-unitary-map
-    (:suite linear-map-checks :trials 120 :evidence (:max-failure-rate 1/40)
+    (:suite linear-map-checks :trials 240 :evidence (:max-failure-rate 1/40)
      :claim "A drawn multiple U of a unitary map takes an event to the projection onto the image of its range, and keeps order, meet, span, orthocomplement and the superposition join, with s and D of the moved state at moved events the old values")
-  (with-factors ((system (systems 2)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 2)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width (a b)) system
       (let* ((prng (make-prng seed))
              (terms (drawn-gate-terms prng factors))
              (whole (whole-matrix factors terms))
              (u (make-linear-map factors terms))
-             (h (make-projection-hyperlattice factors))
+             (h (make-projection-hyperlattice factors :encoding encoding))
              (l (meet-lattice h))
              (q (make-projection-quantum-hyperlattice h (drawn-mixture prng width)))
              (x (projection-onto h a))
@@ -227,9 +229,10 @@ factors, or a permutation with phases on one factor for one value of another."
           (expect-equal (decoherence q x y) (decoherence moved (image x) (image y))))))))
 
 (deftest check-states-under-a-map
-    (:suite linear-map-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite linear-map-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "A drawn map K takes a drawn state R to K R K* / tr(K R K*), with that trace as the second value and the kind of join kept, or refuses when the trace is 0")
-  (with-factors ((system (systems 0)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 0)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width spaces) system
       (declare (ignore spaces))
       (let* ((prng (make-prng seed))
@@ -239,7 +242,7 @@ factors, or a permutation with phases on one factor for one value of another."
              (mixture (drawn-mixture prng width))
              (image (times whole (mixture-matrix mixture) (adjoint-of whole)))
              (trace (matrix-trace image)))
-        (dolist (structure (list (make-projection-hyperlattice factors) (make-projection-lattice factors)))
+        (dolist (structure (list (make-projection-hyperlattice factors :encoding encoding) (make-projection-lattice factors :encoding encoding)))
           (let ((q (make-projection-quantum-hyperlattice structure mixture)))
             (if (zerop trace)
                 (expect-signals hyperlattice-error (transform k q))
@@ -250,22 +253,23 @@ factors, or a permutation with phases on one factor for one value of another."
                   (expect (matrix-equal-p (mixture-matrix mixture) (density-matrix q)))))))))))
 
 (deftest check-a-projection-as-a-map
-    (:suite linear-map-checks :trials 120 :evidence (:max-failure-rate 1/40)
+    (:suite linear-map-checks :trials 240 :evidence (:max-failure-rate 1/40)
      :claim "The state after the map |v><v| on one factor is the CONDITIONAL-STATE of that event of the factor, and its weight the probability of the event")
-  (with-factors ((system (systems 0)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 0)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width spaces) system
       (declare (ignore spaces))
       (let* ((prng (make-prng seed))
              (k (prng-below prng (length factors)))
              (d (nth k factors))
              (v (loop for v = (drawn-vector prng d 1) unless (every #'zerop v) return v))
-             (q (make-projection-quantum-hyperlattice (make-projection-hyperlattice factors)
+             (q (make-projection-quantum-hyperlattice (make-projection-hyperlattice factors :encoding encoding)
                                                       (drawn-mixture prng width)))
              (map (make-linear-map factors (list (list (cons k (projector-on v))))))
              (event (reduce #'tensor-product
                             (loop for e in factors
                                   for j from 0
-                                  for part = (make-projection-hyperlattice e)
+                                  for part = (make-projection-hyperlattice e :encoding encoding)
                                   collect (if (= j k) (projection-onto part (list v)) (top part)))))
              (probability (probability q event)))
         (if (zerop probability)
@@ -333,14 +337,15 @@ matrix, a sum of two terms on neighbours, or a sum whose terms share no factor."
                   "factors of four to seventy-two dimensions with a number to draw from"))
 
 (deftest check-canonical-images
-    (:suite linear-map-checks :trials 300 :evidence (:max-failure-rate 1/90)
+    (:suite linear-map-checks :trials 600 :evidence (:max-failure-rate 1/90)
      :claim "The image that is made canonical only where a drawn map acts, whether or not the map loses rank, has the cores of the canonical form of all images, and with its matrix X it gives the image of each vector")
-  (with-factors ((system (entangled-systems)) (count (integers 0 4)))
+  (with-factors ((encoding (encodings))
+                 (system (entangled-systems)) (count (integers 0 4)))
     (destructuring-bind (factors width seed) system
       (let* ((prng (make-prng seed))
              (map (make-linear-map factors (drawn-map-terms prng factors)))
              (basis (canonical-form
-                     (encode-basis 'tensor-train factors (entangled-vectors prng factors count))))
+                     (encode-basis encoding factors (entangled-vectors prng factors count))))
              (images (transform-basis map basis)))
         (multiple-value-bind (canonical change) (hyperlattices/internals:%canonical-image map basis)
           (expect (basis-equal-p (canonical-form images) canonical))
@@ -369,13 +374,14 @@ conses of a weight and a vector, and that trace. The list is empty when the trac
             trace)))
 
 (deftest check-states-core-by-core
-    (:suite linear-map-checks :trials 250 :evidence (:max-failure-rate 1/80)
+    (:suite linear-map-checks :trials 500 :evidence (:max-failure-rate 1/80)
      :claim "A drawn map takes a pure or mixed state of entangled vectors to the state that is made from the images of the vectors, with the same cores and the same matrix on them, and gives the trace, or refuses when the trace is 0")
-  (with-factors ((system (entangled-systems)) (count (integers 1 3)))
+  (with-factors ((encoding (encodings))
+                 (system (entangled-systems)) (count (integers 1 3)))
     (destructuring-bind (factors width seed) system
       (declare (ignore width))
       (let* ((prng (make-prng seed))
-             (h (make-projection-hyperlattice factors))
+             (h (make-projection-hyperlattice factors :encoding encoding))
              (terms (drawn-map-terms prng factors))
              (map (make-linear-map factors terms))
              (vectors (or (remove-if (lambda (v) (every #'zerop v))

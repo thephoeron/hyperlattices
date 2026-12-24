@@ -64,7 +64,11 @@ the axioms, behind one generic interface."
                              (:file "quantum-lattice")
                              (:file "decoherence")))
                (:file "linear-map")
+               (:file "joined-maps")
+               (:file "draws")
                (:file "tensor-train")
+               (:file "flat-rows")
+               (:file "flat-basis")
                (:module "projection-hyperlattice"
                 :serial t
                 :components ((:file "projection")
@@ -156,6 +160,9 @@ the axioms, behind one generic interface."
                              (:file "composites")
                              (:file "theorems")
                              (:file "linear-maps")
+                             (:file "wide-states")
+                             (:file "draws")
+                             (:file "flat-basis")
                              (:file "hardening")))
                (:module "encodings"
                 :serial t

@@ -129,27 +129,42 @@ increasing list POSITIONS, the last range first."
         (push (cons next position) blocks))
       (setf next (1+ position)))))
 
-(defmethod reduced-state ((structure projection-quantum-structure) positions)
-  "Trace out each run of factors that is left out, from the right."
-  (let* ((factors (factor-dimensions structure))
-         (count (length factors)))
+(defun %check-increasing (positions structure)
+  "Signal an error unless POSITIONS is an increasing list of one or more factors of STRUCTURE."
+  (let ((count (length (factor-dimensions structure))))
     (unless (and (consp positions)
                  (proper-list-p positions)
-                 (every (lambda (k) (typep k `(integer 0 (,count)))) positions)
+                 (every (lambda (k) (and (integerp k) (< -1 k count))) positions)
                  (loop for (a b) on positions always (or (null b) (< a b))))
-      (hl-error "~S is no increasing list of factors of ~S, counted from 0." positions structure))
-    (let ((support (%support structure))
-          (weights (%weights structure)))
-      (loop for (start . end) in (%blocks-left-out positions count)
-            do (multiple-value-setq (support weights)
-                 (multiple-value-call #'%canonical-state
-                   (%trace-out support weights start end))))
+      (hl-error "~S is no increasing list of factors of ~S, counted from 0." positions structure))))
+
+(defmethod %traced-out (basis weights positions)
+  "Trace out each run of factors that is left out, from the right."
+  (loop for (start . end) in (%blocks-left-out positions (length (factor-dimensions basis)))
+        do (multiple-value-setq (basis weights)
+             (multiple-value-call #'%canonical-state (%trace-out basis weights start end)))
+        finally (return (values basis weights))))
+
+(defmethod reduced-state ((structure projection-quantum-structure) positions)
+  "The encoding of the support may know a short way."
+  (%check-increasing positions structure)
+  (let ((factors (factor-dimensions structure)))
+    (multiple-value-bind (support weights)
+        (%traced-out (%support structure) (%weights structure) positions)
       (%with-state (%make-structure (if (typep structure 'projection-lattice)
                                         'projection-lattice
                                         'projection-hyperlattice)
                                     (mapcar (lambda (k) (nth k factors)) positions)
                                     (%structure-encoding structure))
                    support weights))))
+
+(defmethod draw-values ((structure projection-quantum-structure) positions number split)
+  "The encoding of the support does the work."
+  (%check-increasing positions structure)
+  (check-type number (integer 0))
+  (if (zerop number)
+      '()
+      (%draw-values (%support structure) (%weights structure) positions number split)))
 
 (defmethod schmidt-ranks ((object projection))
   "The cuts of the canonical basis of a ray. The rank is checked first, since a

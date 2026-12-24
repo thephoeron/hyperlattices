@@ -32,6 +32,7 @@
 ;;;;   hyperlattices/quantum-lattice        orthomodular lattices with a state
 ;;;;   hyperlattices/linear-map             linear maps of tensor products of spaces
 ;;;;   hyperlattices/tensor-train           an encoding of subspaces
+;;;;   hyperlattices/flat-basis             another one, with every entry of its vectors
 ;;;;   hyperlattices/projection-hyperlattice  all projections on a complex space
 ;;;;   hyperlattices                        all of the above
 ;;;;
@@ -120,7 +121,7 @@ signals TYPE-ERROR.")
    #:split-basis #:tensor-product #:reduced-state #:schmidt-ranks
    ;; Linear maps
    #:make-linear-map #:linear-map-terms #:unitary-factor #:place-linear-map #:transform-basis
-   #:transform))
+   #:transform #:transform-in-turn #:draw-values))
 
 (defpackage #:hyperlattices/conditions
   (:use #:common-lisp)
@@ -179,7 +180,11 @@ signals TYPE-ERROR.")
    #:lattice-join-operation #:%lattice-join
    #:%rejoin #:%with-joins #:%upset-joins #:%superposition-joins #:%rule-or-stored #:%check-modular #:%hyperproduct
    ;; Encodings
-   #:%factors-name #:%check-factors #:%check-numbers #:%canonical-image))
+   #:%factors-name #:%check-factors #:%check-numbers #:%check-vector #:%check-same-space
+   #:%canonical-image #:%canonical-image-in-turn #:%check-maps #:%placed-factor #:%joined-maps
+   #:%joined-for #:%draw-values #:%split-number #:%weight-on #:%traced-out
+   #:%write-natural #:%read-natural #:%write-integer #:%read-integer
+   #:%write-rational #:%read-rational))
 
 (defpackage #:hyperlattices/hyperstructure
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
@@ -211,8 +216,9 @@ kept once. Not part of the API.")
   (:use #:common-lisp)
   (:documentation "Exact matrices of rationals and complex rationals, for the encodings of
 HYPERLATTICES. Not part of the API.")
-  (:export #:%matrix #:%product #:%adjoint #:%columns #:%zero-matrix-p
-           #:%echelon #:%null-vectors #:%solve))
+  (:export #:exact-matrix #:matrix-size
+           #:%matrix #:%plus-product #:%product #:%adjoint #:%columns #:%zero-matrix-p
+           #:%echelon #:%null-vectors #:%solve #:%one-denominator #:%content #:%common-denominator))
 
 (defpackage #:hyperlattices/state-vectors
   (:use #:common-lisp #:hyperlattices/matrices)
@@ -443,6 +449,14 @@ reduced row echelon form, so that lists with one span have one train. The
 first encoding of the 1.6.0 roadmap.")
   (:export #:tensor-train))
 
+(defpackage #:hyperlattices/flat-basis
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals
+        #:hyperlattices/matrices #:hyperlattices/linear-map #:hyperlattices/tensor-train)
+  (:documentation "FLAT-BASIS: a list of vectors in a tensor product of spaces, with every entry,
+in exact arithmetic. Its size is that of the space, whatever the vectors are, and small whole
+numbers are kept in machine words. The second encoding, for deep circuits on few qubits.")
+  (:export #:flat-basis))
+
 (defpackage #:hyperlattices/projection-hyperlattice
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/conditions
         #:hyperlattices/internals #:hyperlattices/hyperstructure #:hyperlattices/poset
@@ -511,7 +525,7 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
 (:local-nicknames (#:hl #:hyperlattices)).")
   (:import-from #:hyperlattices/generic-interface
                 #:linear-map-terms #:make-linear-map #:place-linear-map #:transform
-                #:transform-basis #:unitary-factor
+                #:transform-basis #:transform-in-turn #:draw-values #:unitary-factor
                 #:axiom-violations #:boolean-p #:bottom #:bounded-p #:cardinality
                 #:check-axioms #:complemented-p #:complements #:congruence-p #:covers
                 #:direct-product #:distributive-p #:element-p #:elements #:filter-p
@@ -599,6 +613,8 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
   (:import-from #:hyperlattices/linear-map #:linear-map)
   (:import-from #:hyperlattices/tensor-train
                 #:tensor-train)
+  (:import-from #:hyperlattices/flat-basis
+                #:flat-basis)
   (:import-from #:hyperlattices/projection-hyperlattice
                 #:projection #:projection-hyperlattice #:projection-index #:projection-lattice
                 #:projection-quantum-hyperlattice #:projection-quantum-lattice
@@ -649,7 +665,7 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:append-bases #:associativity-witness #:basis-equal-p #:basis-size
            #:canonical-form #:combine-basis #:cut-sizes #:decode-basis #:element-key
            #:encode-basis #:encode-product #:equal-elements-p #:factor-dimensions
-           #:in-join-p #:index-structure #:infinite-join #:inner-products
+           #:flat-basis #:in-join-p #:index-structure #:infinite-join #:inner-products
            #:make-projection-hyperlattice #:make-projection-index #:make-projection-lattice
            #:product-vector #:projection #:projection-basis #:projection-hyperlattice
            #:projection-index #:projection-lattice #:projection-matrix #:projection-onto
@@ -661,4 +677,4 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:projection-quantum-lattice #:projection-structure #:purity #:state-support
            #:reduced-state #:schmidt-ranks #:split-basis #:tensor-product
            #:linear-map #:linear-map-terms #:make-linear-map #:place-linear-map #:transform
-           #:transform-basis #:unitary-factor))
+           #:transform-basis #:transform-in-turn #:draw-values #:unitary-factor))

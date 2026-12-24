@@ -34,7 +34,9 @@ is a promise of a release date.
 
 2.0.0 derives the order of all the types from their axioms, and puts posets above them.
 2.1.0 adds linear maps, which act on the projections and their states, and 2.2.0 looks only
-at the factors where a map acts.
+at the factors where a map acts. 2.3.0 does the same in less time, takes many maps in
+one call, says what many measurements of one state find, and can keep every entry of a state
+where a tensor train would grow too large.
 
 **What is left, in order.** Machine-checked proofs, ε-machines, papers, and a full
 review of the code at the end. Quantum gates and examples of quantum
@@ -1478,6 +1480,203 @@ error. Of their maps, 4,745 have no `unitary-factor`. In 553 cases a cut before 
 that the map touches gets smaller, in 197 a cut after them, in 472 the images of the
 support are dependent, and in 1,042 the map takes the state to 0.
 [docs/linear-map.md](docs/linear-map.md#many-factors) has the times.
+
+## 2.3.0: Linear maps in less time
+
+**Status.** Built, for 2.3.0, in the parts below.
+
+### The same map in less time
+
+The same results as 2.2.0, core for core, in less time.
+Three changes inside
+`hyperlattices/matrices` and `hyperlattices/tensor-train`:
+
+- **Loops with known types.** 2.2.0 makes a matrix by calling a function for each entry,
+  which finds the place of its source again with a division. The products, the
+  eliminations and the moves between the rows and the columns of a core become loops over
+  arrays of a declared type, in safe code. Matrices with other array types are copied first.
+- **Equal neighbours are done once.** Between two factors that a map touches, the same step
+  is often repeated. A core that comes out equal to its neighbour becomes the same object,
+  and a step that meets the same two objects as the step before takes its result.
+- **Whole numbers inside.** A product or an elimination first multiplies each row by its
+  common denominator, works with integers and Gaussian integers, and makes each entry a
+  fraction once, at the end. Where nothing is added, the fractions stay. A floating-point weight for `combine-basis`, which was let
+  through although a train has exact entries, is now an error.
+
+**Why nothing changes.** Written for this library, and not machine-checked.
+
+*A step of a pass depends on its core and on the matrix handed on, and on nothing else*, as
+long as the map has no matrix for its factor. So the step before gives the result when both
+are the same. In the pass from the left it handed on the matrix that it was given, or the
+matrices would not be the same, and so the next step meets the same matrix again. ∎
+
+*A row times a number other than 0 spans what it spanned.* So the rows times their
+denominators have the same reduced row echelon form, which depends on their span alone. Each
+step of the elimination replaces a row *r* by *a r* + *b p*, with *p* the pivot row and *a* an
+integer other than 0, or divides a row by an integer that divides all its entries. Neither
+changes the span. ∎ In a product, row *i* of the first matrix times *d* and the second matrix
+times *e* give row *i* of the product times *d e*.
+
+*Checks:* drawn products and eliminations of rationals and complex rationals against sums
+and eliminations on lists, written without the library's matrices; drawn maps on states of 12
+to 40 qubits whose neighbours are equal or differ in one place, against inner products and
+amplitudes that are computed without a canonical form; the states of whole circuits octet
+by octet with those of 2.2.0, and the times of both.
+
+*Found:* the drawn tests agree. So do the states of 138 circuits on 2 to 60 qubits, with
+gates of every kind and with noise, that were run in 2.2.0 and with this change: every number of
+every core and weight. [docs/linear-map.md](docs/linear-map.md#many-factors) has the times.
+
+### Many maps in one call
+
+A circuit is a list of maps. `transform` puts the cores of the
+state into a vector and makes a new state of it for each map, which on many qubits is most of
+the work.
+
+| Name | What it is |
+| --- | --- |
+| `transform-in-turn` *maps* *object* | the image of *object* under each of the list *maps*, the first of them first, and for a state the product of the traces |
+
+- **An element of *maps* is a map, or a list of a map and positions**, for the map that
+  `place-linear-map` makes of them. So a gate that is made once is used in many places, and no
+  list as long as the space is made for it.
+- **It is a name of its own**, and not a method of `transform` on a list, so that the first
+  argument of `transform` is always one linear map.
+- **An encoding needs no new method.** One without its own goes through the maps one by one.
+- **Maps are joined** before they act, when one map with as few terms can do what they do.
+  A map with two terms doubles each cut that it crosses, before the echelon forms make it
+  small again, so fewer of them is most of the gain where many share a factor.
+
+**The state.** *Let the maps K₁ … Kₙ have the matrices X₁ … Xₙ of 2.2.0, each from the canonical
+basis before the map to the one after it, and let c be the product of those traces that are
+known as a `unitary-factor`. Then the last basis has the matrix (Xₙ … X₁) W (Xₙ … X₁)\* / c, and
+the trace of that is the product of the other traces.* Each step is the statement on the
+state in 2.2.0, and a number that divides W divides every later matrix. ∎ So the inner
+products, which go through the whole train, are needed once at the end, and not after each
+map without a `unitary-factor`. A map that takes the state to 0 leaves a basis with no vector,
+and the trace at the end is 0.
+
+**One product of invertible matrices.** *Such a map keeps the columns at each cut independent.*
+On the left of a cut it is invertible, and so is what it does to the columns there. ∎ So the pass
+from the left has nothing to do, and each core changes by itself.
+
+**Stars.** Let P be idempotent, P P = P, and on another factor than B and C. *Then ((1 − P) + P ⊗ C)
+((1 − P) + P ⊗ B) = (1 − P) + P ⊗ C B.* The mixed products have (1 − P) P = 0. ∎ With B and C on
+different factors, C B is C ⊗ B. So any number of such maps with one P is a map with two terms,
+a *star* with the factor of P as its *hub*. A controlled U is one, with P the projection onto
+the 1 of the control and B = U.
+
+*Let A = a P and B = b Q with P and Q idempotent. Then 1 + A ⊗ B is a star in two ways: with the
+hub P and the leg 1 + a B, and with the hub Q and the leg 1 + b A.* It is 1 + P ⊗ a B, and
+(1 − P) + P ⊗ (1 + a B) is the same, and so for Q. ∎ Controlled X is 1 + P₁ ⊗ (X − 1), and
+X − 1 = −2 P₋, so it has the hub P₋ on its target, with the leg 1 − 2 P₁ = Z on its control. A
+matrix A is a multiple of an idempotent one exactly when A A = a A for a number a other than 0,
+which is how the library finds P, with no names of gates.
+
+**Which maps are joined.** Maps on different factors commute. So a map can go next to the last
+one before it that shares a factor with it, and join it there. A map with one term is a
+product of matrices, and each of these goes to the last layer that no later map on its factor
+hides, or into a new one. The `unitary-factor` of a product is the product of the
+`unitary-factor`s, since (U V)\*(U V) = V\* (U\*U) V, so it is known without a check. Only maps
+that have one are joined.
+
+*Checks:* drawn maps in turn on mixtures of basis states of 12 to 40 qubits, against tables of
+the entries that are not 0, and against `transform` for one map after another; drawn events; an
+encoding with plain lists; up to 24 drawn maps on two to four factors against the maps they are
+joined to, both multiplied out; and times.
+
+*Found:* the drawn tests agree. A first version pointed to a leg of a star that a later layer
+hid. The drawn maps of that time didn't show it, since their product was 0 nine times in
+ten. The states of 138 circuits did, and the test now draws maps that seldom lose everything.
+
+### Many measurements of one state
+
+A measurement of *n* factors, one after another, makes *n* new
+states with `conditional-state`, and a second measurement starts again from the first state. When
+only the values are wanted, no new state is needed.
+
+| Name | What it is |
+| --- | --- |
+| `draw-values` *structure* *positions* *number* *split* | the lists of values that *number* measurements of the factors at *positions* find, and how many times each |
+
+- **The library has no chance in it.** *split* gets a number of draws and the exact
+  probabilities, and says how many of the draws find each value. OPEN-BLACKFIRE brings its own
+  generator, and a test brings exact shares.
+- **The result is a list of what was found and how often**, and not of single measurements in an
+  order, since the order says nothing: they are independent.
+- **An encoding needs no new method.** One without its own applies the projection onto each value
+  with `transform-basis`.
+
+**One pass from the left.** Let the state be R = ∑ W[i, j] |vᵢ⟩⟨vⱼ|. *After the values b of the
+first factors were found, what is left of R is ∑ W[i, j] |mᵢ⟩⟨mⱼ|, up to a number, where mᵢ is
+the row of vᵢ for the values b, a combination of the vectors rₖ that the cores to the right of
+the cut make. Its trace is ∑ W[i, j] M[i, k] ⟨rₗ, rₖ⟩ M[j, l]\*.* The projection onto b takes
+vᵢ = ∑ over all values c of |c⟩ ⊗ m(c)ᵢ to |b⟩ ⊗ m(b)ᵢ, and mᵢ = ∑ M[i, k] rₖ. ∎ So the inner
+products ⟨rₗ, rₖ⟩, found once in a pass from the right, are all that has to be known of the
+factors that come later, and the probability of the next value is a ratio of two traces. A
+number that multiplies all rows of M, or W, or the inner products, falls out of that ratio, so
+each is kept as whole numbers with no common divisor.
+
+**A factor that nobody looks at.** *Its partial trace takes W to W ⊗ 1, on the rows m(c)ᵢ for all
+its values c.* ∑ over c of ⟨c| R |c⟩ is ∑ W[i, j] |m(c)ᵢ⟩⟨m(c)ⱼ|. ∎ There can be more of these
+rows than there are vectors rₖ. *Then the operator Mᵀ W M\* on the vectors rₖ themselves is the
+same one*, by mᵢ = ∑ M[i, k] rₖ. ∎ So there are never more rows than the cut has places.
+
+**What it costs.** The measurements that found the same values so far go on together, so a list of
+values that is found often costs no more than one that is found once. For a pure state with a cut
+of χ, one step costs χ² products for each of them, where a new state costs χ³.
+
+*Checks:* the exact share of each list of values against the density matrix and its partial
+trace, for drawn states on four to seventy-two dimensions, in three encodings; what *split* is
+asked; GHZ states and one excitation on up to 3,000 qubits.
+
+*Found:* the checks agree.
+
+### Every entry, in machine words
+
+The cuts of a tensor train grow with each layer of a circuit, up to the square root of the
+dimension, and then each step costs far more than going through all entries of the vector would.
+
+| Name | What it is |
+| --- | --- |
+| `flat-basis` | an encoding, a class and its name: each vector with all its entries |
+
+- **It takes part through the generic functions of an encoding**, as 1.6.0 planned them, so
+  projections, states, composites and draws know nothing of it. `:encoding 'flat-basis` asks for it,
+  and nothing changes unasked.
+- **A vector is a positive rational times Gaussian integers**, in an array of real parts and one of
+  imaginary parts.
+
+**The same canonical form.** *The vectors that a canonical train encodes are in reduced row echelon
+form.* For one factor the train is that form. Let it hold for the vectors rₖ of the cores from the
+second on, and let C be the first core, which is in this form as well. Vector *i* is the sum of
+C[i, (b, k)] |b⟩ ⊗ rₖ, so it is C times the matrix with the rows |b⟩ ⊗ rₖ, in the order of
+(b, k). That matrix is in reduced row echelon form, since its rows for different *b* share no
+column and those for one *b* are the rₖ. The product of two such matrices is one again: let row
+*i* of C have its leading 1 at *c*. The row of the product is row *c* of the second matrix plus
+multiples of later rows, so its first entry is the leading 1 of row *c*, and further down *i* that
+place moves to the right. At the leading place of another row *c'* of the second matrix it has the entry
+C[i, c'], which is 0 when *c'* is the leading place of another row of C. ∎ So both encodings keep the same vectors
+for one subspace, and the same matrix on them for one state.
+
+**Nothing overflows.** *Let no part of an entry be above B in absolute value, and let a matrix of
+Gaussian integers have rows whose parts have absolute values that add up to at most G. Then no part of an entry of
+the image is above G B, and no partial sum on the way to it is.* A part of the image is a sum of
+products of a part of the matrix, each used once, with a part of an entry. ∎ So G B is known before a map
+acts, and is compared with 2⁴⁴. Up to there a word holds each entry. A matrix with G above 2¹⁴ goes to integers
+of any size at once, so a product of a part of the matrix and one of an entry is at most 2⁵⁸, and
+64 bits hold all sums. An inner product adds up at most 2⁶⁰ in words before the sum goes on in an
+integer of any size.
+
+**What it costs.** A map on *k* qubits goes through the 2ⁿ entries once, in groups of 2ᵏ. The
+matrix falls into the parts that keep to themselves, and a part that is 1 is left out, so a controlled gate
+touches only the entries where its control is 1. A map on more than 32 values goes term by term.
+
+*Checks:* the drawn tests of 1.6.0 to 2.3.0 with one of both encodings each time; entries within 2 of
+the limits above, and of 2⁶², 2⁶³ and 2⁶⁴, against lists; 200 turns there and back through numbers of more
+than 200 bits; drawn circuits on 6 to 12 qubits against tables of entries and against trains, vector for vector.
+
+*Found:* the checks agree. [docs/flat-basis.md](docs/flat-basis.md#when-to-use-it) has the times.
 
 ## Machine-checked proofs
 

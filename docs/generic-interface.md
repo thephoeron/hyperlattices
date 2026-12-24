@@ -240,7 +240,7 @@ functions of quantum lattices that apply to them.
 
 ## Encodings
 
-Documented on [tensor trains](tensor-train.md). An encoding keeps the bases of
+Documented on [tensor trains](tensor-train.md), and the same for [flat bases](flat-basis.md). An encoding keeps the bases of
 projections, and a class of your own can take part by specializing these.
 `encode-basis`, `encode-product` and `read-basis` dispatch on the name of the
 class.
@@ -290,6 +290,7 @@ functions above that apply to them.
 | `conditional-state` *structure* *given* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
 | `tensor-product` *first* *second* | two of [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection`](projection-hyperlattice.md) |
 | `reduced-state` *structure* *positions* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `draw-values` *structure* *positions* *number* *split* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
 | `schmidt-ranks` *object* | [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
 | `make-projection-index` *structure* | [`projection-structure`](projection-hyperlattice.md) |
 | `store-element` *index* *x* | [`projection-index`](projection-hyperlattice.md) |
@@ -309,6 +310,7 @@ Documented on [linear maps](linear-map.md).
 | `place-linear-map` *map* *positions* *factors* | [`linear-map`](linear-map.md) |
 | `transform-basis` *map* *basis* | [`linear-map`](linear-map.md) and [`tensor-train`](tensor-train.md) |
 | `transform` *map* *object* | [`linear-map`](linear-map.md), and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `transform-in-turn` *maps* *object* | `list`, and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection-quantum-lattice`](projection-hyperlattice.md) |
 
 ## Direct products
 

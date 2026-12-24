@@ -110,11 +110,12 @@ times and two of them equal at times."
                                           (conditional-quasiprobability q x y)))))))))
 
 (deftest check-3-kirkwood-dirac-values
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "For drawn states and events, s(p) = tr(p R) and D(p, q) = tr(p R q), and D satisfies the axioms of 1.4.0: Hermitian, 1 at (1, 1), 0 and additive on orthogonal pairs, and strongly positive")
-  (with-factors ((system (systems 3)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 3)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width spaces) system
-      (let* ((h (make-projection-hyperlattice factors))
+      (let* ((h (make-projection-hyperlattice factors :encoding encoding))
              (mixture (drawn-mixture (make-prng seed) width))
              (density (mixture-matrix mixture))
              (q (make-projection-quantum-hyperlattice h mixture))
@@ -144,12 +145,13 @@ times and two of them equal at times."
           (expect (null (hyperlattices/internals:%positive-semidefinite-witness gram))))))))
 
 (deftest check-3-superpositions
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "For orthogonal events x and y and any drawn z in their superposition join, s(z) = D(z, x) + D(z, y), as in 1.5.0")
-  (with-factors ((system (systems 2)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 2)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width (a b)) system
       (let* ((prng (make-prng seed))
-             (h (make-projection-hyperlattice factors))
+             (h (make-projection-hyperlattice factors :encoding encoding))
              (q (make-projection-quantum-hyperlattice h (drawn-mixture prng width)))
              (x (projection-onto h a))
              (y (meet h (projection-onto h b) (orthocomplement h x)))
@@ -158,12 +160,13 @@ times and two of them equal at times."
         (expect-equal (probability q z) (+ (decoherence q z x) (decoherence q z y)))))))
 
 (deftest check-3-after-an-event
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "The state after a drawn event x is x R x / tr(x R), refused at probability 0; a mixture is that of the matrices; and both forget how the state was made")
-  (with-factors ((system (systems 1)) (seed (integers 0 1000000)) (weight (integers 0 4)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 1)) (seed (integers 0 1000000)) (weight (integers 0 4)))
     (destructuring-bind (factors width (space)) system
       (let* ((prng (make-prng seed))
-             (l (make-projection-lattice factors))
+             (l (make-projection-lattice factors :encoding encoding))
              (first (drawn-mixture prng width))
              (second (drawn-mixture prng width))
              (q (make-projection-quantum-hyperlattice l first))

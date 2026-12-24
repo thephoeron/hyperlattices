@@ -63,6 +63,13 @@ SUPPORT."
   "MATRIX times WEIGHTS times the conjugate transpose of MATRIX."
   (%product matrix (%product weights (%adjoint matrix))))
 
+(defun %divided (matrix number)
+  "MATRIX with each entry divided by NUMBER, or MATRIX itself when that is 1."
+  (if (eql number 1)
+      matrix
+      (%matrix (array-dimension matrix 0) (array-dimension matrix 1)
+               (lambda (i j) (/ (aref matrix i j) number)))))
+
 (defun %on-basis (basis vectors weights)
   "The matrix W' on the independent BASIS of the operator that has the matrix
 WEIGHTS on VECTORS, which must all lie in the span of BASIS."
@@ -284,9 +291,46 @@ UNITARY-FACTOR when there is one, and needs inner products otherwise."
                       (realpart (%trace-of-product weights (inner-products support support))))))
       (when (zerop trace)
         (hl-error "~S takes the state of ~S to 0." map object))
-      (values (%with-space (%state-class object) object support
-                           (%matrix (array-dimension weights 0) (array-dimension weights 1)
-                                    (lambda (i j) (/ (aref weights i j) trace))))
+      (values (%with-space (%state-class object) object support (%divided weights trace))
+              trace))))
+
+(defmethod transform-in-turn ((maps list) (object projection))
+  "Move the basis that is kept, as TRANSFORM does."
+  (%check-maps maps object)
+  (dolist (map maps)
+    (unless (%placed-factor map)
+      (hl-error "~S is no multiple of a unitary map, so it has no image of an event." map)))
+  (let ((basis (%basis object)))
+    (%projection (values (%canonical-image-in-turn (%joined-for basis maps)
+                                                   basis))
+                 (%complement-p object))))
+
+(defmethod transform-in-turn ((maps list) (object projection-quantum-structure))
+  "The density matrix follows each map on the support, and is divided by the UNITARY-FACTOR of
+each map that has one. What the others leave of the trace needs inner products once, at the
+end."
+  (%check-maps maps object)
+  (let ((joined (%joined-for (%support object) maps))
+        (weights (%weights object))
+        (trace 1)
+        (all-known-p t))
+    (multiple-value-bind (support changes) (%canonical-image-in-turn joined (%support object))
+      (loop for map in joined
+            for change in changes
+            for factor = (unitary-factor map)
+            do (when change
+                 (setf weights (%conjugated change weights)))
+               (if factor
+                   (setf trace (* trace factor)
+                         weights (%divided weights factor))
+                   (setf all-known-p nil)))
+      (unless all-known-p
+        (let ((left (realpart (%trace-of-product weights (inner-products support support)))))
+          (when (zerop left)
+            (hl-error "The ~D maps take the state of ~S to 0." (length maps) object))
+          (setf trace (* trace left)
+                weights (%divided weights left))))
+      (values (%with-space (%state-class object) object support weights)
               trace))))
 
 (defmethod conditional-state ((structure projection-quantum-structure) given)

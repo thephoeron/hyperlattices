@@ -37,9 +37,9 @@ the trials run: they are corroborated, not proven.
 | `hyperlattices/quantum-lattice-test:all` | `tests/quantum-lattice/` | States and decoherence functionals: known answers, refusals, laws on drawn qubits and counts, and checks 1 to 3 and 6 to 8 of milestone 1.4.0, against exact matrices written without the library's. |
 | `hyperlattices/orthomodular-hyperlattice-test:all` | `tests/orthomodular-hyperlattice/` | Orthomodular hyperlattices and the superposition join: known answers, refusals, and checks 2, 3 and 6 of milestone 1.5.0, over every ortholattice of up to 12 elements and every strong hyperjoin on 2², against the postulate written without the library's tables. |
 | `hyperlattices/quantum-hyperlattice-test:all` | `tests/quantum-hyperlattice/` | Quantum hyperlattices: known answers, refusals, and checks 1, 2, 4 and 5 of milestone 1.5.0. |
-| `hyperlattices/projection-hyperlattice-test:all` | `tests/projection-hyperlattice/` | Projection hyperlattices, tensor trains and indexes: known answers, refusals, and the checks of milestone 1.6.0 on drawn subspaces, against echelon forms written on lists without the library's matrices. Linear maps: known answers, refusals, and the checks of milestones 2.1.0 and 2.2.0 on drawn maps, vectors, events and states, against whole matrices multiplied out, and with a second encoding that keeps plain lists. |
+| `hyperlattices/projection-hyperlattice-test:all` | `tests/projection-hyperlattice/` | Projection hyperlattices, tensor trains, flat bases and indexes: known answers, refusals, and the checks of milestone 1.6.0 on drawn subspaces, against echelon forms written on lists without the library's matrices. Linear maps: known answers, refusals, and the checks of milestones 2.1.0 and 2.2.0 on drawn maps, vectors, events and states, against whole matrices multiplied out, and with an encoding that keeps plain lists. The drawn tests take one of both encodings of the library. The checks of milestone 2.3.0: matrices against sums and eliminations on lists, and maps on 12 to 40 qubits, one by one and in turn, against tables of the entries that are not 0. |
 
-The run on SBCL 2.6.11 is 236 tests and 8298 trials, in about 25 seconds.
+The run on SBCL 2.6.11 is 260 tests and 13221 trials, in about 30 seconds.
 The enumeration of lattices is checked against OEIS A006966 (1, 1, 1, 2,
 5, 15, 53, 222 lattices of 1 to 8 elements) and the count of modular ones
 against OEIS A006981 and Kohonen's table (1, 1, 1, 2, 4, 8, 16, 34).
@@ -54,15 +54,15 @@ Each tool is a script, run from the repository root with
 
 | Tool | What it does |
 | --- | --- |
-| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 it counts 1150 branches, and 1145 are covered. Four of the others are on an `nconc` in a `loop`, over lists that are never empty here (one in `src/preordered-set.lisp`, two in `src/quantum-measure.lisp`, one in `src/quantum-lattice/quantum-lattice.lisp`). The last is on a `typep` in `src/finite-hyperstructure/structure.lisp` that the tests see return both true and false. |
-| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 153 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
+| `coverage.lisp` | Branch coverage of the library under its tests, with sb-cover. The report goes to `./coverage/`. On SBCL 2.6.11 it counts 1484 branches, and 1479 are covered. Four of the others are on an `nconc` in a `loop`, over lists that are never empty here (one in `src/preordered-set.lisp`, two in `src/quantum-measure.lisp`, one in `src/quantum-lattice/quantum-lattice.lisp`). The last is on a `typep` in `src/finite-hyperstructure/structure.lisp` that the tests see return both true and false. |
+| `deliberate-breaks.lisp` | Shows that the tests can fail: it redefines part of the library wrongly, as a method or a function, runs the tests aimed at it, then takes the added methods off and reloads the source. It has 193 breaks, all caught, and no test fails after the restore. Set `BREAKS_PART` to `1/4`, `2/4` and so on to run it in parts at the same time. |
 | `hasse-diagrams.lisp` | Writes the Hasse diagrams in `docs/assets/images/hasse/` as SVG, from the library's own covering relation. |
 | `class-diagrams.lisp` | Writes the Hasse diagrams of the types in the same place, from the classes themselves. It stops when a type has no place in the diagram or a line crosses a box. |
 | `examples.lisp` | Runs every example in `docs/`, each page in a fresh SBCL, and compares each result with the one on the page. |
 | `sum-rules.lisp` | Prints check 2 of milestone 1.3.0: on every lattice of up to 8 elements, whether Sorkin's second sum rule entails his third, by exact linear algebra, with a witness for every lattice where it does not. The suite `hyperlattices/quantum-measure-test:all` checks the same search. |
 | `join-readings.lisp` | Prints the search at the end of milestone 1.4.0: on small orthomodular hyperlattices, whether a decoherence functional can tell apart two elements of one join, under three readings of a join that is a set. No test repeats it. |
 | `hyperjoin-counts.lisp` | Prints check 6 of milestone 1.5.0: the ways to join the orthogonal pairs of 2², MO₂, MO₃, 2³ and O₆ in a strong hyperlattice, with and without the last condition of the postulate, in about 35 seconds. The suite `hyperlattices/orthomodular-hyperlattice-test:all` checks the small ones. |
-| `map-times.lisp` | Prints how long seven sequences of linear maps take, with a new map for each step, with each kind of map made once and placed, and with all maps ready, and a number for the final state that has to be the same in every version. |
+| `map-times.lisp` | Prints how long nine sequences of linear maps take, with a new map for each step, with each kind of map made once and placed, with all maps ready, and in one call of `transform-in-turn`, and a number for the final state that has to be the same in every version. |
 | `exports.lisp` | Checks that every exported symbol is named on its package's page, that every generic function has a heading on the page of the type it is documented with, and that `hyperlattices` exports exactly the symbols of its component packages. |
 
 `examples.lisp` and `exports.lisp` run on SBCL; continuous integration
@@ -89,6 +89,17 @@ Clozure CL, ECL, ABCL, Clasp, CLISP and CMUCL, each installed from its
 most recent binary release. SBCL decides whether a run passes; each of the
 other six shows its own pass or fail. The README lists the versions and the
 latest results. The time limit is 10 minutes for SBCL and 20 for the others.
+
+SBCL gets 4 GB of memory on Linux and Windows, in place of the 1 GB that it starts with. `gcd` in
+SBCL 2.6.11 needs 0.5 GB for a few pairs of large integers, such as
+
+```lisp
+(gcd 766247770432944429511480512521383558305939069251616766
+     1532495540865888859355268023988996076767379371325390860)
+```
+
+where it shifts a number by 2^31 bits on its way. The result is right, and the memory is free again
+afterwards. Tests with numbers near the limits of machine words meet such a pair in some runs.
 
 `other-systems.yml` runs them with SBCL on macOS, from Homebrew, and with
 SBCL 2.6.11 on Windows, from sbcl.org's installer, within 5 and 8 minutes.

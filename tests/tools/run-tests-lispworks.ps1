@@ -45,7 +45,8 @@ $pass_line = 'HYPERLATTICES-TESTS-PASSED'
 if (-not $Program) { $Program = @{ lispworks = 'lw81.exe'; sbcl = 'sbcl' }[$Lisp] }
 $options = switch ($Lisp) {
   'lispworks' { @('-init', '-', '-siteinit', '-', '-build', $script) }
-  'sbcl'      { @('--non-interactive', '--no-userinit', '--load', $script) }
+  # SBCL starts with 1 GB, which is too little: see docs/testing.md.
+  'sbcl'      { @('--dynamic-space-size', '4GB', '--non-interactive', '--no-userinit', '--load', $script) }
 }
 
 # The lines of TEXT, with CR LF, CR alone and LF all ending a line.

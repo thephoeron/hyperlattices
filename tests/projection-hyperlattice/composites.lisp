@@ -138,12 +138,13 @@ lists of a cosine and a sine, in the STATE of two qubits."
                                                                collect i)))))))))
 
 (deftest check-5-reduced-states
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "For drawn states of up to four factors and any choice of factors to keep, the reduced state is the partial trace, and gives an event of the part what the whole gives it")
-  (with-factors ((system (systems 2 :max-dimension 16)) (choice (integers 1 15)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 2 :max-dimension 16)) (choice (integers 1 15)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width (space other)) system
       (declare (ignore other))
-      (let* ((l (make-projection-lattice factors))
+      (let* ((l (make-projection-lattice factors :encoding encoding))
              (state (make-projection-quantum-hyperlattice l (drawn-mixture (make-prng seed) width)))
              (count (length factors))
              (positions (or (loop for k below count when (logbitp k choice) collect k)
@@ -157,19 +158,21 @@ lists of a cosine and a sine, in the STATE of two qubits."
                    (< (length positions) count))
           (let* ((n (reduce #'* (factor-dimensions part)))
                  (x (projection-onto part (mapcar (lambda (v) (subseq v 0 n)) space)))
-                 (rest (make-projection-lattice (nthcdr (length positions) factors))))
+                 (rest (make-projection-lattice (nthcdr (length positions) factors)
+                                                :encoding encoding)))
             (expect-equal (probability state (tensor-product x (top rest))) (probability part x))))))))
 
 (deftest check-5-split-bases
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "Each vector of a drawn train is the sum of products of the two parts of a split, as numbered, and the Schmidt ranks of a drawn vector are the ranks of its matrices of coefficients")
-  (with-factors ((system (systems 1 :max-dimension 16)) (cut (integers 0 100)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 1 :max-dimension 16)) (cut (integers 0 100)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width (space)) system
       (let ((count (length factors))
             (vector (loop with prng = (make-prng seed)
                           for v = (drawn-vector prng width 1) unless (every #'zerop v) return v)))
         (when (< 1 count)
-          (let ((basis (encode-basis 'tensor-train factors space))
+          (let ((basis (encode-basis encoding factors space))
                 (cut (1+ (mod cut (1- count)))))
             (multiple-value-bind (left right) (split-basis basis cut)
               (expect-equal (subseq factors 0 cut) (factor-dimensions left))
@@ -182,7 +185,7 @@ lists of a cosine and a sine, in the STATE of two qubits."
                                                     for l in (nthcdr (* i (length rs)) ls)
                                                     do (setf sum (mapcar #'+ sum (loop for a in l nconc (loop for b in r collect (* a b))))))
                                               sum)))))))
-        (let ((h (make-projection-hyperlattice factors)))
+        (let ((h (make-projection-hyperlattice factors :encoding encoding)))
           (expect-equal (loop for k from 1 below count
                               for columns = (reduce #'* (nthcdr k factors))
                               collect (length (row-echelon (loop for start from 0 below width by columns

@@ -147,6 +147,10 @@ new ones, so that meets, orders and orthogonal pairs occur."
                         (list factors width (related-spaces prng width count))))
                     "related subspaces of small systems")))
 
+(defun encodings ()
+  "The names of the encodings of the library."
+  (one-of '(tensor-train flat-basis)))
+
 (defun drawn-in-join (prng x y width)
   "A subspace in the superposition join of the subspaces X and Y: sums of the
 rows of their span until one fits. The span itself always does."
