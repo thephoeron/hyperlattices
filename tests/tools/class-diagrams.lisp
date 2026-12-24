@@ -42,8 +42,9 @@
     (decoherence-lattice 835 7) (quantum-hyperlattice 540 7) (orthomodular-lattice 365 7)
     (quantum-lattice 465 8) (decoherence-quantum-hyperlattice 665 8) (projection-lattice 315 8)
     (projection-hyperlattice 135 8)
-    (decoherence-quantum-lattice 465 9) (projection-quantum-hyperlattice 210 9)
-    (projection-quantum-lattice 380 10))
+    (decoherence-quantum-lattice 465 9) (projection-quantum-hyperlattice 160 9)
+    (root-two-quantum-hyperlattice 700 9) (projection-quantum-lattice 280 10)
+    (root-two-quantum-lattice 430 11))
   "Name, x and row of every type with a place in the hierarchy.")
 
 (defun exported-types ()

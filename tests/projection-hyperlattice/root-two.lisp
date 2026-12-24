@@ -621,9 +621,9 @@ of the library or a TYPE-ERROR."
          (zero (projection-onto qubit '((1 0))))
          (start (make-projection-quantum-hyperlattice qubit '((1 1 1))))
          (state (transform tee start)))
-    (expect (search "#<ROOT-TWO-MAP on 2, 1 term>" (princ-to-string tee)))
+    (expect (search "#<ROOT-TWO-MAP on 2, 1 term>" (princ-to-string tee) :test #'char-equal))
     (expect (search "#<ROOT-TWO-QUANTUM-HYPERLATTICE on 2 with a state of rank 1>"
-                    (princ-to-string state)))
+                    (princ-to-string state) :test #'char-equal))
     (expect (typep state 'quantum-hyperlattice))
     (expect-equal 1 (unitary-factor tee))
     (expect (exact-equal-p (make-root-two-number 1/2 1/4) (probability state plus)))

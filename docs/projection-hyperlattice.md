@@ -46,9 +46,11 @@ orthocomplement, is in the abstract class `projection-structure`:
 ```
 projection-structure
 ├── projection-hyperlattice                 also under orthomodular-hyperlattice
-│   └── projection-quantum-hyperlattice     also under decoherence-quantum-hyperlattice
+│   ├── projection-quantum-hyperlattice     also under decoherence-quantum-hyperlattice
+│   └── root-two-quantum-hyperlattice       also under decoherence-quantum-hyperlattice
 └── projection-lattice                      also under orthomodular-lattice
-    └── projection-quantum-lattice          also under decoherence-quantum-lattice
+    ├── projection-quantum-lattice          also under decoherence-quantum-lattice
+    └── root-two-quantum-lattice            also under decoherence-quantum-lattice
 projection
 projection-index
 ```
@@ -72,7 +74,7 @@ The examples use a qubit, and a register of three:
 ### `projection-structure`
 
 All projections on a space, whatever their join is. Abstract: a method on it runs for
-all four classes below. It is a [`poset`](poset.md).
+all six classes below. It is a [`poset`](poset.md).
 
 ```lisp
 (typep *qubit* 'orthomodular-hyperlattice)     ; => T
@@ -99,6 +101,15 @@ A projection hyperlattice with a state. See [states](#states).
 ### `projection-quantum-lattice`
 
 A projection lattice with a state.
+
+### `root-two-quantum-hyperlattice`
+
+A projection hyperlattice with a state that may have √2 in it. See
+[below](#states-with-the-root-of-2).
+
+### `root-two-quantum-lattice`
+
+The same for a projection lattice.
 
 ### `projection`
 
@@ -343,6 +354,49 @@ by that of *given*. An event of probability 0 signals `hyperlattice-error`.
 [`transform`](linear-map.md) moves a state, or a projection, by a linear map, such as a
 unitary matrix on one factor.
 
+### States with the root of 2
+
+A density matrix may have entries *p* + *q*√2, each a [`root-two-number`](root-two.md).
+`make-projection-quantum-hyperlattice` takes them in a matrix, in the weights and in the vectors of a
+mixture, and [`transform`](linear-map.md#root-two-map) makes them with a map such as the gate T. The
+structure is then a `root-two-quantum-hyperlattice`, or a `root-two-quantum-lattice`.
+
+Every function on this page has a method for them, and returns the true value: a rational or a complex
+rational where it is one, and a `root-two-number` where it needs √2.
+
+```lisp
+;; e^(i pi/4)
+(defparameter *omega* (make-root-two-number 0 #C(1/2 1/2)))
+(defparameter *turned* (make-projection-quantum-hyperlattice *qubit* (list (list 1 1 *omega*))))
+*turned*                           ; => #<ROOT-TWO-QUANTUM-HYPERLATTICE on 2 with a state of rank 1>
+(probability *turned* *zero*)      ; => 1/2
+(probability *turned* *plus*)      ; => #<1/2+1/4*sqrt(2)>
+(decoherence *turned* *zero* *plus*)  ; => #<1/4+#C(1/8 -1/8)*sqrt(2)>
+(purity *turned*)                  ; => 1
+(density-matrix *turned*)
+;; => #2A((1/2 #<#C(1/4 -1/4)*sqrt(2)>) (#<#C(1/4 1/4)*sqrt(2)> 1/2))
+```
+
+- **The events are the same as without √2**, the projections with complex rational entries. So the least
+  event that is certain can have a larger rank than the state. Here it is 1, since no ray of complex
+  rationals is that of the state.
+- **[`equal-states-p`](#equal-states-p-first-second) compares the density matrices**, whatever the two
+  classes are. Eight gates T are 1, and the state after them is equal to the one before, though its class
+  still says that it may have √2 in it.
+- **The state has a class of its own**, and is no `projection-quantum-hyperlattice`. A method that you
+  write for that class doesn't run for it, and so can't take part of a number for the whole.
+- **`split` gets the true probabilities** in [`draw-values`](#draw-values-structure-positions-number-split),
+  so use the functions on [exact numbers](root-two.md) in it.
+
+```lisp
+(projection-rank (state-support *turned*))  ; => 2
+(let ((state *turned*) (tee (make-linear-map 2 `(((0 . ,(make-array '(2 2) :initial-contents
+                                                          `((1 0) (0 ,*omega*)))))))))
+  (loop repeat 8 do (setf state (transform tee state)))
+  (equal-states-p state *turned*))
+;; => T
+```
+
 ## Composites
 
 The composite of two systems is the projection hyperlattice of the tensor
@@ -402,7 +456,27 @@ inequality add up to more than 2, the most that shared chance allows:
 ```
 
 82/29 is about 2.8276, just below 2√2, which no quantum state exceeds. The axes
-that reach 2√2 need √2.
+that reach 2√2 need √2. A state with it reaches 2√2 at axes that don't, those of the matrices X and Y
+for both qubits:
+
+```lisp
+(defparameter *bell-turned*
+  (make-projection-quantum-hyperlattice *pair* (list (list 1 1 0 0 *omega*))))
+(let ((x *plus*) (y (projection-onto *qubit* '((1 #C(0 1)))))
+      (sum 0))
+  (flet ((add (sign p q)
+           (setf sum (exact-sum sum (exact-product sign (probability *bell-turned*
+                                                                     (tensor-product p q)))))))
+    (loop for (p q sign) in (list (list x x 1) (list x y 1) (list y x 1) (list y y -1))
+          for not-p = (orthocomplement *qubit* p)
+          for not-q = (orthocomplement *qubit* q)
+          do (add sign p q)
+             (add sign not-p not-q)
+             (add (- sign) p not-q)
+             (add (- sign) not-p q)))
+  sum)
+;; => #<2*sqrt(2)>
+```
 
 ### `reduced-state` *structure positions*
 
@@ -555,7 +629,9 @@ The projection hyperlattice that the index is for.
   its complement, so one of rank 2¹⁹ on 20 qubits, such as "qubit 5 is 0",
   needs 2¹⁹ vectors. Its probability is that of |0⟩ in the
   [`reduced-state`](#reduced-state-structure-positions) of that qubit.
-- **Numbers.** (|0⟩ + e^(iπ/4) |1⟩)/√2 has no complex rational multiple, so it
-  is only approached.
+- **Numbers.** The entries of a state are complex rationals, with √2 where a state needs it. A turn
+  by e^(iπ/8), or a rotation by an angle that is no multiple of 45°, needs other roots, so it is only
+  approached. An event has complex rationals alone: the ray of (|0⟩ + e^(iπ/4) |1⟩)/√2 is a
+  state here and no event.
 - **Finite dimension.** The closed subspaces of an infinite-dimensional space
   are not modular, and the join is not associative there.
