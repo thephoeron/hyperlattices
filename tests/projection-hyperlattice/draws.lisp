@@ -108,7 +108,7 @@ independent. LISTED-VECTORS has no method that takes a basis from others."
          (hadamard (make-linear-map 2 (list (list (cons 0 (matrix '((1 1) (1 -1))))))))
          (ghz (transform-in-turn (cons (list hadamard 0)
                                        (loop for k from 1 below count
-                                             collect (list cnot (1- k) k)))
+                                             collect (list cnot 0 k)))
                                  (make-projection-quantum-hyperlattice h zero)))
          (asked 0))
     (flet ((halves (number probabilities)
