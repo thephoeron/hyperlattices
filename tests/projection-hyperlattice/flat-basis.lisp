@@ -38,10 +38,11 @@ fixnum."
 
 (defun limits ()
   "Numbers near which something changes in a machine word, or in the library."
-  ;; Not near 2^61 in Clasp 3.0.1. In CI it gave (/ -2305843009213693952 -3), of its least fixnum,
-  ;; the wrong sign, as far as the results show. That is in ROW-ECHELON, which checks the library
-  ;; here, and the library's own result was right.
-  (one-of (loop for bits in '(13 14 15 29 30 31 43 44 45 46 59 60 #-clasp 61 62 63 64 90)
+  ;; Not near 2^61 and 2^62 in Clasp 3.0.1. In CI, fractions with numbers at the end of its
+  ;; fixnums came out wrong in ROW-ECHELON, the arithmetic on lists that checks the library here,
+  ;; such as one with the wrong sign for -2305843009213693952/-3. The library's own results were
+  ;; right each time: they are those of SBCL.
+  (one-of (loop for bits in '(13 14 15 29 30 31 43 44 45 46 59 60 #-clasp 61 #-clasp 62 63 64 90)
                 collect (expt 2 bits))))
 
 (deftest check-numbers-of-any-size
