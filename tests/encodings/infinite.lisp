@@ -131,10 +131,11 @@ TYPE-ERROR for a class that STRUCTURE is not of."
 
 (deftest what-answers-for-infinite-types
     (:suite encodings
-     :claim "On the four projection types and on an infinite lattice, each generic function of finite types answers by a method written for it, or signals a condition of the library")
+     :claim "On the six projection types and on an infinite lattice, each generic function of finite types answers by a method written for it, or signals a condition of the library")
   (let* ((lattice (make-projection-lattice '(2 2)))
          (hyperlattice (superposition-hyperlattice lattice))
          (state '((1 1 0 0 1)))
+         (with-root (list (list 1 1 0 0 (make-root-two-number 1 1))))
          (x (projection-onto lattice '((1 0 0 0))))
          (y (projection-onto lattice '((1 1 0 0) (0 0 1 0)))))
     (flet ((expected (&rest kinds)
@@ -149,6 +150,10 @@ TYPE-ERROR for a class that STRUCTURE is not of."
       (compare (make-projection-quantum-hyperlattice lattice state)
                (expected :any :lattice :state) x y)
       (compare (make-projection-quantum-hyperlattice hyperlattice state)
+               (expected :any :state) x y)
+      (compare (make-projection-quantum-hyperlattice lattice with-root)
+               (expected :any :lattice :state) x y)
+      (compare (make-projection-quantum-hyperlattice hyperlattice with-root)
                (expected :any :state) x y)
       (compare (make-instance 'lattice :encoding (make-instance 'divisibility))
                *of-divisibility* 4 6))))

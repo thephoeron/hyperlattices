@@ -162,6 +162,23 @@ lists of a cosine and a sine, in the STATE of two qubits."
                                                 :encoding encoding)))
             (expect-equal (probability state (tensor-product x (top rest))) (probability part x))))))))
 
+(deftest check-both-ways-to-a-part
+    (:suite roadmap-checks :trials 120
+     :claim "A tensor train gives the state of a part by both of its ways, with one operator for each two lists of values that stay and with vectors, for a drawn mixture of entangled vectors")
+  (with-factors ((system (entangled-systems)))
+    (destructuring-bind (factors width seed) system
+      (let* ((prng (make-prng seed))
+             (positions (or (loop for k below (length factors)
+                                  when (zerop (prng-below prng 2)) collect k)
+                            (list (prng-below prng (length factors)))))
+             (mixture (drawn-mixture prng width))
+             (state (make-projection-quantum-hyperlattice (make-projection-hyperlattice factors)
+                                                          mixture))
+             (expected (partial-trace (mixture-matrix mixture) factors positions)))
+        (dolist (most '(0 1000))
+          (let ((hyperlattices/tensor-train::*most-values-kept* most))
+            (expect (matrix-equal-p expected (density-matrix (reduced-state state positions))))))))))
+
 (deftest check-5-split-bases
     (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "Each vector of a drawn train is the sum of products of the two parts of a split, as numbered, and the Schmidt ranks of a drawn vector are the ranks of its matrices of coefficients")

@@ -399,13 +399,14 @@ place where that is."
   (declare (type simple-vector cores factors touched) (type matrix-size count first last))
   (let ((final (1- (length cores)))
         (carry nil)
-        ;; The step before: its core, what was handed to it, its result, and the matrices.
-        (old-core nil) (old-carry nil) (old-result nil) (old-matrices nil))
+        ;; The step before: its core, the dimension of its factor, what was handed to it, its
+        ;; result, and the matrices.
+        (old-core nil) (old-d nil) (old-carry nil) (old-result nil) (old-matrices nil))
     (loop for q of-type matrix-size from first
           for d = (svref factors q)
           for core = (svref cores q)
           for matrices = (and (<= q last) (svref touched q))
-          do (if (and (eq core old-core) (eq carry old-carry) (< q last)
+          do (if (and (eq core old-core) (eql d old-d) (eq carry old-carry) (< q last)
                       (or (eq matrices old-matrices) (%same-objects-p matrices old-matrices)))
                  ;; The same step again, which hands on the same matrix.
                  (setf (svref cores q) old-result)
@@ -430,6 +431,7 @@ place where that is."
                              (setf (svref cores q) (%wide (%columns tall pivots) d)
                                    carry rest)))))
                    (setf old-core core
+                         old-d d
                          old-carry before
                          old-result (svref cores q)
                          old-matrices matrices))))))
@@ -451,15 +453,17 @@ down to a cut up to FIRST that hands nothing on. Returns what the first core han
 NIL for nothing."
   (declare (type simple-vector cores factors) (type matrix-size first end))
   (let ((carry nil)
-        ;; The step before: its core, what was handed to it, its result and what it handed on.
-        (old-core nil) (old-carry nil) (old-result nil) (old-next nil))
+        ;; The step before: its core, the dimension of its factor, what was handed to it, its
+        ;; result and what it handed on.
+        (old-core nil) (old-d nil) (old-carry nil) (old-result nil) (old-next nil))
     (loop for q from end downto 0
           for core = (svref cores q)
-          do (if (and (eq core old-core) (eq carry old-carry))
+          for d = (svref factors q)
+          do (if (and (eq core old-core) (eql d old-d) (eq carry old-carry))
                  (setf (svref cores q) old-result
                        carry old-next)
                  (let ((before carry)
-                       (product (if carry (%product core carry (svref factors q)) core)))
+                       (product (if carry (%product core carry d) core)))
                    (multiple-value-bind (echelon pivots) (%echelon product)
                      (setf (svref cores q) (%same echelon (and (< (1+ q) (length cores))
                                                                (svref cores (1+ q))))
@@ -468,6 +472,7 @@ NIL for nothing."
                                      nil
                                      (%same (%columns product pivots) before))))
                    (setf old-core core
+                         old-d d
                          old-carry before
                          old-result (svref cores q)
                          old-next carry)))
@@ -591,14 +596,16 @@ only as far to each side as it can have changed."
 (defmethod inner-products ((first tensor-train) (second tensor-train))
   "Contract both trains together, from the right."
   (let ((products (%matrix 1 1 (constantly 1))) ; <a_j, b_i> in row i and column j.
-        (last-a nil) (last-b nil) (last-products nil))
+        (last-a nil) (last-b nil) (last-d nil) (last-products nil))
     (loop for a in (reverse (tensor-train-cores first))
           for b in (reverse (tensor-train-cores second))
           for d in (reverse (factor-dimensions first))
-          do ;; The same cores and the same products give the same again.
-             (unless (and (eq a last-a) (eq b last-b) (eq products last-products))
+          do ;; The same cores, for factors of one dimension, and the same products give the same
+             ;; again.
+             (unless (and (eq a last-a) (eq b last-b) (eql d last-d) (eq products last-products))
                (setf last-a a
                      last-b b
+                     last-d d
                      last-products products
                      products (%same (%product (%product b products d) (%adjoint a)) products))))
     (%matrix (array-dimension products 1) (array-dimension products 0)
@@ -610,48 +617,57 @@ only as far to each side as it can have changed."
 ;;; have some vectors on the present cut, in the rows of a matrix M, and an operator on them, W.
 ;;; What stands right of the cut only counts by the inner products of its vectors.
 
-(defun %primitive (matrix)
-  "MATRIX times the positive number that makes its entries whole with no common divisor."
-  (let* ((whole (%one-denominator matrix))
-         (size (array-total-size whole))
-         (content (%content (replace (make-array size) (make-array size :displaced-to whole)) 0)))
-    (unless (<= content 1)
-      (dotimes (k size)
-        (setf (row-major-aref whole k) (/ (row-major-aref whole k) content))))
-    whole))
-
 (defun %unit-matrix (size)
   "The SIZE by SIZE matrix 1."
   (%matrix size size (lambda (i j) (if (= i j) 1 0))))
 
-(defun %products-to-the-right (cores factors)
+(defun %same-with-root (new old)
+  "%SAME for two matrices that may have the root of 2 in them."
+  (let ((q (%root-part new))
+        (old-q (%root-part old)))
+    (if (and (eq (null q) (null old-q))
+             (eq (%rational-part old) (%same (%rational-part new) (%rational-part old)))
+             (or (null q) (eq old-q (%same q old-q))))
+        old
+        new)))
+
+(defun %products-to-the-right (cores factors &optional (last (%unit-matrix 1)))
   "For each of CORES, the inner products <r_j, r_i>, in row i and column j, of the vectors that
-the cores after it make, times a positive number."
-  (let ((products (%matrix 1 1 (constantly 1)))
+the cores after it make, times a positive number. LAST has them for the last of CORES."
+  (let ((products last)
         (all '())
         (last-core nil)
+        (last-d nil)
         (last-products nil))
     (loop for core in (reverse cores)
           for d in (reverse factors)
           do (push products all)
-             ;; The same core and the same products give the same again.
-             (unless (and (eq core last-core) (eq products last-products))
+             ;; The same core, for a factor of the same dimension, and the same products give the
+             ;; same again.
+             (unless (and (eq core last-core) (eql d last-d) (eq products last-products))
                (setf last-core core
+                     last-d d
                      last-products products
-                     products (%same (%primitive (%product (%product core products d)
-                                                           (%adjoint core)))
-                                     products))))
+                     products (%same-with-root
+                               (%jointly-primitive
+                                (%with-each-part (lambda (products)
+                                                   (%product (%product core products d)
+                                                             (%adjoint core)))
+                                                 products))
+                               products))))
     all))
 
 (defun %on-both-values (weights d)
   "The operator WEIGHTS on vectors, for the D times as many rows that %TALL makes of them when
 nobody looks at the value of the factor."
-  (let ((size (* d (array-dimension weights 0))))
-    (%matrix size size
-             (lambda (i j)
-               (multiple-value-bind (i value) (floor i d)
-                 (multiple-value-bind (j other) (floor j d)
-                   (if (= value other) (aref weights i j) 0)))))))
+  (%with-each-part (lambda (weights)
+                     (let ((size (* d (array-dimension weights 0))))
+                       (%matrix size size
+                                (lambda (i j)
+                                  (multiple-value-bind (i value) (floor i d)
+                                    (multiple-value-bind (j other) (floor j d)
+                                      (if (= value other) (aref weights i j) 0)))))))
+                   weights))
 
 (defun %fewest-rows (rows weights)
   "The operator WEIGHTS on the vectors ROWS, on no more vectors than the cut has places, and
@@ -661,22 +677,17 @@ those."
         (values rows weights)
         (let ((across (%matrix width (array-dimension rows 0) (lambda (i j) (aref rows j i)))))
           (values (%unit-matrix width)
-                  (%primitive (%product across (%product weights (%adjoint across)))))))))
+                  (%jointly-primitive (%root-two-conjugated across weights)))))))
 
-(defmethod %draw-values ((basis tensor-train) weights positions number split)
-  "Go through the cores once for each list of values that comes out, and no further than the last
-of POSITIONS."
+(defun %draw-from-the-left (cores factors products rows weights positions number split)
+  "What %DRAW-VALUES returns, for CORES with FACTORS and their PRODUCTS-TO-THE-RIGHT, and the matrix
+WEIGHTS on the vectors ROWS on the cut before them. Go through the cores once for each list of
+values that comes out, and no further than the last of POSITIONS."
   (let ((found '())
         ;; What is left to do: the cores, factors and products from a place on, the number of that
         ;; place, the positions from there on, the rows, the operator on them, the values so far,
         ;; the last first, and how many measurements found them.
-        (left (list (list (tensor-train-cores basis)
-                          (factor-dimensions basis)
-                          (%products-to-the-right (tensor-train-cores basis)
-                                                  (factor-dimensions basis))
-                          0 positions
-                          (%unit-matrix (basis-size basis)) weights
-                          '() number))))
+        (left (list (list cores factors products 0 positions rows weights '() number))))
     (loop while left
           do (destructuring-bind (cores factors products place positions rows weights values number)
                  (pop left)
@@ -700,8 +711,11 @@ of POSITIONS."
                                            (loop for part in parts
                                                  collect (%weight-on
                                                           weights
-                                                          (%product (%product part (first products))
-                                                                    (%adjoint part))))
+                                                          (%with-each-part
+                                                           (lambda (products)
+                                                             (%product (%product part products)
+                                                                       (%adjoint part)))
+                                                           (first products))))
                                            split)))
                              ;; The first value is taken from LEFT first, so it is put there last.
                              (loop for value from (1- d) downto 0
@@ -711,6 +725,75 @@ of POSITIONS."
                                      do (later (rest positions) (%primitive part) weights
                                                (cons value values) count)))))))))
     (nreverse found)))
+
+(defmethod %draw-values ((basis tensor-train) weights positions number split)
+  "Go through the cores from the left."
+  (let ((cores (tensor-train-cores basis))
+        (factors (factor-dimensions basis)))
+    (%draw-from-the-left cores factors (%products-to-the-right cores factors)
+                         (%unit-matrix (basis-size basis)) weights positions number split)))
+
+(defmethod %draw-root-two-values ((basis tensor-train) weights positions number split)
+  "The same without the core of the added factor, which nobody looks at. The inner products of the
+vectors V r_i that it makes are the last ones to the right."
+  (let* ((cores (tensor-train-cores basis))
+         (factors (factor-dimensions basis))
+         (added (first (last cores)))
+         (products (%root-two-matrix
+                    (%product added (%adjoint added))
+                    (%product (%product added (%transposed *products-with-the-root*))
+                              (%adjoint added)))))
+    (%draw-from-the-left (butlast cores) (butlast factors)
+                         (%products-to-the-right (butlast cores) (butlast factors) products)
+                         (%unit-matrix (basis-size basis)) weights positions number split)))
+
+;;; Parts
+
+(defparameter *most-values-kept* 16
+  "The most lists of values of the factors that stay for which %TRACED-OUT writes their matrix.")
+
+(defun %slices-of-core (core d)
+  "For each value of the factor of dimension D, the transpose of its part of CORE."
+  (let ((width (floor (array-dimension core 1) d)))
+    (loop for value below d
+          collect (%transposed (%column-block core (* value width) width)))))
+
+(defmethod %traced-out ((basis tensor-train) weights positions)
+  "For few values that stay, go through the cores from the left with the operator that is left on
+the cut for each two lists of them. At the end it is a number, the entry of the matrix."
+  (let* ((dimensions (factor-dimensions basis))
+         (kept (loop for position in positions collect (nth position dimensions)))
+         (size (reduce #'* kept)))
+    (if (> size *most-values-kept*)
+        (call-next-method)
+        ;; ON-CUT[i, j] is the matrix E with the sum over l and m of E[l, m] |r_l><r_m| for what is
+        ;; to the right, after the values of i and j were kept on both sides.
+        (let ((on-cut (make-array '(1 1) :initial-element weights))
+              (count 1))
+          (loop for core in (tensor-train-cores basis)
+                for d in dimensions
+                for place from 0
+                for slices = (coerce (%slices-of-core core d) 'simple-vector)
+                do (flet ((moved (e value other)
+                            (%product (svref slices value)
+                                      (%product e (%adjoint (svref slices other))))))
+                     (setf on-cut
+                           (if (member place positions)
+                               (%matrix (* d count) (* d count)
+                                        (lambda (row column)
+                                          (multiple-value-bind (i value) (floor row d)
+                                            (multiple-value-bind (j other) (floor column d)
+                                              (moved (aref on-cut i j) value other)))))
+                               (%matrix count count
+                                        (lambda (i j)
+                                          (%sum-of-parts
+                                           (loop for value below d
+                                                 collect (moved (aref on-cut i j) value value))))))
+                           count (array-dimension on-cut 0))))
+          (values (encode-basis 'tensor-train kept
+                                (loop for k below size
+                                      collect (loop for j below size collect (if (= j k) 1 0))))
+                  (%matrix size size (lambda (i j) (aref (aref on-cut i j) 0 0))))))))
 
 (defmethod tensor-basis ((first tensor-train) (second tensor-train))
   "One train after the other. The right index of FIRST becomes the number of

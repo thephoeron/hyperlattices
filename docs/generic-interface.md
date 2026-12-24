@@ -163,7 +163,7 @@ both.
 | --- | --- |
 | `make-probabilistic-hyperlattice` *hyperlattice* *probability* `&key` *reading* *check* | [`hyperlattice`](probabilistic-hyperlattice.md), [`lattice`](probabilistic-hyperlattice.md) |
 | `hyper-valuation-p` *hyperlattice* *probability* `&key` *reading* | [`hyperlattice`](probabilistic-hyperlattice.md) |
-| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `probability` *structure* *x* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `probabilities` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md) |
 | `probability-reading` *structure* | [`probabilistic-hyperlattice`](probabilistic-hyperlattice.md) |
 
@@ -182,8 +182,8 @@ structure is a quantum measure structure, so the first six apply to both.
 | `interference` *structure* `&rest` *elements* | [`quantum-measure-hyperlattice`](quantum-measure.md) |
 | `make-decoherence-hyperlattice` *hyperlattice* *functional* `&key` *check* | [`hyperlattice`](quantum-measure.md) |
 | `decoherence-functional-p` *hyperlattice* *functional* | [`hyperlattice`](quantum-measure.md) |
-| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
-| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `decoherence` *structure* *x* *y* | [`decoherence-hyperlattice`](quantum-measure.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `strongly-positive-p` *structure* | [`decoherence-hyperlattice`](quantum-measure.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md) |
 
 ## Ortholattices
 
@@ -207,8 +207,8 @@ Documented on [orthomodular hyperlattices](orthomodular-hyperlattice.md).
 | Generic function | Methods on |
 | --- | --- |
 | `make-orthomodular-hyperlattice` *hyperlattice* *orthocomplement* `&key` *check* | [`hyperlattice`](orthomodular-hyperlattice.md), [`lattice`](orthomodular-hyperlattice.md) |
-| `superposition-hyperlattice` *lattice* `&key` *check* | [`lattice`](orthomodular-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md) |
-| `meet-lattice` *structure* | [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-hyperlattice`](projection-hyperlattice.md) |
+| `superposition-hyperlattice` *lattice* `&key` *check* | [`lattice`](orthomodular-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md) |
+| `meet-lattice` *structure* | [`orthomodular-hyperlattice`](orthomodular-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-lattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`orthomodular-lattice`](orthomodular-hyperlattice.md), [`quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`projection-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md) |
 
 ## Quantum lattices
 
@@ -222,10 +222,10 @@ Documented on [quantum lattices](quantum-lattice.md). `probability` and
 | `state-p` *lattice* *state* | [`orthomodular-lattice`](quantum-lattice.md), [`orthomodular-hyperlattice`](quantum-hyperlattice.md) |
 | `find-state` *lattice* | [`orthomodular-lattice`](quantum-lattice.md) |
 | `estimate-state` *lattice* *contexts* | [`orthomodular-lattice`](quantum-lattice.md) |
-| `mix-states` *first* *second* *weight* | [`quantum-hyperlattice`](quantum-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `mix-states` *first* *second* *weight* | [`quantum-hyperlattice`](quantum-hyperlattice.md), [`quantum-lattice`](quantum-lattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `make-decoherence-quantum-lattice` *lattice* *functional* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
 | `born-lattice` *lattice* *projectors* *density* `&key` *check* | [`orthomodular-lattice`](quantum-lattice.md) |
-| `conditional-quasiprobability` *structure* *x* *given* | [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) |
+| `conditional-quasiprobability` *structure* *x* *given* | [`decoherence-quantum-hyperlattice`](quantum-hyperlattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md) |
 | `representing-density-matrix` *lattice* *projectors* | [`quantum-lattice`](quantum-lattice.md), [`decoherence-quantum-lattice`](quantum-lattice.md) |
 
 ## Quantum hyperlattices
@@ -283,15 +283,15 @@ functions above that apply to them.
 | `write-element` *structure* *element* *sink* | [`projection-structure`](projection-hyperlattice.md) |
 | `read-element` *structure* *source* | [`projection-structure`](projection-hyperlattice.md) |
 | `make-projection-quantum-hyperlattice` *structure* *state* | [`projection-structure`](projection-hyperlattice.md) |
-| `density-matrix` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
-| `state-support` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
-| `purity` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
-| `equal-states-p` *first* *second* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
-| `conditional-state` *structure* *given* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `density-matrix` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md) |
+| `state-support` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md) |
+| `purity` *structure* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md) |
+| `equal-states-p` *first* *second* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md) |
+| `conditional-state` *structure* *given* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md) |
 | `tensor-product` *first* *second* | two of [`projection-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection`](projection-hyperlattice.md) |
-| `reduced-state` *structure* *positions* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
-| `draw-values` *structure* *positions* *number* *split* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
-| `schmidt-ranks` *object* | [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `reduced-state` *structure* *positions* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md) |
+| `draw-values` *structure* *positions* *number* *split* | [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md) |
+| `schmidt-ranks` *object* | [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md), [`root-two-quantum-lattice`](projection-hyperlattice.md) |
 | `make-projection-index` *structure* | [`projection-structure`](projection-hyperlattice.md) |
 | `store-element` *index* *x* | [`projection-index`](projection-hyperlattice.md) |
 | `stored-position` *index* *x* | [`projection-index`](projection-hyperlattice.md) |
@@ -305,12 +305,32 @@ Documented on [linear maps](linear-map.md).
 | Generic function | Methods on |
 | --- | --- |
 | `make-linear-map` *factors* *terms* | `integer`, `list` |
-| `linear-map-terms` *map* | [`linear-map`](linear-map.md) |
-| `unitary-factor` *map* | [`linear-map`](linear-map.md) |
-| `place-linear-map` *map* *positions* *factors* | [`linear-map`](linear-map.md) |
+| `linear-map-terms` *map* | [`linear-map`](linear-map.md), [`root-two-map`](linear-map.md) |
+| `unitary-factor` *map* | [`linear-map`](linear-map.md), [`root-two-map`](linear-map.md) |
+| `place-linear-map` *map* *positions* *factors* | [`linear-map`](linear-map.md), [`root-two-map`](linear-map.md) |
 | `transform-basis` *map* *basis* | [`linear-map`](linear-map.md) and [`tensor-train`](tensor-train.md) |
-| `transform` *map* *object* | [`linear-map`](linear-map.md), and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection-quantum-lattice`](projection-hyperlattice.md) |
-| `transform-in-turn` *maps* *object* | `list`, and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md) or [`projection-quantum-lattice`](projection-hyperlattice.md) |
+| `transform` *map* *object* | [`linear-map`](linear-map.md) or [`root-two-map`](linear-map.md), and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md) or [`root-two-quantum-lattice`](projection-hyperlattice.md) |
+| `transform-in-turn` *maps* *object* | `list`, and [`projection`](projection-hyperlattice.md), [`projection-quantum-hyperlattice`](projection-hyperlattice.md), [`projection-quantum-lattice`](projection-hyperlattice.md), [`root-two-quantum-hyperlattice`](projection-hyperlattice.md) or [`root-two-quantum-lattice`](projection-hyperlattice.md) |
+
+## Exact numbers
+
+Documented on [exact numbers with √2](root-two.md). Each has methods on `number` and on
+[`root-two-number`](root-two.md), and a function of two numbers takes any two of them.
+
+| Generic function | Methods on |
+| --- | --- |
+| `exact-rational-part` *number* | `number`, [`root-two-number`](root-two.md) |
+| `exact-root-part` *number* | `number`, [`root-two-number`](root-two.md) |
+| `exact-sum` *x* *y* | `number`, [`root-two-number`](root-two.md) |
+| `exact-difference` *x* *y* | `number`, [`root-two-number`](root-two.md) |
+| `exact-product` *x* *y* | `number`, [`root-two-number`](root-two.md) |
+| `exact-quotient` *x* *y* | `number`, [`root-two-number`](root-two.md) |
+| `exact-conjugate` *x* | `number`, [`root-two-number`](root-two.md) |
+| `exact-equal-p` *x* *y* | `number`, [`root-two-number`](root-two.md) |
+| `exact-sign` *x* | `number`, [`root-two-number`](root-two.md) |
+| `exact-less-p` *x* *y* | `number`, [`root-two-number`](root-two.md) |
+| `exact-floor` *x* | `number`, [`root-two-number`](root-two.md) |
+| `exact-float` *x* `&optional` *prototype* | `number`, [`root-two-number`](root-two.md) |
 
 ## Direct products
 

@@ -149,7 +149,7 @@ for MAP."
   (%check-positions map positions (coerce factors 'simple-vector))
   (let ((placed (make-instance 'linear-map
                                :factors (copy-list factors)
-                               :terms (%placed-terms map positions))))
+                               :terms (%placed-terms (linear-map-terms map) positions))))
     (setf (slot-value placed 'unitary-factor) (unitary-factor map))
     placed))
 
@@ -175,23 +175,23 @@ with the dimensions of the factors of MAP."
             do (hl-error "The factor at ~D has the dimension ~D, not ~D as in ~S."
                          position (svref factors position) d map))))
 
-(defun %placed-terms (map positions)
-  "The terms of MAP with its factors at POSITIONS. The matrices are shared."
-  (loop for term in (linear-map-terms map)
+(defun %placed-terms (terms positions)
+  "TERMS of a map with its factors at POSITIONS. The matrices are shared."
+  (loop for term in terms
         collect (loop for (place . matrix) in term
                       collect (cons (nth place positions) matrix))))
 
-(defun %check-maps (maps object)
-  "Signal an error unless MAPS is a list of maps in turn on the factors of OBJECT."
+(defun %check-maps (maps object &optional (type 'linear-map))
+  "Signal an error unless MAPS is a list of maps in turn, each of TYPE, on the factors of OBJECT."
   (unless (proper-list-p maps)
     (hl-error "~S is no list of linear maps." maps))
   (let* ((dimensions (factor-dimensions object))
          (factors (coerce dimensions 'simple-vector)))
     (dolist (map maps)
-      (cond ((typep map 'linear-map)
+      (cond ((typep map type)
              (unless (equal (factor-dimensions map) dimensions)
                (hl-error "~S does not act on the space of ~S." map object)))
-            ((and (consp map) (typep (first map) 'linear-map))
+            ((and (consp map) (typep (first map) type))
              (%check-positions (first map) (rest map) factors))
             (t (hl-error "~S is no linear map, nor a list of one and positions." map))))))
 

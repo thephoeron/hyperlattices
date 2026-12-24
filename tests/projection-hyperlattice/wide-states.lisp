@@ -383,6 +383,30 @@ one signals HYPERLATTICE-ERROR."
               (expect-equal same-weight weight)
               (expect (equal-states-p same after))))))))
 
+(deftest neighbours-of-different-dimensions
+    (:suite maps-in-turn
+     :claim "One matrix can be the core of two neighbours whose factors have different dimensions, such as 1 and 3, and maps in turn still take the state where whole matrices take it. 2.3.0 signalled an error for 10 of these 94 states")
+  (dotimes (seed 150)
+    (let* ((prng (make-prng seed))
+           (factors '(3 1 3 2))
+           (mixture (drawn-mixture prng 18))
+           (terms (loop repeat 3
+                        collect (if (evenp seed)
+                                    (drawn-gate-terms prng factors)
+                                    (drawn-terms prng factors))))
+           (density (mixture-matrix mixture)))
+      (dolist (one terms)
+        (let ((whole (whole-matrix factors one)))
+          (setf density (times whole (times density (adjoint-of whole))))))
+      (unless (zerop (matrix-trace density))
+        (expect (matrix-equal-p
+                 (scaled density (/ (matrix-trace density)))
+                 (density-matrix
+                  (transform-in-turn
+                   (loop for one in terms collect (make-linear-map factors one))
+                   (make-projection-quantum-hyperlattice (make-projection-hyperlattice factors)
+                                                         mixture)))))))))
+
 (deftest check-events-in-turn
     (:suite maps-in-turn :trials 240 :evidence (:max-failure-rate 1/40)
      :claim "Drawn multiples of unitary maps in turn take an event to the image that TRANSFORM gives for one after another, and a map that is none is refused")
