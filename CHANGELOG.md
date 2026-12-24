@@ -4,6 +4,50 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - UNRELEASED
+
+Roadmap milestone "Many measurements of one state". No exported name, package, class relation
+or result of 2.3.0 has changed.
+
+### Added
+
+- `draw-values`, what a number of measurements of chosen factors find, each in the same state,
+  as the lists of values that are found and how many times each is. The caller gives the
+  function that draws, so the library still has no chance in it.
+
+### Documentation and tests
+
+- The exact share of each list of values against the density matrix, for drawn states, pure and
+  mixed, in two encodings, and draws from 3,000 qubits.
+
+## [2.3.0] - UNRELEASED
+
+Roadmap milestone "Many maps in one call". No exported name, package, class relation or
+result of 2.2.1 has changed.
+
+### Added
+
+- `transform-in-turn`, the image of an event or a structure with a state under a list of
+  linear maps, one after another. A map may be given with the positions of its factors, as
+  for `place-linear-map`, and then no map is made for the whole space. Maps of one matrix
+  each are joined into one, and so are controlled gates that share their control or their
+  target.
+
+### Changed
+
+- `transform` changes each core by itself for a product of invertible matrices, since no cut
+  changes then.
+- What `transform-in-turn` does to the time, on one machine with SBCL 2.6.11, against
+  `transform` for one map after another with the maps ready, for the sequences in
+  `tests/tools/map-times.lisp`: a half to a tenth on 64 and 256 qubits, and three
+  quarters on 8 to 14 qubits, where the matrices are most of the work.
+
+### Documentation and tests
+
+- Up to 24 drawn maps in turn on 12 to 40 qubits against tables of the entries that are not 0,
+  and against `transform`, in two encodings. The maps that others are joined to, against the
+  products of whole matrices.
+
 ## [2.2.1] - UNRELEASED
 
 Roadmap milestone "Faster linear maps". The same results as 2.2.0, number for number, in less

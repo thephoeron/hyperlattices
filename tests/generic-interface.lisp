@@ -319,6 +319,8 @@
           hyperlattices:projection-structure)))
     (hyperlattices:reduced-state (structure positions)
      ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+    (hyperlattices:draw-values (structure positions number split)
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:schmidt-ranks (object)
      ((or hyperlattices:projection
           hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
@@ -334,6 +336,10 @@
      (hyperlattices:linear-map hyperlattices:tensor-train))
     (hyperlattices:transform (map object)
      (hyperlattices:linear-map
+      (or hyperlattices:projection
+          hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+    (hyperlattices:transform-in-turn (maps object)
+     (common-lisp:list
       (or hyperlattices:projection
           hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice))))
   "Every generic function with a method on T, with its lambda list and the
@@ -359,6 +365,7 @@ file tests."
         (array (make-array '(1 1) :initial-element 1)))))
   (ecase (first-type type)
     (integer 2)
+    (list (list (sample-of 'hyperlattices:linear-map)))
     (hyperlattices:linear-map (hyperlattices:make-linear-map 2 '(())))
     (hyperlattices:tensor-train (hyperlattices:encode-basis 'hyperlattices:tensor-train '(2) '((1 0))))
     (hyperlattices:projection (hyperlattices:top (sample-of 'hyperlattices:projection-hyperlattice)))
@@ -406,7 +413,7 @@ none above it a number or a name that is no instance."
   (when (consp (first-type type))
     (return-from near-miss 'no-such-name))
   (ecase (first-type type)
-    (integer 5/2)
+    ((integer list) 5/2)
     ((hyperlattices:hyperstructure hyperlattices:finite-hyperstructure hyperlattices:tensor-train
       hyperlattices:linear-map
       hyperlattices:projection hyperlattices:projection-structure hyperlattices:projection-index)

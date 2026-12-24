@@ -419,6 +419,49 @@ factors at a time, so the cost depends on the cuts and not on the dimension.
 For one qubit among many, ask the reduced state: *p* ⊗ 1 on 64 qubits has a rank
 of 2⁶³ and can't be kept.
 
+### `draw-values` *structure positions number split*
+
+What *number* measurements find, each of them in the state of *structure*, when each looks at
+the value of every factor at *positions*, an increasing list counted from 0. The values 0, 1
+and so on stand for the basis vectors of a factor. The result is a list of conses of a list of
+values and of how many measurements found it, in increasing order. The structure keeps its
+state.
+
+No chance is in the library, so *split* brings it. It is a function of a positive integer *n*
+and a list of probabilities, exact and with the sum 1, and returns how many of *n* independent
+draws find each value. This one takes the exact share of each value, which works when these
+are whole numbers, and shows the probabilities:
+
+```lisp
+(defun exact-shares (n probabilities)
+  "The part of N for each of PROBABILITIES."
+  (loop for p in probabilities collect (* n p)))
+
+(draw-values *bell* '(0 1) 1000 #'exact-shares)     ; => (((0 0) . 500) ((1 1) . 500))
+(draw-values *ghz-state* '(5 40) 10 #'exact-shares)  ; => (((0 0) . 5) ((1 1) . 5))
+```
+
+and this one draws, for any number of values:
+
+```lisp
+(defun drawn-shares (n probabilities)
+  "How many of N draws with RANDOM find each value of PROBABILITIES."
+  (let ((counts (make-list (length probabilities) :initial-element 0))
+        (common (reduce #'lcm probabilities :key #'denominator)))
+    (loop repeat n
+          do (loop with left = (random common)
+                   for p in probabilities
+                   for k from 0
+                   do (decf left (* common p))
+                   when (minusp left) do (incf (nth k counts)) and return nil))
+    counts))
+
+(reduce #'+ (draw-values *bell* '(0 1) 1000 #'drawn-shares) :key #'cdr)  ; => 1000
+```
+
+*split* is called only where more than one value is possible, for the first factor first. A
+thousand measurements that all find the same are as much work as one.
+
 ### `schmidt-ranks` *object*
 
 For a pure state or a ray, the Schmidt rank at the cut after each factor but the

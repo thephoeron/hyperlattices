@@ -138,6 +138,32 @@ that of [`conditional-state`](projection-hyperlattice.md):
 ;; signals SIMPLE-HYPERLATTICE-ERROR: #<LINEAR-MAP on 2^2, 1 term> takes the state of #<PROJECTION-QUANTUM-HYPERLATTICE on 2^2 with a state of rank 1> to 0.
 ```
 
+### `transform-in-turn` *maps object*
+
+The image of *object* under each of the list *maps*, one after another, the first of them
+first. The result is that of `transform` for one map after another, in less time when there
+are many. For a structure with a state the second value is the product of the traces, which
+is tr(K R K\*) for the product K of all *maps*. No maps leave *object* as it is.
+
+An element of *maps* is a linear map on the whole space of *object*, or a list of a linear
+map on fewer factors and the position of each of them. The list stands for the map that
+`place-linear-map` makes, and nothing is made. So a circuit is short to write:
+
+```lisp
+(defparameter *one-h* (make-linear-map 2 (list (list (cons 0 #2A((1 1) (1 -1)))))))
+(defparameter *four* (make-projection-hyperlattice '(2 2 2 2)))
+(multiple-value-list
+ (transform-in-turn (list (list *one-h* 0) (list *controlled-x* 0 1)
+                          (list *controlled-x* 1 2) (list *controlled-x* 2 3))
+                    (make-projection-quantum-hyperlattice
+                     *four* (product-vector *four* '((1 0) (1 0) (1 0) (1 0))))))
+;; => (#<PROJECTION-QUANTUM-HYPERLATTICE on 2^4 with a state of rank 1> 2)
+```
+
+Something else in the list, a map on another space and maps that take the state to 0 signal
+[`hyperlattice-error`](conditions.md). So does a projection for *object* when one of *maps*
+has no `unitary-factor`.
+
 ### `transform-basis` *map basis*
 
 The images of the vectors of *basis*, an encoded basis such as a
@@ -237,24 +263,32 @@ has the proof that nothing is missed.
 of the work. `transform` asks for that number, and it is kept with the map and with every
 map placed from it. The table has the milliseconds for a whole sequence of maps, the
 middle one of three runs on one machine with SBCL 2.6.11, from
-`tests/tools/map-times.lisp`. The first two columns have a new map for each step, and the last
-two each kind of map made once and placed:
+`tests/tools/map-times.lisp`. The first two columns have a new map for each step, the next
+two each kind of map made once and placed, and the last one the same kinds in one call of
+`transform-in-turn`:
 
-| Sequence | Maps | 2.2.0, new | 2.2.1, new | 2.2.0, placed | 2.2.1, placed |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Bell pair, 2 qubits | 2 | 0.10 | 0.08 | 0.009 | 0.007 |
-| GHZ state, 64 qubits | 64 | 4.9 | 4.1 | 0.56 | 0.46 |
-| Line cluster, 64 qubits | 127 | 5.2 | 5.3 | 0.85 | 0.91 |
-| The same, then \|0⟩ found on each | 191 | 9.7 | 8.8 | 3.6 | 3.5 |
-| Hadamard, Z and Hadamard on each of 64 qubits | 192 | 5.0 | 3.7 | 2.2 | 1.1 |
-| Drawn maps, 8 qubits | 48 | 4.8 | 4.1 | 2.5 | 1.9 |
-| Drawn maps, 10 qubits | 50 | 3.5 | 3.0 | 1.5 | 1.2 |
-| GHZ state, 256 qubits, with every X controlled by the first | 256 | 160 | 21 | 139 | 5.4 |
-| Drawn maps, 14 qubits | 84 | 16.1 | 11.0 | 11.9 | 7.4 |
+| Sequence | Maps | 2.2.0, new | 2.3.0, new | 2.2.0, placed | 2.3.0, placed | 2.3.0, in turn |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bell pair, 2 qubits | 2 | 0.10 | 0.08 | 0.009 | 0.005 | 0.003 |
+| GHZ state, 64 qubits | 64 | 4.9 | 4.0 | 0.56 | 0.41 | 0.17 |
+| Line cluster, 64 qubits | 127 | 5.2 | 5.4 | 0.85 | 0.74 | 0.18 |
+| The same, then \|0⟩ found on each | 191 | 9.7 | 8.0 | 3.6 | 3.2 | 0.32 |
+| Hadamard, Z and Hadamard on each of 64 qubits | 192 | 5.0 | 3.4 | 2.2 | 0.90 | 0.09 |
+| Drawn maps, 8 qubits | 48 | 4.8 | 4.0 | 2.5 | 1.8 | 1.3 |
+| Drawn maps, 10 qubits | 50 | 3.5 | 3.3 | 1.5 | 1.1 | 0.77 |
+| GHZ state, 256 qubits, with every X controlled by the first | 256 | 160 | 22 | 139 | 4.9 | 0.41 |
+| Drawn maps, 14 qubits | 84 | 16.1 | 10.9 | 11.9 | 7.3 | 5.6 |
 
-2.2.1 does the step between two far qubits once when all the qubits between them have
+The library does the step between two far qubits once when all the qubits between them have
 equal cores, and adds fractions as whole numbers. The more qubits lie between, and the larger
 the cuts are, the more that saves.
+
+**Give many maps at once.** `transform` puts the cores of the state into a vector, and makes
+a new state of it, for each map. `transform-in-turn` does that once for all of them. On many
+qubits that is most of the work. It also joins maps, where the joined map has no more terms
+than each of them: maps of one matrix each, and controlled gates that share their control or
+their target. So a hundred controlled X with one control cross the qubits between them as
+one map. A map is joined past others only when it shares no factor with them.
 
 ## An encoding of your own
 

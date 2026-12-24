@@ -1284,6 +1284,23 @@ anything of the rest.")
                         '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
 
+(defgeneric draw-values (structure positions number split)
+  (:documentation "What NUMBER measurements find, each of them in the state of STRUCTURE, when each
+looks at the value of every factor at POSITIONS, an increasing list of numbers counted from 0:
+the values 0, 1 and so on stand for the basis vectors of a factor. Returns a fresh list of
+conses (VALUES . COUNT), one for each list of values that is found, in increasing order, with
+how many of the measurements find it. STRUCTURE keeps its state.
+No chance is in the library. SPLIT is a function of a positive integer N and a list of
+probabilities, which add up to 1. It decides how many of N independent draws find each of as
+many values, and returns the list of these numbers. It is called only where more than one value
+is possible, for the first factor first. Signals HYPERLATTICE-ERROR for wrong POSITIONS and for
+an answer of SPLIT that can't be.")
+  (:method (structure positions number split)
+    (declare (ignore positions number split))
+    (%no-method-applies 'draw-values (list structure)
+                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+
 (defgeneric schmidt-ranks (object)
   (:documentation "For a pure state or a projection of rank 1, the Schmidt rank at the cut after
 each factor but the last: the least number of product vectors, one part on each
@@ -1351,6 +1368,22 @@ that K takes to 0.")
   (:method (map object)
     (%no-method-applies 'transform (list map object)
                         '(hyperlattices/linear-map:linear-map
+                          (or hyperlattices/projection-hyperlattice:projection
+                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+
+(defgeneric transform-in-turn (maps object)
+  (:documentation "The image of OBJECT under each of the list MAPS, one after another, the first
+of them first. It is what TRANSFORM gives for one map after another, in less time when there
+are many. An element of MAPS is a linear map on the whole space of OBJECT, or a list (MAP
+POSITION ...) of a linear map on fewer factors and of the position of each of them, for the map
+that PLACE-LINEAR-MAP makes. For a structure with a state the second value is the product of
+the traces, which is the trace of K R K* for the product K of all MAPS. Signals
+HYPERLATTICE-ERROR for a projection when one of MAPS has no UNITARY-FACTOR, and for a state that
+MAPS take to 0.")
+  (:method (maps object)
+    (%no-method-applies 'transform-in-turn (list maps object)
+                        '(list
                           (or hyperlattices/projection-hyperlattice:projection
                               hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))

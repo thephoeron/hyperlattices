@@ -29,7 +29,7 @@
 encoding answers."
   (append '(required-axioms operation-set operation-index operation-member-p related-p
             encoded-leq encoded-in-join-p encoded-join-set encoded-meet-set encoded-join
-            encoded-meet %with-joins lattice-join-operation %canonical-image)
+            encoded-meet %with-joins lattice-join-operation %canonical-image %canonical-image-in-turn)
         (loop for s being the external-symbols of :hyperlattices/generic-interface
               when (typep (and (fboundp s) (fdefinition s)) 'generic-function) collect s)))
 
@@ -812,12 +812,12 @@ system, which puts back each method and function a break redefined."
        part)
      (refusals-of-linear-maps))
     ("a map that loses rank changes no core after the last it touches"
-     (let ((right (fdefinition 'hyperlattices/tensor-train::%canonical-cores)))
-       (defun hyperlattices/tensor-train::%canonical-cores (cores factors terms first last)
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%from-left)))
+       (defun hyperlattices/tensor-train::%from-left (cores factors touched count first last)
          (let* ((part (subseq cores 0 (1+ last)))
-                (change (funcall right part factors terms first last)))
+                (end (funcall right part factors touched count first last)))
            (replace cores part)
-           change)))
+           end)))
      (check-canonical-images check-states-core-by-core far-cuts-shrink))
     ("nothing is handed on past the first core that a map touches"
      (let ((right (fdefinition 'hyperlattices/tensor-train::%from-right)))
@@ -828,10 +828,124 @@ system, which puts back each method and function a break redefined."
            nil)))
      (check-canonical-images check-states-core-by-core gates-of-one-and-two-qubits))
     ("a map touches only what its first term touches"
-     (let ((right (fdefinition 'hyperlattices/tensor-train::%touched-range)))
-       (defun hyperlattices/tensor-train::%touched-range (terms)
-         (funcall right (list (or (find-if-not #'null terms) '())))))
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%touch)))
+       (defun hyperlattices/tensor-train::%touch (touched terms)
+         (multiple-value-bind (first last) (funcall right touched terms)
+           (let ((places (mapcar #'car (or (find-if-not #'null terms) '((0))))))
+             (loop for q from first to last
+                   unless (<= (reduce #'min places) q (reduce #'max places))
+                     do (setf (svref touched q) nil))
+             (values (reduce #'min places) (reduce #'max places))))))
      (check-canonical-images check-states-under-a-map))
+    ("the matrices of one map stay for the next"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%canonical-cores)))
+       (defun hyperlattices/tensor-train::%canonical-cores (cores factors touched terms invertible-p)
+         (let ((copy (copy-seq touched)))
+           (prog1 (funcall right cores factors copy terms invertible-p)
+             (dolist (term terms)
+               (loop for (q . matrix) in term
+                     do (setf (svref touched q) (loop for nil in terms collect matrix))))))))
+     (check-maps-in-turn-on-many-qubits))
+    ("every single product is taken for an invertible one"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%canonical-cores)))
+       (defun hyperlattices/tensor-train::%canonical-cores (cores factors touched terms invertible-p)
+         (declare (ignore invertible-p))
+         (funcall right cores factors touched terms t)))
+     (check-canonical-images check-maps-in-turn-on-many-qubits))
+    ("maps in turn go last one first"
+     (defmethod transform-in-turn :around ((maps list) object)
+       (if (ignore-errors (list-length maps)) (call-next-method (reverse maps) object) (call-next-method)))
+     (check-maps-in-turn-on-many-qubits check-events-in-turn a-circuit-in-turn))
+    ("maps in turn leave the density matrix on the support as it was"
+     (defmethod %canonical-image-in-turn :around (maps basis)
+       (values (call-next-method) (mapcar (constantly nil) maps)))
+     (check-maps-in-turn-on-many-qubits check-maps-in-turn-in-another-encoding))
+    ("maps in turn forget the trace of a map that has no unitary factor"
+     (defmethod transform-in-turn :around ((maps list) (object hyperlattices/projection-hyperlattice:projection-structure))
+       (multiple-value-bind (state trace) (call-next-method)
+         (values state (if (every #'%placed-factor maps) trace 1))))
+     (check-maps-in-turn-on-many-qubits))
+    ("the positions of a map in turn are put in order"
+     (let ((right (fdefinition '%joined-maps)))
+       (defun %joined-maps (maps factors)
+         (funcall right (loop for map in maps
+                              collect (if (consp map) (cons (first map) (sort (copy-list (rest map)) #'<)) map))
+                  factors)))
+     (check-maps-in-turn-on-many-qubits check-joined-maps))
+    ("a star points to its first legs though a layer follows them"
+     (let ((right (fdefinition 'hyperlattices/linear-map::%join-hubs)))
+       (defun hyperlattices/linear-map::%join-hubs (joiner hubs factor place-of)
+         (funcall right joiner hubs factor place-of)
+         (loop for group across (hyperlattices/linear-map::joiner-groups joiner)
+               when (and (eq :star (first group)) (null (rest (second group))))
+                 do (loop for part in (hyperlattices/linear-map::hub-legs (first (second group)))
+                          do (setf (svref (hyperlattices/linear-map::joiner-parts joiner) (car part)) part)))))
+     (check-joined-maps))
+    ("two stars are joined whatever the matrix of their hub"
+     (let ((right (fdefinition 'hyperlattices/linear-map::%joined-hub)))
+       (defun hyperlattices/linear-map::%joined-hub (hub other place-of old-part)
+         (funcall right hub
+                  (make-instance 'hyperlattices/linear-map::hub
+                                 :place (hyperlattices/linear-map::hub-place other)
+                                 :projection (hyperlattices/linear-map::hub-projection hub)
+                                 :rest (hyperlattices/linear-map::hub-rest hub)
+                                 :legs (hyperlattices/linear-map::hub-legs other))
+                  place-of old-part)))
+     (check-joined-maps))
+    ("a matrix goes into a layer before the one that is there"
+     (let ((right (fdefinition 'hyperlattices/linear-map::%join-matrix)))
+       (defun hyperlattices/linear-map::%join-matrix (joiner place matrix)
+         (let* ((parts (hyperlattices/linear-map::joiner-parts joiner))
+                (number (svref (hyperlattices/linear-map::joiner-last-groups joiner) place))
+                (group (and (<= 0 number) (aref (hyperlattices/linear-map::joiner-groups joiner) number))))
+           (if (and group (eq :layer (first group)))
+               (setf (cdr (svref parts place))
+                     (hyperlattices/matrices:%product (cdr (svref parts place)) matrix))
+               (funcall right joiner place matrix)))))
+     (check-joined-maps))
+    ("nothing is joined"
+     (defun hyperlattices/linear-map::%joined-hub (&rest arguments)
+       (declare (ignore arguments))
+       nil)
+     (what-is-joined))
+    ("the positions of a map in turn are not checked"
+     (defun %check-maps (maps object)
+       (declare (ignore maps object)))
+     (refusals-of-maps-in-turn))
+    ("SPLIT is asked where only one value is possible"
+     (defun %split-number (number weights split)
+       (let ((total (reduce #'+ weights)))
+         (funcall split number (loop for weight in weights collect (/ weight total)))))
+     (check-what-a-split-is-asked draws-on-many-factors refusals-of-draws))
+    ("the numbers of draws go to the values the other way round"
+     (let ((right (fdefinition '%split-number)))
+       (defun %split-number (number weights split)
+         (reverse (funcall right number weights split))))
+     (check-draws-against-the-density-matrix draws-on-many-factors))
+    ("the coherences between the vectors of a mixture have the wrong sign of i"
+     (let ((right (fdefinition '%weight-on)))
+       (defun %weight-on (weights products)
+         (funcall right (hyperlattices/matrices:%adjoint weights)
+                  (hyperlattices/matrices:%matrix (array-dimension products 0) (array-dimension products 1)
+                                                  (lambda (i j) (aref products j i))))))
+     (check-draws-against-the-density-matrix))
+    ("a factor that nobody looks at keeps its coherences"
+     (defun hyperlattices/tensor-train::%on-both-values (weights d)
+       (let ((size (* d (array-dimension weights 0))))
+         (hyperlattices/matrices:%matrix size size (lambda (i j) (aref weights (floor i d) (floor j d))))))
+     (check-draws-against-the-density-matrix draws-on-many-factors))
+    ("the operator on fewer rows is forgotten"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%fewest-rows)))
+       (defun hyperlattices/tensor-train::%fewest-rows (rows weights)
+         (multiple-value-bind (new operator) (funcall right rows weights)
+           (values new (if (eq new rows) operator (hyperlattices/tensor-train::%unit-matrix (array-dimension new 1)))))))
+     (check-draws-against-the-density-matrix))
+    ("the factors to the right don't count"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%products-to-the-right)))
+       (defun hyperlattices/tensor-train::%products-to-the-right (cores factors)
+         (loop for products in (funcall right cores factors)
+               collect (hyperlattices/tensor-train::%unit-matrix (array-dimension products 0)))))
+     (check-draws-against-the-density-matrix))
     ("the terms of a sum mix between the factors it touches"
      (let ((right (fdefinition 'hyperlattices/tensor-train::%side-by-side)))
        (defun hyperlattices/tensor-train::%side-by-side (parts d)
