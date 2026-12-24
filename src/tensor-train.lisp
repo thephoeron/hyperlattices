@@ -783,19 +783,27 @@ until the last one, where it chooses the right index."
         sum (ash (logand octet 127) shift)
         while (> octet 127)))
 
+(defun %write-integer (n sink)
+  "Send the integer N, its sign in the lowest bit."
+  (%write-natural (if (minusp n) (1- (* -2 n)) (* 2 n)) sink))
+
+(defun %read-integer (source)
+  "The integer that %WRITE-INTEGER sent, from SOURCE."
+  (let ((n (%read-natural source)))
+    (if (oddp n) (- (/ (1+ n) 2)) (/ n 2))))
+
 (defun %write-rational (x sink)
-  "Send the numerator of X, its sign in the lowest bit, and the denominator."
-  (let ((n (numerator x)))
-    (%write-natural (if (minusp n) (1- (* -2 n)) (* 2 n)) sink)
-    (%write-natural (denominator x) sink)))
+  "Send the numerator of X and the denominator."
+  (%write-integer (numerator x) sink)
+  (%write-natural (denominator x) sink))
 
 (defun %read-rational (source)
   "The rational that %WRITE-RATIONAL sent, from SOURCE."
-  (let ((n (%read-natural source))
+  (let ((numerator (%read-integer source))
         (denominator (%read-natural source)))
     (when (zerop denominator)
-      (hl-error "The stream of a tensor train has a denominator of 0."))
-    (/ (if (oddp n) (- (/ (1+ n) 2)) (/ n 2)) denominator)))
+      (hl-error "The stream of a basis has a denominator of 0."))
+    (/ numerator denominator)))
 
 (defparameter *tensor-train-format* 1
   "The number of the stream format of tensor trains, sent first.")

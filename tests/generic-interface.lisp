@@ -23,7 +23,8 @@
     :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure
     :hyperlattices/orthomodular-hyperlattice :hyperlattices/ortholattice
     :hyperlattices/quantum-hyperlattice :hyperlattices/quantum-lattice
-    :hyperlattices/linear-map :hyperlattices/tensor-train :hyperlattices/projection-hyperlattice)
+    :hyperlattices/linear-map :hyperlattices/tensor-train :hyperlattices/flat-basis
+    :hyperlattices/projection-hyperlattice)
   "The packages whose external symbols HYPERLATTICES re-exports.")
 
 (defparameter *signatures*
@@ -233,36 +234,40 @@
     (hyperlattices:in-join-p (structure z x y)
      (hyperlattices:hyperstructure))
     (hyperlattices:encode-basis (encoding factors vectors)
-     ((member hyperlattices:tensor-train)))
+     ((member hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:encode-product (encoding factors vectors)
-     ((member hyperlattices:tensor-train)))
+     ((member hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:decode-basis (basis)
-     (hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:factor-dimensions (object)
-     ((or hyperlattices:tensor-train
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis
           hyperlattices:linear-map
           hyperlattices:projection
           hyperlattices:projection-structure)))
     (hyperlattices:basis-size (basis)
-     (hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:cut-sizes (basis)
-     (hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:canonical-form (basis)
-     (hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:basis-equal-p (first second)
-     (hyperlattices:tensor-train hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)
+      (or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:append-bases (first second)
-     (hyperlattices:tensor-train hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)
+      (or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:combine-basis (weights basis)
-     ((array * (* *)) hyperlattices:tensor-train))
+     ((array * (* *)) (or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:inner-products (first second)
-     (hyperlattices:tensor-train hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)
+      (or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:tensor-basis (first second)
-     (hyperlattices:tensor-train hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)
+      (or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:write-basis (basis sink)
-     (hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:read-basis (encoding source)
-     ((member hyperlattices:tensor-train)))
+     ((member hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:make-projection-hyperlattice (factors &key encoding)
      ((or integer list)))
     (hyperlattices:make-projection-lattice (factors &key encoding)
@@ -311,7 +316,7 @@
     (hyperlattices:conditional-state (structure given)
      ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
     (hyperlattices:split-basis (basis count)
-     (hyperlattices:tensor-train))
+     ((or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:tensor-product (first second)
      ((or hyperlattices:projection
           hyperlattices:projection-structure)
@@ -333,7 +338,7 @@
     (hyperlattices:place-linear-map (map positions factors)
      (hyperlattices:linear-map))
     (hyperlattices:transform-basis (map basis)
-     (hyperlattices:linear-map hyperlattices:tensor-train))
+     (hyperlattices:linear-map (or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:transform (map object)
      (hyperlattices:linear-map
       (or hyperlattices:projection

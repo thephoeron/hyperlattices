@@ -953,6 +953,14 @@ infinitely many elements too, which JOIN-SET cannot list.")
 ;;; the tensor product of factors of given dimensions. It takes part in every
 ;;; operation on projections and states by specializing these functions.
 
+(defparameter *a-basis*
+  '(or hyperlattices/tensor-train:tensor-train hyperlattices/flat-basis:flat-basis)
+  "The type of an encoded basis, in one of the encodings of this library.")
+
+(defparameter *an-encoding*
+  '(member hyperlattices/tensor-train:tensor-train hyperlattices/flat-basis:flat-basis)
+  "The type of the name of one of them.")
+
 (defgeneric encode-basis (encoding factors vectors)
   (:documentation "The list VECTORS in ENCODING, the name of its class. FACTORS is a list of
 positive integers, the dimensions of the factors from left to right, and each
@@ -961,7 +969,7 @@ the index of the last factor changing fastest. The vectors may be dependent.")
   (:method (encoding factors vectors)
     (declare (ignore factors vectors))
     (%no-method-applies 'encode-basis (list encoding)
-                        '((member hyperlattices/tensor-train:tensor-train)))))
+                        (list *an-encoding*))))
 
 (defgeneric encode-product (encoding factors vectors)
   (:documentation "The one vector in ENCODING that is the tensor product of VECTORS, a list with
@@ -969,12 +977,12 @@ one vector for each of FACTORS. It never lists the entries of the product.")
   (:method (encoding factors vectors)
     (declare (ignore factors vectors))
     (%no-method-applies 'encode-product (list encoding)
-                        '((member hyperlattices/tensor-train:tensor-train)))))
+                        (list *an-encoding*))))
 
 (defgeneric decode-basis (basis)
   (:documentation "A fresh list of the vectors of BASIS, each a list of all its entries.")
   (:method (basis)
-    (%no-method-applies 'decode-basis (list basis) '(hyperlattices/tensor-train:tensor-train))))
+    (%no-method-applies 'decode-basis (list basis) (list *a-basis*))))
 
 (defgeneric factor-dimensions (object)
   (:documentation "The list of the dimensions of the factors of the space of OBJECT, from left to
@@ -982,6 +990,7 @@ right: an encoded basis, a linear map, a projection, or a PROJECTION-HYPERLATTIC
   (:method (object)
     (%no-method-applies 'factor-dimensions (list object)
                         '((or hyperlattices/tensor-train:tensor-train
+                              hyperlattices/flat-basis:flat-basis
                               hyperlattices/linear-map:linear-map
                               hyperlattices/projection-hyperlattice:projection
                               hyperlattices/projection-hyperlattice:projection-structure)))))
@@ -989,50 +998,50 @@ right: an encoded basis, a linear map, a projection, or a PROJECTION-HYPERLATTIC
 (defgeneric basis-size (basis)
   (:documentation "The number of vectors in BASIS.")
   (:method (basis)
-    (%no-method-applies 'basis-size (list basis) '(hyperlattices/tensor-train:tensor-train))))
+    (%no-method-applies 'basis-size (list basis) (list *a-basis*))))
 
 (defgeneric cut-sizes (basis)
   (:documentation "The size of the cut of the tensor train BASIS after each factor but the last.
 In canonical form that is the dimension of the space that the parts to the
 right of the cut span. The entries of the train grow with the square of it.")
   (:method (basis)
-    (%no-method-applies 'cut-sizes (list basis) '(hyperlattices/tensor-train:tensor-train))))
+    (%no-method-applies 'cut-sizes (list basis) (list *a-basis*))))
 
 (defgeneric canonical-form (basis)
   (:documentation "The basis of the span of BASIS that depends on the span alone, so that two
 lists of vectors with the same span have equal canonical forms. Vectors that
 depend on others are dropped.")
   (:method (basis)
-    (%no-method-applies 'canonical-form (list basis) '(hyperlattices/tensor-train:tensor-train))))
+    (%no-method-applies 'canonical-form (list basis) (list *a-basis*))))
 
 (defgeneric basis-equal-p (first second)
   (:documentation "True when FIRST and SECOND, two bases in canonical form, have the same span.")
   (:method (first second)
     (%no-method-applies 'basis-equal-p (list first second)
-                        '(hyperlattices/tensor-train:tensor-train
-                          hyperlattices/tensor-train:tensor-train))))
+                        (list *a-basis*
+                              *a-basis*))))
 
 (defgeneric append-bases (first second)
   (:documentation "The vectors of FIRST followed by those of SECOND, of the same space.")
   (:method (first second)
     (%no-method-applies 'append-bases (list first second)
-                        '(hyperlattices/tensor-train:tensor-train
-                          hyperlattices/tensor-train:tensor-train))))
+                        (list *a-basis*
+                              *a-basis*))))
 
 (defgeneric combine-basis (weights basis)
   (:documentation "One vector for each row of the matrix WEIGHTS: the sum of the vectors of BASIS
 with that row as their weights.")
   (:method (weights basis)
     (%no-method-applies 'combine-basis (list weights basis)
-                        '((array * (* *)) hyperlattices/tensor-train:tensor-train))))
+                        (list '(array * (* *)) *a-basis*))))
 
 (defgeneric inner-products (first second)
   (:documentation "The matrix of the inner products of the vectors of FIRST, one for each row,
 with those of SECOND, conjugate linear in the first.")
   (:method (first second)
     (%no-method-applies 'inner-products (list first second)
-                        '(hyperlattices/tensor-train:tensor-train
-                          hyperlattices/tensor-train:tensor-train))))
+                        (list *a-basis*
+                              *a-basis*))))
 
 (defgeneric tensor-basis (first second)
   (:documentation "The tensor product of each vector of FIRST with each of SECOND, those with the
@@ -1040,14 +1049,14 @@ first vector of FIRST coming first. The factors of FIRST come before those of
 SECOND.")
   (:method (first second)
     (%no-method-applies 'tensor-basis (list first second)
-                        '(hyperlattices/tensor-train:tensor-train
-                          hyperlattices/tensor-train:tensor-train))))
+                        (list *a-basis*
+                              *a-basis*))))
 
 (defgeneric write-basis (basis sink)
   (:documentation "Send BASIS to the function SINK, one octet at a call. Return BASIS.")
   (:method (basis sink)
     (declare (ignore sink))
-    (%no-method-applies 'write-basis (list basis) '(hyperlattices/tensor-train:tensor-train))))
+    (%no-method-applies 'write-basis (list basis) (list *a-basis*))))
 
 (defgeneric read-basis (encoding source)
   (:documentation "The basis in ENCODING that WRITE-BASIS sent, from the function SOURCE, which
@@ -1055,7 +1064,7 @@ returns the next octet at each call.")
   (:method (encoding source)
     (declare (ignore source))
     (%no-method-applies 'read-basis (list encoding)
-                        '((member hyperlattices/tensor-train:tensor-train)))))
+                        (list *an-encoding*))))
 
 ;;; Projection hyperlattices
 
@@ -1256,7 +1265,7 @@ tensor product of vector i R + k of the first with vector k of the second.
 COUNT is at least 1 and less than the number of factors.")
   (:method (basis count)
     (declare (ignore count))
-    (%no-method-applies 'split-basis (list basis) '(hyperlattices/tensor-train:tensor-train))))
+    (%no-method-applies 'split-basis (list basis) (list *a-basis*))))
 
 (defgeneric tensor-product (first second)
   (:documentation "The composite of FIRST and SECOND, with the factors of FIRST before those of
@@ -1354,7 +1363,7 @@ order, in the encoding of BASIS. They need not be in canonical form, nor
 independent. An encoding has a method for its own bases.")
   (:method (map basis)
     (%no-method-applies 'transform-basis (list map basis)
-                        '(hyperlattices/linear-map:linear-map hyperlattices/tensor-train:tensor-train))))
+                        (list 'hyperlattices/linear-map:linear-map *a-basis*))))
 
 (defgeneric transform (map object)
   (:documentation "The image of OBJECT under the linear MAP K.

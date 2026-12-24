@@ -213,6 +213,12 @@ method of its own, but one that sees which parts of BASIS stay can be much faste
               (%solve (inner-products canonical canonical)
                       (inner-products canonical images))))))
 
+(defgeneric %joined-for (basis maps)
+  (:documentation "MAPS, a list of maps in turn, as a list of linear maps on the whole space of BASIS
+that are the same one after another. An encoding needs no method of its own.")
+  (:method (basis maps)
+    (%joined-maps maps (factor-dimensions basis))))
+
 (defgeneric %canonical-image-in-turn (maps basis)
   (:documentation "The canonical form of the images of the vectors of BASIS under each of the list
 MAPS of linear maps, one after another, and the list of the matrix X of %CANONICAL-IMAGE for

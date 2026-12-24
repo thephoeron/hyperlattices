@@ -67,6 +67,8 @@ the axioms, behind one generic interface."
                (:file "joined-maps")
                (:file "draws")
                (:file "tensor-train")
+               (:file "flat-rows")
+               (:file "flat-basis")
                (:module "projection-hyperlattice"
                 :serial t
                 :components ((:file "projection")
@@ -160,6 +162,7 @@ the axioms, behind one generic interface."
                              (:file "linear-maps")
                              (:file "wide-states")
                              (:file "draws")
+                             (:file "flat-basis")
                              (:file "hardening")))
                (:module "encodings"
                 :serial t

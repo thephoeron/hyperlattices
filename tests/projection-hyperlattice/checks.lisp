@@ -8,12 +8,13 @@
 ;;; The checks of ROADMAP.md, milestone 1.6.0, that concern projections alone.
 
 (deftest check-1-the-laws
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "On drawn subspaces the superposition join and the meet satisfy the postulate of 1.5.0 without the word finite, and for associativity the witness of the proof is in both joins")
-  (with-factors ((system (systems 3)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 3)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width spaces) system
-      (let ((h (make-projection-hyperlattice factors))
-            (l (make-projection-lattice factors))
+      (let ((h (make-projection-hyperlattice factors :encoding encoding))
+            (l (make-projection-lattice factors :encoding encoding))
             (prng (make-prng seed)))
         (destructuring-bind (x y w) (mapcar (lambda (space) (projection-onto h space)) spaces)
           (expect (in-join-p h x x x) "x is in x join x")
@@ -54,12 +55,13 @@
                                              (and (in-join-p finite c a b) t)))))))
 
 (deftest check-2-against-echelon-forms
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "On drawn subspaces of up to four factors, tensor trains give the span, meet, orthocomplement, order, commutation, hyperjoin, equality and projector of echelon forms computed without them")
-  (with-factors ((system (systems 3 :max-dimension 16)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 3 :max-dimension 16)))
     (destructuring-bind (factors width spaces) system
-      (let* ((h (make-projection-hyperlattice factors))
-             (l (make-projection-lattice factors))
+      (let* ((h (make-projection-hyperlattice factors :encoding encoding))
+             (l (make-projection-lattice factors :encoding encoding))
              (models (mapcar (lambda (space) (row-echelon space width)) spaces))
              (elements (mapcar (lambda (space) (projection-onto h space)) spaces)))
         (loop for a in models
@@ -90,32 +92,34 @@
                                                  (in-join-p h z x y)))))))))
 
 (deftest check-2-a-round-trip
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "A drawn projection and a drawn list of vectors come back from their streams, a decoded basis is the list it was made from, and the canonical form does not depend on the vectors given")
-  (with-factors ((system (systems 2)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 2)))
     (destructuring-bind (factors width (space other)) system
-      (let* ((h (make-projection-hyperlattice factors))
+      (let* ((h (make-projection-hyperlattice factors :encoding encoding))
              (x (projection-onto h space))
              (octets (octets-of (lambda (sink) (write-element h x sink)))))
         (expect (every (lambda (octet) (typep octet '(unsigned-byte 8))) octets))
         (expect (equal-elements-p h x (read-element h (source-of octets))))
-        (let ((basis (encode-basis 'tensor-train factors other)))
+        (let ((basis (encode-basis encoding factors other)))
           (expect-equal (length other) (basis-size basis))
           (expect-equal other (decode-basis basis))
           (expect-equal other
-                        (decode-basis (read-basis 'tensor-train
+                        (decode-basis (read-basis encoding
                                                   (source-of (octets-of (lambda (sink) (write-basis basis sink)))))))
           (expect (basis-equal-p (canonical-form basis)
-                                 (canonical-form (encode-basis 'tensor-train factors
+                                 (canonical-form (encode-basis encoding factors
                                                                (row-echelon other width))))))))))
 
 (deftest check-2-operations-of-an-encoding
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "Appending, combining, inner products and tensor products of drawn trains are those of the lists of numbers they encode")
-  (with-factors ((system (systems 2 :max-dimension 6)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 2 :max-dimension 6)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width (as bs)) system
-      (let ((a (encode-basis 'tensor-train factors as))
-            (b (encode-basis 'tensor-train factors bs))
+      (let ((a (encode-basis encoding factors as))
+            (b (encode-basis encoding factors bs))
             (prng (make-prng seed)))
         (expect-equal (append as bs) (decode-basis (append-bases a b)))
         (let ((products (inner-products a b)))
@@ -141,13 +145,14 @@
                         (decode-basis product)))))))
 
 (deftest check-2-product-vectors
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "A product vector is the vector of the products of the entries, and a superposition of encoded and listed vectors is their sum")
-  (with-factors ((seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (seed (integers 0 1000000)))
     (let* ((prng (make-prng seed))
            (factors (nth (prng-below prng 8) *factorizations*))
            (width (reduce #'* factors))
-           (h (make-projection-hyperlattice factors))
+           (h (make-projection-hyperlattice factors :encoding encoding))
            (parts (mapcar (lambda (d) (drawn-vector prng d 3)) factors))
            (whole (reduce (lambda (u v) (loop for p in u nconc (loop for q in v collect (* p q)))) parts))
            (listed (drawn-vector prng width 3)))
@@ -156,11 +161,12 @@
                     (decode-basis (superpose h '(2 #C(0 -1)) (list (product-vector h parts) listed)))))))
 
 (deftest an-index-agrees-with-the-order
-    (:suite roadmap-checks :trials 150 :evidence (:max-failure-rate 1/50)
+    (:suite roadmap-checks :trials 300 :evidence (:max-failure-rate 1/50)
      :claim "An index of drawn projections holds each of them once, and its order is theirs in every pair")
-  (with-factors ((system (systems 9 :max-dimension 6)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 9 :max-dimension 6)))
     (destructuring-bind (factors width spaces) system
-      (let* ((h (make-projection-hyperlattice factors))
+      (let* ((h (make-projection-hyperlattice factors :encoding encoding))
              (index (make-projection-index h))
              (models (mapcar (lambda (space) (row-echelon space width)) spaces))
              (positions (mapcar (lambda (space) (nth-value 0 (store-element index (projection-onto h space))))

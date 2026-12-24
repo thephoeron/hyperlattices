@@ -138,17 +138,19 @@ increasing list POSITIONS, the last range first."
                  (loop for (a b) on positions always (or (null b) (< a b))))
       (hl-error "~S is no increasing list of factors of ~S, counted from 0." positions structure))))
 
-(defmethod reduced-state ((structure projection-quantum-structure) positions)
+(defmethod %traced-out (basis weights positions)
   "Trace out each run of factors that is left out, from the right."
+  (loop for (start . end) in (%blocks-left-out positions (length (factor-dimensions basis)))
+        do (multiple-value-setq (basis weights)
+             (multiple-value-call #'%canonical-state (%trace-out basis weights start end)))
+        finally (return (values basis weights))))
+
+(defmethod reduced-state ((structure projection-quantum-structure) positions)
+  "The encoding of the support may know a short way."
   (%check-increasing positions structure)
-  (let* ((factors (factor-dimensions structure))
-         (count (length factors)))
-    (let ((support (%support structure))
-          (weights (%weights structure)))
-      (loop for (start . end) in (%blocks-left-out positions count)
-            do (multiple-value-setq (support weights)
-                 (multiple-value-call #'%canonical-state
-                   (%trace-out support weights start end))))
+  (let ((factors (factor-dimensions structure)))
+    (multiple-value-bind (support weights)
+        (%traced-out (%support structure) (%weights structure) positions)
       (%with-state (%make-structure (if (typep structure 'projection-lattice)
                                         'projection-lattice
                                         'projection-hyperlattice)

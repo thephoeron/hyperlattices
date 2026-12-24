@@ -37,6 +37,11 @@ with <v_j, v_i> in row i and column j."
       (dotimes (j (array-dimension weights 1))
         (setf sum (%plus-product sum (aref weights i j) (aref products i j)))))))
 
+(defgeneric %traced-out (basis weights positions)
+  (:documentation "The partial trace of the operator with the matrix WEIGHTS on BASIS over all factors
+but those at the increasing list POSITIONS: vectors in these, and a matrix on them. An encoding
+needs no method of its own, since HYPERLATTICES/PROJECTION-HYPERLATTICE has one for all."))
+
 (defgeneric %draw-values (basis weights positions number split)
   (:documentation "The values that NUMBER measurements of the factors at the increasing list
 POSITIONS find in the state with the matrix WEIGHTS on BASIS, as DRAW-VALUES returns them. An

@@ -44,7 +44,7 @@ independent. LISTED-VECTORS has no method that takes a basis from others."
 
 (deftest check-draws-against-the-density-matrix
     (:suite draws :trials 150 :evidence (:max-failure-rate 1/40)
-     :claim "Draws of a drawn list of factors in a drawn state, pure or mixed, find each list of values with its probability in the density matrix, in increasing order, with trains and with an encoding that has no method for it")
+     :claim "Draws of a drawn list of factors in a drawn state, pure or mixed, find each list of values with its probability in the density matrix, in increasing order, with both encodings and with one that has no method for it")
   (with-factors ((system (entangled-systems)))
     (destructuring-bind (factors width seed) system
       (let* ((prng (make-prng seed))
@@ -61,19 +61,20 @@ independent. LISTED-VECTORS has no method that takes a basis from others."
             (expected-shares (mixture-matrix mixture) factors positions)
           (observe :lists (length expected))
           (dolist (encoding (if (independent-p mixture width)
-                                '(tensor-train listed-vectors)
-                                '(tensor-train)))
+                                '(tensor-train flat-basis listed-vectors)
+                                '(tensor-train flat-basis)))
             (let ((state (make-projection-quantum-hyperlattice
                           (make-projection-hyperlattice factors :encoding encoding) mixture)))
               (expect-equal expected (draw-values state positions number #'exact-shares)))))))))
 
 (deftest check-what-a-split-is-asked
-    (:suite draws :trials 60
+    (:suite draws :trials 120
      :claim "SPLIT is asked only where more than one value is possible, with probabilities that add up to 1, for the numbers that it gave before, and the numbers that are found add up to the number that was asked for")
-  (with-factors ((system (entangled-systems)) (number (integers 0 40)))
+  (with-factors ((encoding (encodings))
+                 (system (entangled-systems)) (number (integers 0 40)))
     (destructuring-bind (factors width seed) system
       (let* ((prng (make-prng seed))
-             (state (make-projection-quantum-hyperlattice (make-projection-hyperlattice factors)
+             (state (make-projection-quantum-hyperlattice (make-projection-hyperlattice factors :encoding encoding)
                                                           (drawn-mixture prng width)))
              (positions (loop for k below (length factors) collect k))
              (found (draw-values state positions number

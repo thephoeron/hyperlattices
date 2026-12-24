@@ -384,13 +384,14 @@ one signals HYPERLATTICE-ERROR."
               (expect (equal-states-p same after))))))))
 
 (deftest check-events-in-turn
-    (:suite maps-in-turn :trials 120 :evidence (:max-failure-rate 1/40)
+    (:suite maps-in-turn :trials 240 :evidence (:max-failure-rate 1/40)
      :claim "Drawn multiples of unitary maps in turn take an event to the image that TRANSFORM gives for one after another, and a map that is none is refused")
-  (with-factors ((system (systems 1)) (length (integers 0 6)) (seed (integers 0 1000000)))
+  (with-factors ((encoding (encodings))
+                 (system (systems 1)) (length (integers 0 6)) (seed (integers 0 1000000)))
     (destructuring-bind (factors width (vectors)) system
       (declare (ignore width))
       (let* ((prng (make-prng seed))
-             (h (make-projection-hyperlattice factors))
+             (h (make-projection-hyperlattice factors :encoding encoding))
              (event (projection-onto h vectors))
              (maps (loop repeat length
                          collect (make-linear-map factors (drawn-gate-terms prng factors)))))

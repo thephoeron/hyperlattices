@@ -301,7 +301,7 @@ UNITARY-FACTOR when there is one, and needs inner products otherwise."
     (unless (%placed-factor map)
       (hl-error "~S is no multiple of a unitary map, so it has no image of an event." map)))
   (let ((basis (%basis object)))
-    (%projection (values (%canonical-image-in-turn (%joined-maps maps (factor-dimensions basis))
+    (%projection (values (%canonical-image-in-turn (%joined-for basis maps)
                                                    basis))
                  (%complement-p object))))
 
@@ -310,7 +310,7 @@ UNITARY-FACTOR when there is one, and needs inner products otherwise."
 each map that has one. What the others leave of the trace needs inner products once, at the
 end."
   (%check-maps maps object)
-  (let ((joined (%joined-maps maps (factor-dimensions object)))
+  (let ((joined (%joined-for (%support object) maps))
         (weights (%weights object))
         (trace 1)
         (all-known-p t))
