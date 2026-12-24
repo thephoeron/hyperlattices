@@ -21,8 +21,11 @@ rationals p and q, with q other than 0. Make instances with MAKE-ROOT-TWO-NUMBER
 
 (defun %exact (number)
   "NUMBER, or a TYPE-ERROR when it is a float."
-  (check-type number (or rational (complex rational)))
-  number)
+  ;; Clasp takes a complex float for a (COMPLEX RATIONAL), so ask for a part.
+  (if (or (rationalp number)
+          (and (complexp number) (rationalp (realpart number))))
+      number
+      (error 'type-error :datum number :expected-type '(or rational (complex rational)))))
 
 (defun make-root-two-number (rational-part root-part)
   "The number RATIONAL-PART + ROOT-PART times the root of 2, for two rationals or complex

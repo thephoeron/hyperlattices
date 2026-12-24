@@ -616,15 +616,15 @@ newer commit on a pull request cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 260 tests, 13221 trials |
-| Clozure CL | 1.14 (binary release) | passes: 260 tests, 13221 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 260 tests, 13221 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 260 tests, 13221 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | fails 1 of 260 tests in most runs, by its own fractions (see below) |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 260 tests, 13221 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 260 tests, 13221 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 260 tests, 13221 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 260 tests, 13221 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 278 tests, 15149 trials |
+| Clozure CL | 1.14 (binary release) | passes: 278 tests, 15149 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 278 tests, 15149 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 278 tests, 15149 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | fails 1 of 278 tests in most runs, by its own fractions (see below) |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 278 tests, 15149 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 278 tests, 15149 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 278 tests, 15149 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 278 tests, 15149 trials |
 | LispWorks on Windows | 8.1.2 | version 2.2.0 passes: 236 tests, 8298 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
 
 This Clasp gets some fractions wrong whose numerator or denominator is near 2^61, the end of its
@@ -638,7 +638,7 @@ for them, and gives up on one that has no machine after 6 minutes. On Windows
 every text file is checked out with CR LF line ends, and the tests need
 cl-falsify 0.1.2 or later, the first version that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from 2026-12-23, from CI on PR 16, and for LispWorks from the run on PR 15.
+Results are from 2026-12-24, from CI on PR 17, and for LispWorks from the run on PR 15.
 
 ## References
 
