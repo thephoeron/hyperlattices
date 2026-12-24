@@ -4,26 +4,10 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.4.0] - UNRELEASED
-
-Roadmap milestone "Many measurements of one state". No exported name, package, class relation
-or result of 2.3.0 has changed.
-
-### Added
-
-- `draw-values`, what a number of measurements of chosen factors find, each in the same state,
-  as the lists of values that are found and how many times each is. The caller gives the
-  function that draws, so the library still has no chance in it.
-
-### Documentation and tests
-
-- The exact share of each list of values against the density matrix, for drawn states, pure and
-  mixed, in two encodings, and draws from 3,000 qubits.
-
 ## [2.3.0] - UNRELEASED
 
-Roadmap milestone "Many maps in one call". No exported name, package, class relation or
-result of 2.2.1 has changed.
+Roadmap milestone "Linear maps in less time". No exported name, package or class relation of
+2.2.0 has changed, and its results are the same, number for number.
 
 ### Added
 
@@ -32,26 +16,9 @@ result of 2.2.1 has changed.
   for `place-linear-map`, and then no map is made for the whole space. Maps of one matrix
   each are joined into one, and so are controlled gates that share their control or their
   target.
-
-### Changed
-
-- `transform` changes each core by itself for a product of invertible matrices, since no cut
-  changes then.
-- What `transform-in-turn` does to the time, on one machine with SBCL 2.6.11, against
-  `transform` for one map after another with the maps ready, for the sequences in
-  `tests/tools/map-times.lisp`: a half to a tenth on 64 and 256 qubits, and three
-  quarters on 8 to 14 qubits, where the matrices are most of the work.
-
-### Documentation and tests
-
-- Up to 24 drawn maps in turn on 12 to 40 qubits against tables of the entries that are not 0,
-  and against `transform`, in two encodings. The maps that others are joined to, against the
-  products of whole matrices.
-
-## [2.2.1] - UNRELEASED
-
-Roadmap milestone "Faster linear maps". The same results as 2.2.0, number for number, in less
-time. No exported name, package or class relation has changed.
+- `draw-values`, what a number of measurements of chosen factors find, each in the same state,
+  as the lists of values that are found and how many times each is. The caller gives the
+  function that draws, so the library still has no chance in it.
 
 ### Changed
 
@@ -60,15 +27,15 @@ time. No exported name, package or class relation has changed.
   for each entry before.
 - `transform` does a step between two factors that a map touches once, when the next step
   has the same core and the same matrix to work with. Equal cores next to each other are kept as
-  one object.
+  one object. For a product of invertible matrices it changes each core by itself, since no cut
+  changes then.
 - A product or an elimination works with integers and Gaussian integers, and makes each entry
   a fraction once, at the end.
 - What that does to the time, on one machine with SBCL 2.6.11, for the nine sequences of
-  maps in `tests/tools/map-times.lisp`, with each kind of map made once and placed: a GHZ
-  state of 256 qubits, with the first qubit as every control, takes 5.4 ms in place of 139.
-  Drawn maps on 14 qubits, and phases, take a half to two thirds of the time. Two sequences
-  take what they took: those on neighbours in a line cluster of 64 qubits. The larger the cuts
-  are and the farther apart the qubits, the more there is to gain.
+  maps in `tests/tools/map-times.lisp`: with each kind of map made once and placed, from the same
+  to a thirtieth, and in one call of `transform-in-turn`, a half to a three-hundredth.
+  [docs/linear-map.md](docs/linear-map.md) has the table. The larger the cuts are and the farther
+  apart the qubits, the more there is to gain.
 - `combine-basis` signals `type-error` when a weight is a floating-point number. The entries
   of a tensor train are rationals and complex rationals, as its documentation says, and
   `encode-basis` always asked for them, but `combine-basis` let others through.
@@ -77,8 +44,12 @@ time. No exported name, package or class relation has changed.
 
 - The reasons that nothing changes, in [ROADMAP.md](ROADMAP.md).
 - Drawn products and eliminations against sums and eliminations on lists, and up to 24 drawn
-  maps on far qubits among 12 to 40 against tables of the entries that are not 0.
-- Two more sequences in `tests/tools/map-times.lisp`, and eight more deliberate breaks.
+  maps on far qubits among 12 to 40, one by one and in turn, against tables of the entries that
+  are not 0. The maps that others are joined to, against the products of whole matrices.
+- The exact share of each list of drawn values against the density matrix, for drawn states, pure
+  and mixed, in two encodings, and draws from 3,000 qubits.
+- Two more sequences and a column for maps in turn in `tests/tools/map-times.lisp`, and 25 more
+  deliberate breaks.
 
 ## [2.2.0] - UNRELEASED
 

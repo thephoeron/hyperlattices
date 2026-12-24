@@ -34,8 +34,8 @@ is a promise of a release date.
 
 2.0.0 derives the order of all the types from their axioms, and puts posets above them.
 2.1.0 adds linear maps, which act on the projections and their states, and 2.2.0 looks only
-at the factors where a map acts. 2.2.1 gives the same results in less time, 2.3.0 takes many
-maps in one call, and 2.4.0 says what many measurements of one state find.
+at the factors where a map acts. 2.3.0 does the same in less time, takes many maps in
+one call, and says what many measurements of one state find.
 
 **What is left, in order.** Machine-checked proofs, ε-machines, papers, and a full
 review of the code at the end. Quantum gates and examples of quantum
@@ -1480,10 +1480,14 @@ that the map touches gets smaller, in 197 a cut after them, in 472 the images of
 support are dependent, and in 1,042 the map takes the state to 0.
 [docs/linear-map.md](docs/linear-map.md#many-factors) has the times.
 
-## 2.2.1: Faster linear maps
+## 2.3.0: Linear maps in less time
 
-**Status.** Built, for 2.2.1. The same results as 2.2.0, core for core, in less time.
-No name is new, and none has changed, so it is a patch release. Three changes inside
+**Status.** Built, for 2.3.0, in the parts below.
+
+### The same map in less time
+
+The same results as 2.2.0, core for core, in less time.
+Three changes inside
 `hyperlattices/matrices` and `hyperlattices/tensor-train`:
 
 - **Loops with known types.** 2.2.0 makes a matrix by calling a function for each entry,
@@ -1519,12 +1523,12 @@ amplitudes that are computed without a canonical form; the states of whole circu
 by octet with those of 2.2.0, and the times of both.
 
 *Found:* the drawn tests agree. So do the states of 138 circuits on 2 to 60 qubits, with
-gates of every kind and with noise, that were run in 2.2.0 and in 2.2.1: every number of
+gates of every kind and with noise, that were run in 2.2.0 and with this change: every number of
 every core and weight. [docs/linear-map.md](docs/linear-map.md#many-factors) has the times.
 
-## 2.3.0: Many maps in one call
+### Many maps in one call
 
-**Status.** Built, for 2.3.0. A circuit is a list of maps. `transform` puts the cores of the
+A circuit is a list of maps. `transform` puts the cores of the
 state into a vector and makes a new state of it for each map, which on many qubits is most of
 the work.
 
@@ -1584,9 +1588,9 @@ joined to, both multiplied out; and times.
 hid. The drawn maps of that time didn't show it, since their product was 0 nine times in
 ten. The states of 138 circuits did, and the test now draws maps that seldom lose everything.
 
-## 2.4.0: Many measurements of one state
+### Many measurements of one state
 
-**Status.** Built, for 2.4.0. A measurement of *n* factors, one after another, makes *n* new
+A measurement of *n* factors, one after another, makes *n* new
 states with `conditional-state`, and a second measurement starts again from the first state. When
 only the values are wanted, no new state is needed.
 

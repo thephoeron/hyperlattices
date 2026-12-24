@@ -10,7 +10,7 @@
 ;;; always finds whole numbers, and each list of values comes N times its probability.
 
 (defsuite draws :parent all
-  :documentation "The checks of ROADMAP.md, milestone 2.4.0.")
+  :documentation "The checks of ROADMAP.md, milestone 2.3.0, on drawn values.")
 
 (defun exact-shares (number probabilities)
   "The part of NUMBER for each of PROBABILITIES."

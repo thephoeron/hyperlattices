@@ -9,7 +9,7 @@
 ;;; qubits against vectors kept as tables of the numbers that are not 0.
 
 (defsuite faster-maps :parent all
-  :documentation "The checks of ROADMAP.md, milestone 2.2.1.")
+  :documentation "The checks of ROADMAP.md, milestone 2.3.0, on the same map.")
 
 ;;; Matrices
 
@@ -295,7 +295,7 @@ with SPREAD-P may it double the entries that are not 0."
 ;;; Several maps in turn
 
 (defsuite maps-in-turn :parent all
-  :documentation "The checks of ROADMAP.md, milestone 2.3.0.")
+  :documentation "The checks of ROADMAP.md, milestone 2.3.0, on maps in turn.")
 
 (defun own-map (terms count)
   "The map with TERMS on COUNT qubits, as a list of a map on the qubits that TERMS touch, in

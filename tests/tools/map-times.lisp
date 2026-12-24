@@ -14,7 +14,7 @@
 ;;;;
 ;;;; The last column is a number for the final state, from the octets of its encoding. It
 ;;;; must be the same in every version, and the four ways must agree on it. The script also
-;;;; runs with 2.1.0, which has no PLACE-LINEAR-MAP, and with 2.2.1, which has no
+;;;; runs with 2.1.0, which has no PLACE-LINEAR-MAP, and with 2.2.0, which has no
 ;;;; TRANSFORM-IN-TURN, so two versions can be compared:
 ;;;;
 ;;;;   sbcl --non-interactive --no-userinit --load tests/tools/map-times.lisp
