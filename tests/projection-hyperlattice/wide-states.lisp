@@ -501,7 +501,7 @@ of many is seldom 0."
 
 (deftest a-circuit-in-turn
     (:suite known-answers
-     :claim "Hadamard and controlled X in turn, each made once on its own qubits, give the state |0...0> + |1...1> of 300 qubits and the trace 2, and no maps leave a state and an event as they are")
+     :claim "Hadamard and controlled X in turn, each made once on its own qubits, give the state |0...0> + |1...1> of 300 qubits and the trace 2, a star of controlled Z and X on two neighbours far from its control does what these do one by one, and no maps leave a state and an event as they are")
   (let* ((count 300)
          (h (make-projection-hyperlattice (make-list count :initial-element 2)))
          (start (make-projection-quantum-hyperlattice h (bits-vector 0 count)))
@@ -516,7 +516,12 @@ of many is seldom 0."
       (multiple-value-bind (state trace) (transform-in-turn maps start)
         (expect-equal 2 trace)
         (expect-equal '(1/2 1/2 0) (mixture-weights state (list 0 last 1)))
-        (expect-equal (make-list (1- count) :initial-element 2) (schmidt-ranks state))))
+        (expect-equal (make-list (1- count) :initial-element 2) (schmidt-ranks state))
+        (let ((star (list (list (make-linear-map '(2 2) (list '() (list (cons 0 (matrix '((0 0) (0 1))))
+                                                                      (cons 1 (matrix '((0 0) (0 -2)))))))
+                                20 40)
+                          (list cnot 20 41))))
+          (expect (equal-states-p (transform-in-turn star state) (one-after-another star state))))))
     (multiple-value-bind (state trace) (transform-in-turn '() start)
       (expect-equal 1 trace)
       (expect (equal-states-p start state)))
