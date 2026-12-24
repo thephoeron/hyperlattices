@@ -384,11 +384,12 @@ term that has none, or NIL when no term has one."
       (make-list count :initial-element core)))
 
 (defun %same-objects-p (first second)
-  "True when the lists FIRST and SECOND have the same objects."
-  (loop
-    (cond ((and (null first) (null second)) (return t))
-          ((or (null first) (null second)) (return nil))
-          ((not (eq (pop first) (pop second))) (return nil)))))
+  "True when the lists FIRST and SECOND have the same objects. They are of one length, unless one
+of them is empty."
+  (and (eq (null first) (null second))
+       (loop for a in first
+             for b in second
+             always (eq a b))))
 
 (defun %from-left (cores factors touched count first last)
   "Put the images under COUNT terms, whose matrices are in TOUCHED from FIRST to LAST as %TOUCH
