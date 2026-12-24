@@ -314,6 +314,8 @@
         (multiple-value-bind (state density) (drawn-root-two-state prng structure width)
           (let ((part (reduced-state state positions)))
             (expect (same-density-p (w-partial-trace density factors positions) part))
+            (let ((hyperlattices/tensor-train::*most-values-kept* 0))
+              (expect (equal-states-p part (reduced-state state positions))))
             (expect-equal (loop for k in positions collect (nth k factors))
                           (factor-dimensions part)))
           (if (= 1 (w-rank density))

@@ -747,6 +747,54 @@ vectors V r_i that it makes are the last ones to the right."
                          (%products-to-the-right (butlast cores) (butlast factors) products)
                          (%unit-matrix (basis-size basis)) weights positions number split)))
 
+;;; Parts
+
+(defparameter *most-values-kept* 16
+  "The most lists of values of the factors that stay for which %TRACED-OUT writes their matrix.")
+
+(defun %slices-of-core (core d)
+  "For each value of the factor of dimension D, the transpose of its part of CORE."
+  (let ((width (floor (array-dimension core 1) d)))
+    (loop for value below d
+          collect (%transposed (%column-block core (* value width) width)))))
+
+(defmethod %traced-out ((basis tensor-train) weights positions)
+  "For few values that stay, go through the cores from the left with the operator that is left on
+the cut for each two lists of them. At the end it is a number, the entry of the matrix."
+  (let* ((dimensions (factor-dimensions basis))
+         (kept (loop for position in positions collect (nth position dimensions)))
+         (size (reduce #'* kept)))
+    (if (> size *most-values-kept*)
+        (call-next-method)
+        ;; ON-CUT[i, j] is the matrix E with the sum over l and m of E[l, m] |r_l><r_m| for what is
+        ;; to the right, after the values of i and j were kept on both sides.
+        (let ((on-cut (make-array '(1 1) :initial-element weights))
+              (count 1))
+          (loop for core in (tensor-train-cores basis)
+                for d in dimensions
+                for place from 0
+                for slices = (coerce (%slices-of-core core d) 'simple-vector)
+                do (flet ((moved (e value other)
+                            (%product (svref slices value)
+                                      (%product e (%adjoint (svref slices other))))))
+                     (setf on-cut
+                           (if (member place positions)
+                               (%matrix (* d count) (* d count)
+                                        (lambda (row column)
+                                          (multiple-value-bind (i value) (floor row d)
+                                            (multiple-value-bind (j other) (floor column d)
+                                              (moved (aref on-cut i j) value other)))))
+                               (%matrix count count
+                                        (lambda (i j)
+                                          (%sum-of-parts
+                                           (loop for value below d
+                                                 collect (moved (aref on-cut i j) value value))))))
+                           count (array-dimension on-cut 0))))
+          (values (encode-basis 'tensor-train kept
+                                (loop for k below size
+                                      collect (loop for j below size collect (if (= j k) 1 0))))
+                  (%matrix size size (lambda (i j) (aref (aref on-cut i j) 0 0))))))))
+
 (defmethod tensor-basis ((first tensor-train) (second tensor-train))
   "One train after the other. The right index of FIRST becomes the number of
 the vector of SECOND, which each core of FIRST then has to carry along."
