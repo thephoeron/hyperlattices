@@ -385,7 +385,7 @@ one signals HYPERLATTICE-ERROR."
 
 (deftest neighbours-of-different-dimensions
     (:suite maps-in-turn
-     :claim "One matrix can be the core of two neighbours whose factors have different dimensions, such as 1 and 3, and maps in turn still take the state where whole matrices take it. 2.3.0 signalled an error for 10 of these 150 states")
+     :claim "One matrix can be the core of two neighbours whose factors have different dimensions, such as 1 and 3, and maps in turn still take the state where whole matrices take it. 2.3.0 signalled an error for 10 of these 94 states")
   (dotimes (seed 150)
     (let* ((prng (make-prng seed))
            (factors '(3 1 3 2))
