@@ -4,7 +4,7 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.4.0] - UNRELEASED
+## [2.4.0] - 2026-12-24
 
 Roadmap milestone "States with the root of 2". No exported name, package or class relation of 2.3.0
 has changed, and code written for it needs no change.
