@@ -20,6 +20,12 @@ Roadmap milestone "Linear maps in less time". No exported name, package or class
   as the lists of values that are found and how many times each is. The caller gives the
   function that draws, so the library still has no chance in it.
 
+- `flat-basis`, a second encoding of the projections and states of a `projection-hyperlattice`,
+  with every entry of each vector, in machine words where they fit. Name it with the argument
+  `:encoding` that `make-projection-hyperlattice` has had since 1.6.0. Its size never depends on the
+  vectors, so it is for deep circuits on up to about 25 qubits. `tensor-train` stays the default, and
+  the results are the same.
+
 ### Changed
 
 - The products and eliminations of exact matrices, the inner products of two lists of vectors,
@@ -47,8 +53,10 @@ Roadmap milestone "Linear maps in less time". No exported name, package or class
   maps on far qubits among 12 to 40, one by one and in turn, against tables of the entries that
   are not 0. The maps that others are joined to, against the products of whole matrices.
 - The exact share of each list of drawn values against the density matrix, for drawn states, pure
-  and mixed, in two encodings, and draws from 3,000 qubits.
-- Two more sequences and a column for maps in turn in `tests/tools/map-times.lisp`, and 25 more
+  and mixed, in three encodings, and draws from 3,000 qubits.
+- The drawn tests of projections, states and linear maps take one of both encodings, with twice as
+  many trials. Entries near the limits of machine words, against sums and products of lists.
+- Two more sequences and a column for maps in turn in `tests/tools/map-times.lisp`, and 40 more
   deliberate breaks.
 
 ## [2.2.0] - UNRELEASED

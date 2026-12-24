@@ -912,6 +912,99 @@ system, which puts back each method and function a break redefined."
      (defun %check-maps (maps object)
        (declare (ignore maps object)))
      (refusals-of-maps-in-turn))
+    ("entries up to 2^63 are taken for small enough"
+     (defun hyperlattices/flat-basis::%in-words-p (bound)
+       (<= bound (1- (expt 2 63))))
+     (check-numbers-of-any-size numbers-grow-out-of-words-and-back))
+    ("a row says that its entries are smaller than they are"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%largest-part)))
+       (defun hyperlattices/flat-basis::%largest-part (row)
+         (floor (funcall right row) 4)))
+     (check-numbers-of-any-size numbers-grow-out-of-words-and-back))
+    ("a map makes entries at most as large as its largest number says"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%with-room)))
+       (defun hyperlattices/flat-basis::%with-room (row growth)
+         (funcall right row (min growth 1))))
+     (check-numbers-of-any-size numbers-grow-out-of-words-and-back))
+    ("a common divisor is taken out and forgotten"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%settled)))
+       (defun hyperlattices/flat-basis::%settled (row)
+         (let ((scale (hyperlattices/flat-basis::row-scale row))
+               (new (funcall right row)))
+           (setf (hyperlattices/flat-basis::row-scale new) scale)
+           new)))
+     (check-numbers-of-any-size check-images-of-vectors))
+    ("weights lose their common factor"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%whole-weights)))
+       (defun hyperlattices/flat-basis::%whole-weights (weights)
+         (values (funcall right weights) 1)))
+     (check-numbers-of-any-size check-2-operations-of-an-encoding))
+    ("an inner product of rows is conjugate linear in the second"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%inner-product)))
+       (defun hyperlattices/flat-basis::%inner-product (first second)
+         (conjugate (funcall right first second))))
+     (check-2-operations-of-an-encoding check-numbers-of-any-size))
+    ("a part of a matrix that has one number is taken for 1"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%matrix-parts)))
+       (defun hyperlattices/flat-basis::%matrix-parts (matrix distances)
+         (remove 1 (funcall right matrix distances)
+                 :key (lambda (part) (length (hyperlattices/flat-basis::part-distances part))))))
+     (check-images-of-vectors check-flat-states-on-many-qubits))
+    ("entries that a matrix links in one direction only are done apart"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%linked-indices)))
+       (defun hyperlattices/flat-basis::%linked-indices (matrix)
+         (funcall right (hyperlattices/matrices:%matrix
+                         (array-dimension matrix 0) (array-dimension matrix 1)
+                         (lambda (i j) (if (<= i j) (aref matrix i j) 0))))))
+     (check-images-of-vectors check-numbers-of-any-size))
+    ("the last combination of the other factors is left out"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%start-groups)))
+       (defun hyperlattices/flat-basis::%start-groups (dimensions positions)
+         (destructuring-bind ((count . step) . others) (funcall right dimensions positions)
+           (cons (cons (max 1 (1- count)) step) others))))
+     (check-images-of-vectors check-flat-states-on-many-qubits))
+    ("the first of the touched factors changes fastest"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%distances)))
+       (defun hyperlattices/flat-basis::%distances (dimensions positions)
+         (sort (copy-seq (funcall right dimensions positions)) #'>)))
+     (check-images-of-vectors check-flat-states-on-many-qubits))
+    ("a canonical row keeps the sign of its first entry"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%unit-row)))
+       (defun hyperlattices/flat-basis::%unit-row (row lead)
+         (let ((new (funcall right row lead)))
+           (if (minusp (aref (hyperlattices/flat-basis::row-real-parts row) lead))
+               (hyperlattices/flat-basis::%sum-of-rows
+                '(-1) (list new) (hyperlattices/flat-basis::%row-length new))
+               new))))
+     (check-2-a-round-trip check-2-against-echelon-forms))
+    ("rows that are done keep the leading places of later ones"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%echelon-rows)))
+       (defun hyperlattices/flat-basis::%echelon-rows (rows)
+         (multiple-value-bind (echelon leads) (funcall right rows)
+           (values (if (rest echelon)
+                       (cons (hyperlattices/flat-basis::%sum-of-rows
+                              '(1 1) (list (first echelon) (second echelon))
+                              (hyperlattices/flat-basis::%row-length (first echelon)))
+                             (rest echelon))
+                       echelon)
+                   leads))))
+     (check-2-a-round-trip check-canonical-images))
+    ("an entry of a row is read as its conjugate"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%row-entry)))
+       (defun hyperlattices/flat-basis::%row-entry (row place)
+         (conjugate (funcall right row place))))
+     (check-canonical-images check-states-core-by-core))
+    ("the weights of single places forget the imaginary parts"
+     (let ((right (fdefinition 'hyperlattices/flat-basis::%weight-at)))
+       (defun hyperlattices/flat-basis::%weight-at (rows weights)
+         (if (= 1 (length rows))
+             (let ((re (hyperlattices/flat-basis::row-real-parts (svref rows 0))))
+               (lambda (place) (expt (aref re place) 2)))
+             (funcall right rows weights))))
+     (check-draws-against-the-density-matrix check-flat-states-on-many-qubits))
+    ("a flat basis of any size is made"
+     (setf hyperlattices/flat-basis::*largest-dimension* (expt 2 40))
+     (flat-bases-print-and-refuse))
     ("SPLIT is asked where only one value is possible"
      (defun %split-number (number weights split)
        (let ((total (reduce #'+ weights)))

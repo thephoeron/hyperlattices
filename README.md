@@ -419,6 +419,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 | `hyperlattices/projection-hyperlattice` | `projection-structure` `projection-hyperlattice` `projection-lattice` `projection-quantum-hyperlattice` `projection-quantum-lattice` `projection` `projection-index` |
 | `hyperlattices/linear-map` | `linear-map` |
 | `hyperlattices/tensor-train` | `tensor-train` |
+| `hyperlattices/flat-basis` | `flat-basis` |
 
 The generic functions, by area:
 

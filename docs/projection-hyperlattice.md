@@ -125,7 +125,8 @@ A growing set of projections, each stored once, with their order. See
 *factors* is the dimension of the space, or the list of the dimensions of its
 factors. The space of three qubits has the factors (2 2 2), and naming them
 gives an encoding that can make use of them. *encoding* is the name of a class,
-[`tensor-train`](tensor-train.md) unless given.
+[`tensor-train`](tensor-train.md) unless given. [`flat-basis`](flat-basis.md) is for up to about
+25 qubits that all depend on each other.
 
 ### `make-projection-lattice` *factors* `&key` *encoding*
 
@@ -549,7 +550,7 @@ The projection hyperlattice that the index is for.
 - **Size.** Some states of *n* qubits need about 2ⁿ numbers in every encoding.
   [Tensor trains](tensor-train.md) are small for states with little
   entanglement across their cuts, and larger than a plain list for states with
-  no structure.
+  no structure. A [flat basis](flat-basis.md) is such a list.
 - **Events of middle rank.** A projection is kept as a basis of its range or of
   its complement, so one of rank 2¹⁹ on 20 qubits, such as "qubit 5 is 0",
   needs 2¹⁹ vectors. Its probability is that of |0⟩ in the

@@ -240,7 +240,7 @@ functions of quantum lattices that apply to them.
 
 ## Encodings
 
-Documented on [tensor trains](tensor-train.md). An encoding keeps the bases of
+Documented on [tensor trains](tensor-train.md), and the same for [flat bases](flat-basis.md). An encoding keeps the bases of
 projections, and a class of your own can take part by specializing these.
 `encode-basis`, `encode-product` and `read-basis` dispatch on the name of the
 class.

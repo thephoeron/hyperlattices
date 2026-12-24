@@ -294,4 +294,4 @@ one map. A map is joined past others only when it shares no factor with them.
 
 An encoding needs a method on `transform-basis` for `linear-map` and its class, and
 then `transform` works with it. It then makes all images and their canonical form, since
-only tensor trains have the faster way. `unitary-factor` does not depend on the encoding.
+only the encodings of the library have a faster way. `unitary-factor` does not depend on the encoding.

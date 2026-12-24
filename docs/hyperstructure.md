@@ -63,7 +63,7 @@ of the encodings are part of the API.
   kept as its sets, each different set once.
 - **A decoherence functional** of rank *r* is kept as a vector of *r* numbers for
   each element and one *r* × *r* matrix.
-- **Projections** keep their bases as [tensor trains](tensor-train.md).
+- **Projections** keep their bases as [tensor trains](tensor-train.md) or as [flat bases](flat-basis.md).
 
 The constructors find the rule themselves, so
 `(make-lattice elements join meet)` and `(lattice-from-order elements leq)` keep

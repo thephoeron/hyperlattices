@@ -35,7 +35,8 @@ is a promise of a release date.
 2.0.0 derives the order of all the types from their axioms, and puts posets above them.
 2.1.0 adds linear maps, which act on the projections and their states, and 2.2.0 looks only
 at the factors where a map acts. 2.3.0 does the same in less time, takes many maps in
-one call, and says what many measurements of one state find.
+one call, says what many measurements of one state find, and can keep every entry of a state
+where a tensor train would grow too large.
 
 **What is left, in order.** Machine-checked proofs, ε-machines, papers, and a full
 review of the code at the end. Quantum gates and examples of quantum
@@ -1626,10 +1627,56 @@ values that is found often costs no more than one that is found once. For a pure
 of χ, one step costs χ² products for each of them, where a new state costs χ³.
 
 *Checks:* the exact share of each list of values against the density matrix and its partial
-trace, for drawn states on four to seventy-two dimensions, in two encodings; what *split* is
+trace, for drawn states on four to seventy-two dimensions, in three encodings; what *split* is
 asked; GHZ states and one excitation on up to 3,000 qubits.
 
 *Found:* the checks agree.
+
+### Every entry, in machine words
+
+The cuts of a tensor train grow with each layer of a circuit, up to the square root of the
+dimension, and then each step costs far more than going through all entries of the vector would.
+
+| Name | What it is |
+| --- | --- |
+| `flat-basis` | an encoding, a class and its name: each vector with all its entries |
+
+- **It takes part through the generic functions of an encoding**, as 1.6.0 planned them, so
+  projections, states, composites and draws know nothing of it. `:encoding 'flat-basis` asks for it,
+  and nothing changes unasked.
+- **A vector is a positive rational times Gaussian integers**, in an array of real parts and one of
+  imaginary parts.
+
+**The same canonical form.** *The vectors that a canonical train encodes are in reduced row echelon
+form.* For one factor the train is that form. Let it hold for the vectors rₖ of the cores from the
+second on, and let C be the first core, which is in this form as well. Vector *i* is the sum of
+C[i, (b, k)] |b⟩ ⊗ rₖ, so it is C times the matrix with the rows |b⟩ ⊗ rₖ, in the order of
+(b, k). That matrix is in reduced row echelon form, since its rows for different *b* share no
+column and those for one *b* are the rₖ. The product of two such matrices is one again: let row
+*i* of C have its leading 1 at *c*. The row of the product is row *c* of the second matrix plus
+multiples of later rows, so its first entry is the leading 1 of row *c*, and further down *i* that
+place moves to the right. At the leading place of another row *c'* of the second matrix it has the entry
+C[i, c'], which is 0 when *c'* is the leading place of another row of C. ∎ So both encodings keep the same vectors
+for one subspace, and the same matrix on them for one state.
+
+**Nothing overflows.** *Let no part of an entry be above B in absolute value, and let a matrix of
+Gaussian integers have rows whose parts have absolute values that add up to at most G. Then no part of an entry of
+the image is above G B, and no partial sum on the way to it is.* A part of the image is a sum of
+products of a part of the matrix, each used once, with a part of an entry. ∎ So G B is known before a map
+acts, and is compared with 2⁴⁴. Up to there a word holds each entry. A matrix with G above 2¹⁴ goes to integers
+of any size at once, so a product of a part of the matrix and one of an entry is at most 2⁵⁸, and
+64 bits hold all sums. An inner product adds up at most 2⁶⁰ in words before the sum goes on in an
+integer of any size.
+
+**What it costs.** A map on *k* qubits goes through the 2ⁿ entries once, in groups of 2ᵏ. The
+matrix falls into the parts that keep to themselves, and a part that is 1 is left out, so a controlled gate
+touches only the entries where its control is 1. A map on more than 32 values goes term by term.
+
+*Checks:* the drawn tests of 1.6.0 to 2.3.0 with one of both encodings each time; entries within 2 of
+the limits above, and of 2⁶², 2⁶³ and 2⁶⁴, against lists; 200 turns there and back through numbers of more
+than 200 bits; drawn circuits on 6 to 12 qubits against tables of entries and against trains, vector for vector.
+
+*Found:* the checks agree. [docs/flat-basis.md](docs/flat-basis.md#when-to-use-it) has the times.
 
 ## Machine-checked proofs
 

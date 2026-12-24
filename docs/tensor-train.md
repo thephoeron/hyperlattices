@@ -21,7 +21,7 @@ columns, for the sizes *r* and *s* of the cuts to its left and right. A product
 vector has cuts of size 1, and |0…0⟩ + |1…1⟩ cuts of size 2, however many
 factors there are. A vector with no structure has cuts up to the square root of
 the dimension, and its fractions grow as well, so there a plain list of numbers
-is shorter. The order of the factors matters too: a train is small when parts
+is shorter: a [flat basis](flat-basis.md) is one. The order of the factors matters too: a train is small when parts
 that depend on each other are near each other.
 
 The examples use vectors of two and of forty qubits:
@@ -189,10 +189,10 @@ The images of the vectors of *basis* under a linear map. See
 
 Define a class, and methods for it on `encode-basis`, `encode-product` and
 `read-basis` (on `(eql 'name)` for its name) and on the other functions of this
-page. `cut-sizes` is only for trains. Then
+page. `cut-sizes` is for trains, and a flat basis makes one to answer it. Then
 `(make-projection-hyperlattice factors :encoding 'name)` uses it for every
 operation. [`transform`](linear-map.md) and [`draw-values`](projection-hyperlattice.md#draw-values-structure-positions-number-split)
-need a method on `transform-basis` as well, and go through the whole basis with it, since only a
-train has the faster ways to look at a few factors. Two
+need a method on `transform-basis` as well, and go through the whole basis with it. The
+two encodings of the library have faster ways of their own. Two
 trains of one span must be told apart from every other by
 `basis-equal-p` after `canonical-form`, and by the octets of `write-basis`.

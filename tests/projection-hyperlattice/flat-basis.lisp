@@ -97,6 +97,18 @@
       (expect (< (expt 2 200) largest))
       (expect-equal (list (mapcar (lambda (x) (* (expt 5 600) x)) start)) (decode-basis basis)))))
 
+(deftest a-common-divisor-makes-room
+    (:suite flat-bases
+     :claim "101 Hadamard matrices in turn on each of two qubits, whose numbers grow to 2^101 and have the divisor 2^50, act as one on each, and the trace is 2^202")
+  (let* ((h (make-projection-hyperlattice '(2 2) :encoding 'flat-basis))
+         (state (make-projection-quantum-hyperlattice h '((1 3 #C(0 1) 0 2))))
+         (hadamard (make-linear-map 2 (list (list (cons 0 (matrix '((1 1) (1 -1))))))))
+         (once (list (list hadamard 0) (list hadamard 1))))
+    (multiple-value-bind (after trace)
+        (transform-in-turn (loop repeat 101 append once) state)
+      (expect-equal (expt 2 202) trace)
+      (expect (equal-states-p (transform-in-turn once state) after)))))
+
 (deftest check-flat-states-on-many-qubits
     (:suite flat-bases :trials 60 :evidence (:max-failure-rate 1/20)
      :claim "Up to 40 drawn maps in turn on 6 to 12 qubits take a basis vector to the state whose probabilities, draws and reduced states are those of the table of its entries, with the trace of that table, and to the very basis and weights that a tensor train has")
