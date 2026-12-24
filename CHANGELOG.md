@@ -22,8 +22,8 @@ Roadmap milestone "Linear maps in less time". No exported name, package or class
 
 ### Changed
 
-- The products and eliminations of exact matrices, and the moves inside the cores of a
-  tensor train, are loops over arrays of a declared type, in safe code. They called a function
+- The products and eliminations of exact matrices, the inner products of two lists of vectors,
+  and the moves inside the cores of a tensor train, are loops over arrays of a declared type, in safe code. They called a function
   for each entry before.
 - `transform` does a step between two factors that a map touches once, when the next step
   has the same core and the same matrix to work with. Equal cores next to each other are kept as

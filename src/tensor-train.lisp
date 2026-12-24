@@ -590,27 +590,19 @@ only as far to each side as it can have changed."
 
 (defmethod inner-products ((first tensor-train) (second tensor-train))
   "Contract both trains together, from the right."
-  (let ((contraction (%matrix 1 1 (constantly 1))))
+  (let ((products (%matrix 1 1 (constantly 1))) ; <a_j, b_i> in row i and column j.
+        (last-a nil) (last-b nil) (last-products nil))
     (loop for a in (reverse (tensor-train-cores first))
           for b in (reverse (tensor-train-cores second))
           for d in (reverse (factor-dimensions first))
-          do (let* ((right-a (array-dimension contraction 0))
-                    (right-b (array-dimension contraction 1))
-                    (sum (%matrix (array-dimension a 0) (array-dimension b 0) (constantly 0))))
-               (dotimes (value d)
-                 (let ((half (%matrix right-a (array-dimension b 0)
-                                      (lambda (k j)
-                                        (loop for l below right-b
-                                              sum (* (aref contraction k l)
-                                                     (aref b j (+ l (* value right-b)))))))))
-                   (dotimes (i (array-dimension a 0))
-                     (dotimes (k right-a)
-                       (let ((x (conjugate (aref a i (+ k (* value right-a))))))
-                         (unless (eql x 0)
-                           (dotimes (j (array-dimension b 0))
-                             (incf (aref sum i j) (* x (aref half k j))))))))))
-               (setf contraction sum)))
-    contraction))
+          do ;; The same cores and the same products give the same again.
+             (unless (and (eq a last-a) (eq b last-b) (eq products last-products))
+               (setf last-a a
+                     last-b b
+                     last-products products
+                     products (%same (%product (%product b products d) (%adjoint a)) products))))
+    (%matrix (array-dimension products 1) (array-dimension products 0)
+             (lambda (i j) (aref products j i)))))
 
 ;;; Drawn values
 ;;;
