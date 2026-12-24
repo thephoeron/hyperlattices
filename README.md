@@ -611,15 +611,15 @@ newer commit on a pull request cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 243 tests, 9022 trials |
-| Clozure CL | 1.14 (binary release) | passes: 243 tests, 9022 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 243 tests, 9022 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 243 tests, 9022 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 243 tests, 9022 trials |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 243 tests, 9022 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 243 tests, 9022 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 243 tests, 9022 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 243 tests, 9022 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 260 tests, 13221 trials |
+| Clozure CL | 1.14 (binary release) | passes: 260 tests, 13221 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 260 tests, 13221 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 260 tests, 13221 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 260 tests, 13221 trials |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 260 tests, 13221 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 260 tests, 13221 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 260 tests, 13221 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 260 tests, 13221 trials |
 | LispWorks on Windows | 8.1.2 | version 2.2.0 passes: 236 tests, 8298 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
 
 SBCL on Linux decides whether a CI run passes, and each of the other Lisps
