@@ -399,13 +399,14 @@ place where that is."
   (declare (type simple-vector cores factors touched) (type matrix-size count first last))
   (let ((final (1- (length cores)))
         (carry nil)
-        ;; The step before: its core, what was handed to it, its result, and the matrices.
-        (old-core nil) (old-carry nil) (old-result nil) (old-matrices nil))
+        ;; The step before: its core, the dimension of its factor, what was handed to it, its
+        ;; result, and the matrices.
+        (old-core nil) (old-d nil) (old-carry nil) (old-result nil) (old-matrices nil))
     (loop for q of-type matrix-size from first
           for d = (svref factors q)
           for core = (svref cores q)
           for matrices = (and (<= q last) (svref touched q))
-          do (if (and (eq core old-core) (eq carry old-carry) (< q last)
+          do (if (and (eq core old-core) (eql d old-d) (eq carry old-carry) (< q last)
                       (or (eq matrices old-matrices) (%same-objects-p matrices old-matrices)))
                  ;; The same step again, which hands on the same matrix.
                  (setf (svref cores q) old-result)
@@ -430,6 +431,7 @@ place where that is."
                              (setf (svref cores q) (%wide (%columns tall pivots) d)
                                    carry rest)))))
                    (setf old-core core
+                         old-d d
                          old-carry before
                          old-result (svref cores q)
                          old-matrices matrices))))))
@@ -451,15 +453,17 @@ down to a cut up to FIRST that hands nothing on. Returns what the first core han
 NIL for nothing."
   (declare (type simple-vector cores factors) (type matrix-size first end))
   (let ((carry nil)
-        ;; The step before: its core, what was handed to it, its result and what it handed on.
-        (old-core nil) (old-carry nil) (old-result nil) (old-next nil))
+        ;; The step before: its core, the dimension of its factor, what was handed to it, its
+        ;; result and what it handed on.
+        (old-core nil) (old-d nil) (old-carry nil) (old-result nil) (old-next nil))
     (loop for q from end downto 0
           for core = (svref cores q)
-          do (if (and (eq core old-core) (eq carry old-carry))
+          for d = (svref factors q)
+          do (if (and (eq core old-core) (eql d old-d) (eq carry old-carry))
                  (setf (svref cores q) old-result
                        carry old-next)
                  (let ((before carry)
-                       (product (if carry (%product core carry (svref factors q)) core)))
+                       (product (if carry (%product core carry d) core)))
                    (multiple-value-bind (echelon pivots) (%echelon product)
                      (setf (svref cores q) (%same echelon (and (< (1+ q) (length cores))
                                                                (svref cores (1+ q))))
@@ -468,6 +472,7 @@ NIL for nothing."
                                      nil
                                      (%same (%columns product pivots) before))))
                    (setf old-core core
+                         old-d d
                          old-carry before
                          old-result (svref cores q)
                          old-next carry)))
@@ -591,14 +596,16 @@ only as far to each side as it can have changed."
 (defmethod inner-products ((first tensor-train) (second tensor-train))
   "Contract both trains together, from the right."
   (let ((products (%matrix 1 1 (constantly 1))) ; <a_j, b_i> in row i and column j.
-        (last-a nil) (last-b nil) (last-products nil))
+        (last-a nil) (last-b nil) (last-d nil) (last-products nil))
     (loop for a in (reverse (tensor-train-cores first))
           for b in (reverse (tensor-train-cores second))
           for d in (reverse (factor-dimensions first))
-          do ;; The same cores and the same products give the same again.
-             (unless (and (eq a last-a) (eq b last-b) (eq products last-products))
+          do ;; The same cores, for factors of one dimension, and the same products give the same
+             ;; again.
+             (unless (and (eq a last-a) (eq b last-b) (eql d last-d) (eq products last-products))
                (setf last-a a
                      last-b b
+                     last-d d
                      last-products products
                      products (%same (%product (%product b products d) (%adjoint a)) products))))
     (%matrix (array-dimension products 1) (array-dimension products 0)
@@ -630,13 +637,16 @@ the cores after it make, times a positive number. LAST has them for the last of 
   (let ((products last)
         (all '())
         (last-core nil)
+        (last-d nil)
         (last-products nil))
     (loop for core in (reverse cores)
           for d in (reverse factors)
           do (push products all)
-             ;; The same core and the same products give the same again.
-             (unless (and (eq core last-core) (eq products last-products))
+             ;; The same core, for a factor of the same dimension, and the same products give the
+             ;; same again.
+             (unless (and (eq core last-core) (eql d last-d) (eq products last-products))
                (setf last-core core
+                     last-d d
                      last-products products
                      products (%same-with-root
                                (%jointly-primitive

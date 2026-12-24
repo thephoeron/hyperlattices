@@ -167,6 +167,8 @@ the axioms, behind one generic interface."
                              (:file "wide-states")
                              (:file "draws")
                              (:file "flat-basis")
+                             (:file "root-two-models")
+                             (:file "root-two")
                              (:file "hardening")))
                (:module "encodings"
                 :serial t
