@@ -621,8 +621,8 @@ of the library or a TYPE-ERROR."
          (zero (projection-onto qubit '((1 0))))
          (start (make-projection-quantum-hyperlattice qubit '((1 1 1))))
          (state (transform tee start)))
-    (expect (search "#<ROOT-TWO-MAP on 2, 1 term>" (princ-to-string tee) :test #'char-equal))
-    (expect (search "#<ROOT-TWO-QUANTUM-HYPERLATTICE on 2 with a state of rank 1>"
+    (expect (search "ROOT-TWO-MAP on 2, 1 term>" (princ-to-string tee) :test #'char-equal))
+    (expect (search "ROOT-TWO-QUANTUM-HYPERLATTICE on 2 with a state of rank 1>"
                     (princ-to-string state) :test #'char-equal))
     (expect (typep state 'quantum-hyperlattice))
     (expect-equal 1 (unitary-factor tee))
@@ -738,12 +738,18 @@ of the library or a TYPE-ERROR."
          qubit (list (cons h (encode-basis 'tensor-train '(2) '((1 0) (0 1))))
                      (list (exact-difference 1 h) 1 0)))
         :description "two vectors in one part")
+    (expect (exact-equal-p h (probability (make-projection-quantum-hyperlattice
+                                           qubit (list (cons h (encode-basis 'tensor-train '(2) '((1 0))))
+                                                       (list (exact-difference 1 h) 0 1)))
+                                          (projection-onto qubit '((1 0))))))
     (loop for (factors terms) in
           (list (list 2 (list (list (cons 1 (matrix (list (list r)))))))
                 (list 2 (list (list (cons 0 (matrix (list (list r)))))))
                 (list 2 (list (list (cons 0 (matrix (list (list r 1.0) (list 0 1)))))))
                 (list '(2 2) (list (append (first *t-gate*) (first *t-gate*))))
-                (list '(0) *t-gate*))
+                (list '(0) *t-gate*)
+                (list 2 (cons '(0 1) *t-gate*))
+                (list 2 (cons '(0 . 1) *t-gate*)))
           do (expect-signals hyperlattice-error (make-linear-map factors terms)))
     (dolist (weight (list 2 r (make-root-two-number 0 -1/2) (make-root-two-number 0 #C(0 1)) 0.5))
       (expect-signals hyperlattice-error (mix-states state state weight)))
@@ -754,6 +760,15 @@ of the library or a TYPE-ERROR."
     (expect-signals hyperlattice-error (tensor-product qubit state))
     (expect-signals hyperlattice-error (tensor-product state (meet-lattice state)))
     (expect (not (equal-states-p state (tensor-product state state))))
+    ;; Two terms that add up to 0, on two factors.
+    (let ((x (matrix (list (list 1 0) (list 0 r))))
+          (minus-x (matrix (list (list -1 0) (list 0 (make-root-two-number 0 -1)))))
+          (y (matrix '((0 1) (1 0)))))
+      (let ((zero (make-linear-map '(2 2) (list (list (cons 0 x) (cons 1 y))
+                                                (list (cons 0 minus-x) (cons 1 y))))))
+        (expect-equal nil (unitary-factor zero))
+        (expect-signals hyperlattice-error
+            (transform zero (make-projection-quantum-hyperlattice pair '((1 1 0 0 0)))))))
     (expect-signals hyperlattice-error (transform tee plus))
     (expect-signals hyperlattice-error (transform-in-turn (list tee) plus))
     (expect-signals hyperlattice-error

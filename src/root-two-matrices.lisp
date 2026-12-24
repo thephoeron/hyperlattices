@@ -73,9 +73,9 @@
 
 (defun %entrywise (function a b)
   "The matrix of the values of FUNCTION on the entries of A and B at each place, for two arrays of
-one size or NIL, which stands for 0. NIL when both are."
-  (when (or a b)
-    (%matrix (array-dimension (or a b) 0) (array-dimension (or a b) 1)
+one size. One of them may be NIL, which stands for 0."
+  (let ((given (or a b)))
+    (%matrix (array-dimension given 0) (array-dimension given 1)
              (lambda (i j)
                (funcall function (if a (aref a i j) 0) (if b (aref b i j) 0))))))
 

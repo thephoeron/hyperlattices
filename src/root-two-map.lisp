@@ -138,11 +138,10 @@ many as 2 to the number of its matrices with the root of 2."
                       (acons last (%root-power exponent) parts)))))
 
 (defun %one-matrix (terms factors)
-  "The position and the matrix of the map with TERMS, when all of them have at most one matrix and
-for the same one of FACTORS, or NIL."
+  "The position and the matrix of the map with TERMS, when all their matrices are for the same one of
+FACTORS, or NIL. A term has at most one matrix for a factor."
   (let ((positions (remove-duplicates (loop for term in terms append (mapcar #'car term)))))
-    (when (and (= 1 (length positions))
-               (every (lambda (term) (null (rest term))) terms))
+    (when (= 1 (length positions))
       (let* ((position (first positions))
              (d (nth position factors)))
         (values position

@@ -903,14 +903,117 @@ system, which puts back each method and function a break redefined."
                      (hyperlattices/matrices:%product (cdr (svref parts place)) matrix))
                (funcall right joiner place matrix)))))
      (check-joined-maps))
+    ("the square of the root of 2 is 1"
+     (defun hyperlattices/root-two::%product-of-parts (x y)
+       (let ((p (exact-rational-part x)) (q (exact-root-part x))
+             (s (exact-rational-part y)) (u (exact-root-part y)))
+         (hyperlattices/root-two:make-root-two-number (+ (* p s) (* q u)) (+ (* p u) (* q s)))))
+     (check-exact-numbers))
+    ("the sign of a number is that of its part with the larger square, without the 2"
+     (defmethod exact-sign ((x hyperlattices/root-two:root-two-number))
+       (let ((p (exact-rational-part x)) (q (exact-root-part x)))
+         (if (> (* p p) (* q q)) (signum p) (signum q))))
+     (check-the-order-of-exact-numbers))
+    ("a float is the sum of the floats of both parts"
+     (defun hyperlattices/root-two::%real-float (x prototype)
+       (+ (float (exact-rational-part x) prototype)
+          (* (float (exact-root-part x) prototype) (sqrt (float 2 prototype)))))
+     (check-the-order-of-exact-numbers))
+    ("two numbers are equal when their rational parts are"
+     (defun hyperlattices/root-two::%equal-parts-p (x y)
+       (= (exact-rational-part x) (exact-rational-part y)))
+     (check-exact-numbers check-equal-states-with-the-root-of-2))
+    ("the adjoint of a matrix leaves the root part as it is"
+     (defun hyperlattices/root-two-matrices:%root-two-adjoint (a)
+       (hyperlattices/root-two-matrices:%root-two-matrix
+        (hyperlattices/matrices:%adjoint (hyperlattices/root-two-matrices:%rational-part a))
+        (and (hyperlattices/root-two-matrices:%root-part a)
+             (hyperlattices/matrices:%matrix
+              (hyperlattices/root-two-matrices:%column-count a)
+              (hyperlattices/root-two-matrices:%row-count a)
+              (lambda (i j) (aref (hyperlattices/root-two-matrices:%root-part a) j i))))))
+     (check-values-with-the-root-of-2 check-maps-with-the-root-of-2))
+    ("w has the square 1 and not i"
+     (setf hyperlattices/linear-map::*root-of-unity*
+           (make-array '(2 2) :initial-contents '((0 1) (1 0))))
+     (a-t-gate-on-a-qubit check-states-under-maps-with-the-root-of-2))
+    ("a map with the root of 2 in two places has w there once"
+     (let ((right (fdefinition 'hyperlattices/linear-map::%root-power)))
+       (defun hyperlattices/linear-map::%root-power (exponent)
+         (funcall right (min 1 exponent))))
+     (check-states-under-maps-with-the-root-of-2 check-maps-with-the-root-of-2))
+    ("inner products leave out the added factor's part"
+     (defun hyperlattices/linear-map::%root-two-products (first second)
+       (inner-products first second))
+     (check-values-with-the-root-of-2 check-equal-states-with-the-root-of-2))
+    ("the unitary factor of a product is that of its first matrix"
+     (let ((right (fdefinition 'hyperlattices/linear-map::%root-two-factor)))
+       (defun hyperlattices/linear-map::%root-two-factor (map)
+         (let ((terms (hyperlattices/linear-map::%simple-terms map)))
+           (and (funcall right map)
+                (if (rest terms)
+                    (funcall right map)
+                    (hyperlattices/linear-map::%matrix-factor (cdr (first (first terms)))))))))
+     (check-maps-with-the-root-of-2))
+    ("vectors that depend on each other with the root of 2 are kept"
+     (defun hyperlattices/projection-hyperlattice::%canonical-root-two-state (vectors weights)
+       (hyperlattices/projection-hyperlattice::%on-canonical-vectors vectors weights))
+     (check-values-with-the-root-of-2 check-equal-states-with-the-root-of-2
+      check-composites-with-the-root-of-2))
+    ("the least certain event holds one part of each vector"
+     (defmethod state-support ((structure hyperlattices/projection-hyperlattice::root-two-quantum-structure))
+       (let* ((both (hyperlattices/projection-hyperlattice::%both-parts
+                     (hyperlattices/projection-hyperlattice::%root-two-vectors structure)))
+              (half (floor (basis-size both) 2)))
+         (hyperlattices/projection-hyperlattice::%projection
+          (canonical-form
+           (combine-basis (hyperlattices/matrices:%matrix half (* 2 half)
+                                                          (lambda (i j) (if (= j (* 2 i)) 1 0)))
+                          both)))))
+     (a-t-gate-on-a-qubit check-values-with-the-root-of-2))
+    ("equal states must be kept in the same way"
+     (defun hyperlattices/projection-hyperlattice::%equal-root-two-states-p (first second)
+       (basis-equal-p (hyperlattices/projection-hyperlattice::%root-two-vectors first)
+                      (hyperlattices/projection-hyperlattice::%root-two-vectors second)))
+     (check-equal-states-with-the-root-of-2))
+    ("the Schmidt ranks count over the complex rationals"
+     (defmethod schmidt-ranks :around
+         ((object hyperlattices/projection-hyperlattice::root-two-quantum-structure))
+       (mapcar (lambda (rank) (* 2 rank)) (call-next-method)))
+     (check-composites-with-the-root-of-2))
+    ("a mixture has the two weights the other way round"
+     (let ((right (fdefinition 'hyperlattices/projection-hyperlattice::%mixed-with-root-two)))
+       (defun hyperlattices/projection-hyperlattice::%mixed-with-root-two (first second weight)
+         (funcall right second first weight)))
+     (check-equal-states-with-the-root-of-2))
+    ("a matrix with the root of 2 and a negative eigenvalue makes a state"
+     (defun hyperlattices/root-two-matrices:%negative-direction-p (matrix)
+       (declare (ignore matrix))
+       nil)
+     (refusals-with-the-root-of-2))
+    ("a measurement gets the rational parts of the probabilities"
+     (let ((right (fdefinition '%split-number)))
+       (defun %split-number (number weights split)
+         (funcall right number (mapcar #'exact-rational-part weights) split)))
+     (check-draws-with-the-root-of-2))
+    ("a state with the root of 2 has no purity of its own"
+     (remove-method (fdefinition 'purity)
+                    (find-method (fdefinition 'purity) '()
+                                 (list (find-class 'hyperlattices/projection-hyperlattice::root-two-quantum-structure))))
+     (every-generic-function-knows-the-root-of-2))
+    ("the state of a few factors has their values in reverse order"
+     (let ((right (fdefinition 'hyperlattices/tensor-train::%slices-of-core)))
+       (defun hyperlattices/tensor-train::%slices-of-core (core d)
+         (reverse (funcall right core d))))
+     (check-both-ways-to-a-part check-composites-with-the-root-of-2))
     ("nothing is joined"
      (defun hyperlattices/linear-map::%joined-hub (&rest arguments)
        (declare (ignore arguments))
        nil)
      (what-is-joined))
     ("the positions of a map in turn are not checked"
-     (defun %check-maps (maps object)
-       (declare (ignore maps object)))
+     (defun %check-maps (&rest arguments)
+       (declare (ignore arguments)))
      (refusals-of-maps-in-turn))
     ("entries up to 2^63 are taken for small enough"
      (defun hyperlattices/flat-basis::%in-words-p (bound)

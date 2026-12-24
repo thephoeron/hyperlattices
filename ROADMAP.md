@@ -1798,7 +1798,7 @@ one. ∎ Two of 16 qubits with cuts of 16 took 2 s in 2.3.0 and take 0.08 s.
 There, a map that leaves two neighbouring factors alone took them for equal by the matrix handed on and
 the core, and not by the dimension. Such a map on factors with different dimensions could signal an
 error. No wrong result was found in 1,103 tries, and factors of one dimension, such as qubits, were
-never affected. It is mended, with a test.
+never affected. It is mended, with a test that fails in 2.3.0.
 
 ## Machine-checked proofs
 
