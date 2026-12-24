@@ -6,7 +6,41 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 
 ## [2.4.0] - UNRELEASED
 
-Roadmap milestone "States with the root of 2". Everything here is added.
+Roadmap milestone "States with the root of 2". No exported name, package or class relation of 2.3.0
+has changed, and code written for it needs no change.
+
+### Added
+
+- Exact numbers *p* + *q*√2, for complex rationals *p* and *q*, in the new package
+  `hyperlattices/root-two`: the class `root-two-number`, `make-root-two-number`, and the generic functions
+  `exact-sum`, `exact-difference`, `exact-product`, `exact-quotient`, `exact-conjugate`, `exact-equal-p`,
+  `exact-sign`, `exact-less-p`, `exact-floor`, `exact-float`, `exact-rational-part` and `exact-root-part`. They take
+  ordinary rationals and complex rationals too, and return one wherever the result needs no √2.
+- `root-two-map`, the class of a linear map with such numbers, as the gate T needs. `make-linear-map` makes one
+  when a matrix has one in it, where it signalled an error before.
+- `root-two-quantum-hyperlattice` and `root-two-quantum-lattice`, the projections of a space with a
+  density matrix that may have √2 in it. `make-projection-quantum-hyperlattice` makes one of such a
+  state, and `transform` and `transform-in-turn` with such a map. Each generic function on states has a
+  method for them that returns the true value.
+
+### Changed
+
+- `reduced-state` of a tensor train takes far less time and memory for a few factors of many, when
+  the cuts are large: 0.08 s in place of 2 s for 2 of 16 qubits with cuts of 16, on one machine with SBCL
+  2.6.11. The state is the same.
+
+### Fixed
+
+- `transform` and `transform-in-turn` could signal an error on a tensor train whose neighbouring factors
+  have different dimensions, such as 1 and 3, when a map crosses them. That came with 2.3.0. It
+  affected no factors of equal dimensions, such as qubits, and no wrong result was found.
+
+### Documentation and tests
+
+- [docs/root-two.md](docs/root-two.md), and the states and maps on their pages.
+- The reasons, in [ROADMAP.md](ROADMAP.md#240-states-with-the-root-of-2).
+- Drawn numbers, maps, states and events against whole matrices of polynomials in an eighth root of
+  unity, and a test that goes through every exported generic function for both new classes.
 
 ## [2.3.0] - 2026-12-24
 

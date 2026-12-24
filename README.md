@@ -712,7 +712,8 @@ probabilistic hyperlattices, release 1.3.0, the quantum measures and
 decoherence functionals, release 1.4.0, the ortholattices and quantum
 lattices, release 1.5.0, the quantum hyperlattices, release 1.6.0, the
 projection hyperlattices and composites, release 2.0.0, the class hierarchy and
-the encodings, release 2.1.0, the linear maps, and releases 2.2.0 and 2.3.0, their faster ways.
+the encodings, release 2.1.0, the linear maps, releases 2.2.0 and 2.3.0, their faster ways, and release 2.4.0, the
+states with √2.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License
