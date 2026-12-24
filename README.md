@@ -615,12 +615,17 @@ newer commit on a pull request cancels the run still going for an older one.
 | Clozure CL | 1.14 (binary release) | passes: 260 tests, 13221 trials |
 | ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 260 tests, 13221 trials |
 | ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 260 tests, 13221 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | passes: 260 tests, 13221 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | fails 1 of 260 tests in most runs, by its own fractions (see below) |
 | CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 260 tests, 13221 trials |
 | CMUCL | 21f (common-lisp.net binary release) | passes: 260 tests, 13221 trials |
 | SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 260 tests, 13221 trials |
 | SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 260 tests, 13221 trials |
 | LispWorks on Windows | 8.1.2 | version 2.2.0 passes: 236 tests, 8298 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
+
+This Clasp gets some fractions wrong whose numerator or denominator is near 2^61, the end of its
+fixnums. In CI it printed `-1152921504606846975/-2305843009213693952`, with a negative denominator.
+The test `check-numbers-of-any-size` meets such numbers on purpose, and results of the library with
+them can be wrong in Clasp.
 
 SBCL on Linux decides whether a CI run passes, and each of the other Lisps
 shows its own pass or fail. macOS and Windows are optional: CI doesn't wait
