@@ -555,7 +555,6 @@ The projection hyperlattice that the index is for.
   its complement, so one of rank 2¹⁹ on 20 qubits, such as "qubit 5 is 0",
   needs 2¹⁹ vectors. Its probability is that of |0⟩ in the
   [`reduced-state`](#reduced-state-structure-positions) of that qubit.
-- **Gates.** There is no function for unitary maps yet.
 - **Numbers.** (|0⟩ + e^(iπ/4) |1⟩)/√2 has no complex rational multiple, so it
   is only approached.
 - **Finite dimension.** The closed subspaces of an infinite-dimensional space

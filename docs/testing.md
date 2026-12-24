@@ -105,6 +105,19 @@ all do, so the tests run on source with Windows line ends. It also runs
 PowerShell and PowerShell 7, and once with a Lisp that is not there, to
 check that the runner passes and fails as it should.
 
+SBCL gets 4 GB there, since it starts with 1 GB on Windows. `gcd` in SBCL 2.6.11 asks for 0.5 GB
+for a few pairs of integers above 2^192, such as one that comes up in
+
+```lisp
+(/ #C(-113427455640312821166756031859729104897/18446744073709551618
+      170141183460469231722463931679029329918/27670116110564327427)
+   #C(170141183460469231759357419826448433152/27670116110564327427
+      170141183460469231704017187605319778301/27670116110564327427))
+```
+
+The result is right, and the memory is free again afterwards. Tests with numbers near the limits
+of machine words meet such pairs now and then.
+
 The tests don't depend on line endings: none reads a file, and the
 examples and reports they compare are made in memory. The source reads
 the same with CR LF: no `FORMAT` string in the library or its tools

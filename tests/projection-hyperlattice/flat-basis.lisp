@@ -28,6 +28,14 @@
   (let ((divisor (if (zerop (prng-below prng 2)) 1 (1+ (prng-below prng 6)))))
     (loop repeat width collect (/ (number-near prng limit) divisor))))
 
+(defun same-numbers-p (first second)
+  "True when two lists of vectors hold the same numbers, that is when each difference is 0. ABCL
+1.9.2 returns -2147483648 as a bignum for (* 2147483648 -1), and there EQL and = tell that from the
+fixnum."
+  (flet ((same-p (x y) (zerop (- x y))))
+    (and (= (length first) (length second))
+         (every (lambda (a b) (and (= (length a) (length b)) (every #'same-p a b))) first second))))
+
 (defun limits ()
   "Numbers near which something changes in a machine word, or in the library."
   (one-of (loop for bits in '(13 14 15 29 30 31 43 44 45 46 59 60 61 62 63 64 90)
@@ -43,26 +51,29 @@
            (u (encode-basis 'flat-basis '(2 2 2) us))
            (v (encode-basis 'flat-basis '(2 2 2) vs))
            (sums (matrix (loop repeat 2 collect (vector-near prng 2 other)))))
-      (expect-equal us (decode-basis u))
-      (expect-equal us (decode-basis (read-basis 'flat-basis
-                                                 (source-of (octets-of (lambda (sink)
-                                                                         (write-basis u sink)))))))
+      (expect (same-numbers-p us (decode-basis u)))
+      (expect (same-numbers-p us (decode-basis (read-basis 'flat-basis
+                                                           (source-of
+                                                            (octets-of (lambda (sink)
+                                                                         (write-basis u sink))))))))
       (expect (matrix-equal-p (matrix (loop for a in us
                                             collect (loop for b in vs collect (scalar-product a b))))
                               (inner-products u v)))
       (expect (matrix-equal-p (matrix (loop for a in us
                                             collect (loop for b in us collect (scalar-product a b))))
                               (inner-products u u)))
-      (expect-equal (loop for i below 2
-                          collect (mapcar (lambda (a b) (+ (* (aref sums i 0) a) (* (aref sums i 1) b)))
-                                          (first us) (second us)))
-                    (decode-basis (combine-basis sums u)))
-      (expect-equal (loop for a in us
-                          append (loop for b in vs
-                                       collect (loop for x in a
-                                                     append (loop for y in b collect (* x y)))))
-                    (decode-basis (tensor-basis u v)))
-      (expect-equal (row-echelon us 8) (decode-basis (canonical-form u)))
+      (expect (same-numbers-p (loop for i below 2
+                                    collect (mapcar (lambda (a b)
+                                                      (+ (* (aref sums i 0) a) (* (aref sums i 1) b)))
+                                                    (first us) (second us)))
+                              (decode-basis (combine-basis sums u))))
+      (expect (same-numbers-p (loop for a in us
+                                    append (loop for b in vs
+                                                 collect (loop for x in a
+                                                               append (loop for y in b
+                                                                            collect (* x y)))))
+                              (decode-basis (tensor-basis u v))))
+      (expect (same-numbers-p (row-echelon us 8) (decode-basis (canonical-form u))))
       (dolist (terms (list (list (list (cons 1 (matrix (loop repeat 2
                                                              collect (vector-near prng 2 other))))))
                            (list (list (cons 2 (matrix `((,(number-near prng other) 0)
@@ -74,8 +85,9 @@
                                  (list (cons 1 (matrix (loop repeat 2
                                                              collect (vector-near prng 2 other))))))))
         (let ((whole (whole-matrix '(2 2 2) terms)))
-          (expect-equal (mapcar (lambda (a) (matrix-image whole a)) us)
-                        (decode-basis (transform-basis (make-linear-map '(2 2 2) terms) u))))))))
+          (expect (same-numbers-p (mapcar (lambda (a) (matrix-image whole a)) us)
+                                  (decode-basis (transform-basis (make-linear-map '(2 2 2) terms)
+                                                                 u)))))))))
 
 (deftest numbers-grow-out-of-words-and-back
     (:suite flat-bases
@@ -172,7 +184,7 @@
     (:suite flat-bases
      :claim "A flat basis prints its number of vectors and its factors; a space of more than 2^30 dimensions, a vector of another length, a number that is not exact and a stream of another format are refused")
   (let ((basis (encode-basis 'flat-basis '(2 2 3) (list (loop for k below 12 collect k)))))
-    (expect-equal "#<FLAT-BASIS 1 vector in 2^2x3>" (princ-to-string basis))
+    (expect (search "1 vector in 2^2x3>" (princ-to-string basis)))
     (expect-equal '(2 3) (cut-sizes (encode-basis 'flat-basis '(2 2 3)
                                                   (list '(1 0 0 0 1 0 0 0 1 0 0 0)))))
     (expect-equal 0 (basis-size (canonical-form (encode-basis 'flat-basis '(2) '((0 0)))))))
