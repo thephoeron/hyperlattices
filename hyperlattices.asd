@@ -24,6 +24,8 @@ the axioms, behind one generic interface."
                (:file "conditions")
                (:file "hyperstructure")
                (:file "matrices")
+               (:file "root-two")
+               (:file "root-two-matrices")
                (:module "finite-hyperstructure"
                 :serial t
                 :components ((:file "bitset")
@@ -65,6 +67,7 @@ the axioms, behind one generic interface."
                              (:file "decoherence")))
                (:file "linear-map")
                (:file "joined-maps")
+               (:file "root-two-map")
                (:file "draws")
                (:file "tensor-train")
                (:file "flat-rows")
@@ -75,7 +78,8 @@ the axioms, behind one generic interface."
                              (:file "structure")
                              (:file "index")
                              (:file "states")
-                             (:file "composites"))))
+                             (:file "composites")
+                             (:file "root-two-states"))))
   :in-order-to ((test-op (test-op "hyperlattices/test"))))
 
 (defsystem "hyperlattices/test"

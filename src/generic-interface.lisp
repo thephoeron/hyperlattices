@@ -1321,6 +1321,81 @@ when that is more than 1. Signals HYPERLATTICE-ERROR at any other rank.")
                               hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
                               hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
 
+;;; Exact numbers with the root of 2
+
+(defparameter *an-exact-number* '(or number hyperlattices/root-two:root-two-number)
+  "The type that the arguments of the functions on exact numbers have.")
+
+(defgeneric exact-rational-part (number)
+  (:documentation "The part p of NUMBER = p + q times the root of 2, for a rational, a complex
+rational or a ROOT-TWO-NUMBER: a rational or a complex rational. A float is a TYPE-ERROR here and
+in every function on exact numbers.")
+  (:method (number)
+    (%no-method-applies 'exact-rational-part (list number) (list *an-exact-number*))))
+
+(defgeneric exact-root-part (number)
+  (:documentation "The part q of NUMBER = p + q times the root of 2, which is 0 for a rational or a
+complex rational.")
+  (:method (number)
+    (%no-method-applies 'exact-root-part (list number) (list *an-exact-number*))))
+
+(defgeneric exact-sum (x y)
+  (:documentation "X + Y, for rationals, complex rationals and ROOT-TWO-NUMBERs. Like the results of
+the other functions on them it is a ROOT-TWO-NUMBER only when it needs the root of 2.")
+  (:method (x y)
+    (%no-method-applies 'exact-sum (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-difference (x y)
+  (:documentation "X - Y, for numbers as in EXACT-SUM.")
+  (:method (x y)
+    (%no-method-applies 'exact-difference (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-product (x y)
+  (:documentation "X times Y, for numbers as in EXACT-SUM.")
+  (:method (x y)
+    (%no-method-applies 'exact-product (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-quotient (x y)
+  (:documentation "X / Y, for numbers as in EXACT-SUM. Signals DIVISION-BY-ZERO when Y is 0.")
+  (:method (x y)
+    (%no-method-applies 'exact-quotient (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-conjugate (x)
+  (:documentation "The complex conjugate of X, a number as in EXACT-SUM.")
+  (:method (x)
+    (%no-method-applies 'exact-conjugate (list x) (list *an-exact-number*))))
+
+(defgeneric exact-equal-p (x y)
+  (:documentation "True when X and Y, numbers as in EXACT-SUM, are equal. = takes no
+ROOT-TWO-NUMBER, and EQUALP tells two of them apart that are equal.")
+  (:method (x y)
+    (%no-method-applies 'exact-equal-p (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-sign (x)
+  (:documentation "-1, 0 or 1, the sign of the real number X, a rational or a ROOT-TWO-NUMBER.
+It is exact, however near to 0 X is.")
+  (:method (x)
+    (%no-method-applies 'exact-sign (list x) (list *an-exact-number*))))
+
+(defgeneric exact-less-p (x y)
+  (:documentation "True when X < Y, for two real numbers as in EXACT-SIGN.")
+  (:method (x y)
+    (%no-method-applies 'exact-less-p (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-floor (x)
+  (:documentation "The greatest integer that is at most the real number X, as in EXACT-SIGN, and as
+a second value what X has above it.")
+  (:method (x)
+    (%no-method-applies 'exact-floor (list x) (list *an-exact-number*))))
+
+(defgeneric exact-float (x &optional prototype)
+  (:documentation "A float near X, a number as in EXACT-SUM, or a complex number of two of them, in
+the format of PROTOTYPE, which is a double float unless it is given. For showing a result: nothing
+in the library computes with floats.")
+  (:method (x &optional prototype)
+    (declare (ignore prototype))
+    (%no-method-applies 'exact-float (list x) (list *an-exact-number*))))
+
 ;;; Linear maps
 
 (defgeneric make-linear-map (factors terms)
