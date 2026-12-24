@@ -14,5 +14,5 @@ gpg --decrypt sbcl-sums.asc > sbcl-sums.txt 2> /dev/null || true
 grep -q "$TAR_SHA" sbcl-sums.txt
 tar xf sbcl.tar
 (cd "sbcl-$V-x86-64-linux" && INSTALL_ROOT="$LISP_HOME/sbcl" sh install.sh > /dev/null)
-make_runner env SBCL_HOME="$LISP_HOME/sbcl/lib/sbcl" "$LISP_HOME/sbcl/bin/sbcl" --non-interactive --no-userinit --load FILE
+make_runner env SBCL_HOME="$LISP_HOME/sbcl/lib/sbcl" "$LISP_HOME/sbcl/bin/sbcl" --dynamic-space-size 4GB --non-interactive --no-userinit --load FILE
 note "SBCL $V (sbcl.org binary, released 2026-11-29)"

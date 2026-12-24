@@ -90,6 +90,17 @@ most recent binary release. SBCL decides whether a run passes; each of the
 other six shows its own pass or fail. The README lists the versions and the
 latest results. The time limit is 10 minutes for SBCL and 20 for the others.
 
+SBCL gets 4 GB of memory on Linux and Windows, in place of the 1 GB that it starts with. `gcd` in
+SBCL 2.6.11 needs 0.5 GB for a few pairs of large integers, such as
+
+```lisp
+(gcd 766247770432944429511480512521383558305939069251616766
+     1532495540865888859355268023988996076767379371325390860)
+```
+
+where it shifts a number by 2^31 bits on its way. The result is right, and the memory is free again
+afterwards. Tests with numbers near the limits of machine words meet such a pair in some runs.
+
 `other-systems.yml` runs them with SBCL on macOS, from Homebrew, and with
 SBCL 2.6.11 on Windows, from sbcl.org's installer, within 5 and 8 minutes.
 Nothing waits for these two. A time limit counts only once a job has a
@@ -104,19 +115,6 @@ all do, so the tests run on source with Windows line ends. It also runs
 `tests/tools/run-tests-lispworks.ps1` with SBCL, in both Windows
 PowerShell and PowerShell 7, and once with a Lisp that is not there, to
 check that the runner passes and fails as it should.
-
-SBCL gets 4 GB there, since it starts with 1 GB on Windows. `gcd` in SBCL 2.6.11 asks for 0.5 GB
-for a few pairs of integers above 2^192, such as one that comes up in
-
-```lisp
-(/ #C(-113427455640312821166756031859729104897/18446744073709551618
-      170141183460469231722463931679029329918/27670116110564327427)
-   #C(170141183460469231759357419826448433152/27670116110564327427
-      170141183460469231704017187605319778301/27670116110564327427))
-```
-
-The result is right, and the memory is free again afterwards. Tests with numbers near the limits
-of machine words meet such pairs now and then.
 
 The tests don't depend on line endings: none reads a file, and the
 examples and reports they compare are made in memory. The source reads
