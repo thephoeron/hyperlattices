@@ -12,7 +12,8 @@ sixty-four qubits is as short as one that touches both of two.
 matrix [[1, 1], [1, −1]] is √2 times a unitary matrix, and √2 is not among them, but
 it needs no scale here: a projection does not show it, and a state is scaled to trace 1.
 What matters is that U\*U = *c* for some number *c* > 0, the
-[`unitary-factor`](#unitary-factor-map) of the map.
+[`unitary-factor`](#unitary-factor-map) of the map. Where a map does need √2, as the gate T
+does, it is a [`root-two-map`](#root-two-map).
 
 **No gate has a name here.** This is linear algebra. Quantum gates, circuits and
 measurement are planned in [OPEN-BLACKFIRE](https://github.com/thephoeron/open-blackfire),
@@ -62,6 +63,23 @@ terms as well:
                                 (list (cons 0 #2A((0 0) (0 1)))
                                       (cons 1 #2A((-1 1) (1 -1)))))))
 *controlled-x*                     ; => #<LINEAR-MAP on 2^2, 2 terms>
+```
+
+### `root-two-map`
+
+The class of a map with a [`root-two-number`](root-two.md) in some matrix. `make-linear-map` makes one
+when it is given such a number, and every function on this page but `transform-basis` takes it. It is no
+`linear-map`, since it takes a vector of complex rationals to one that no encoding keeps.
+
+```lisp
+(defparameter *tee*                ; 1 on |0>, and e^(i pi/4) on |1>
+  (make-linear-map 2 (list (list (cons 0 (make-array '(2 2)
+                                                     :initial-contents
+                                                     (list (list 1 0)
+                                                           (list 0 (make-root-two-number
+                                                                    0 #C(1/2 1/2))))))))))
+*tee*                              ; => #<ROOT-TWO-MAP on 2, 1 term>
+(unitary-factor *tee*)             ; => 1
 ```
 
 ### `linear-map-terms` *map*
@@ -124,6 +142,21 @@ since a map with a `unitary-factor` permutes its elements, and signals a `type-e
 
 The diagram has the image of each event beside it. 0 and 1 stay, and each pair of
 orthogonal rays goes to another such pair.
+
+**A map with √2** takes a structure with a state to a
+[`root-two-quantum-hyperlattice`](projection-hyperlattice.md#states-with-the-root-of-2) or a
+`root-two-quantum-lattice`, which gives the true probabilities. The events of the structure stay the
+projections with complex rationals. So the image of one under such a map can be none of them, and
+then it is refused:
+
+```lisp
+(defparameter *turned* (transform *tee* (make-projection-quantum-hyperlattice *qubit* '((1 1 1)))))
+*turned*                           ; => #<ROOT-TWO-QUANTUM-HYPERLATTICE on 2 with a state of rank 1>
+(probability *turned* *plus*)      ; => #<1/2+1/4*sqrt(2)>
+(equal-elements-p *qubit* *zero* (transform *tee* *zero*))  ; => T
+(transform *tee* *plus*)
+;; signals SIMPLE-HYPERLATTICE-ERROR: The image of #<PROJECTION of rank 1 on 2> has the root of 2 in it, so it is no element of the structure.
+```
 
 **The second value** is the weight of the outcome. For a map with a `unitary-factor` it
 is that factor. For a projection it is the probability of the event, and the state is
@@ -195,7 +228,8 @@ the map has few terms. It is computed at the first call and kept.
 ```
 
 The last one is no multiple of a unitary matrix with complex rational entries, since 3
-is no sum of two squares of rationals.
+is no sum of two squares of rationals. For a `root-two-map` the number may be a
+[`root-two-number`](root-two.md).
 
 A map U with a `unitary-factor` keeps the order, the meet, the span, the
 orthocomplement and the superposition join. The probability of a moved event in the

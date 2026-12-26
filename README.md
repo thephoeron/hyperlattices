@@ -29,11 +29,13 @@ states and Kirkwood–Dirac values, and the composites of such systems, entangle
 events and states included. Version 2.0.0 derives the class hierarchy from the axioms of
 the types. Posets, generalized lattices and multilattices join it, a hyperlattice is
 strong unless you ask otherwise, a type may be infinite, and finite orders are kept as
-bits in place of tables. [CHANGELOG.md](./CHANGELOG.md#200---unreleased) has a guide for
+bits in place of tables. [CHANGELOG.md](./CHANGELOG.md#200---2026-12-22) has a guide for
 code written for 1.6.0. Version 2.1.0 adds linear maps, which act on projections and
 their states, on one factor or a few of many, and version 2.2.0 looks only at the factors
 where a map acts. Version 2.3.0 does the same in less time, takes many
-maps in one call, and says what many measurements of one state find.
+maps in one call, and says what many measurements of one state find. Version 2.4.0 adds the
+numbers *p* + *q*√2, exact as all others here, so that the gate T has a map and the states after it
+have their true probabilities.
 
 The documentation is at
 [thephoeron.github.io/hyperlattices](https://thephoeron.github.io/hyperlattices/),
@@ -129,7 +131,7 @@ higher:
 [ROADMAP.md](./ROADMAP.md) has a written proof for each entailment, and the tests hold a
 counterexample for each pair of types without one. A type says which
 axioms hold, and nothing about how the elements are kept. The probabilistic and quantum
-types below have [a diagram with all 31](./docs/hyperstructure.md).
+types below have [a diagram with all 33](./docs/hyperstructure.md).
 
 ## Quick start
 
@@ -395,7 +397,7 @@ one. [docs/](./docs/index.md) has a page for each package.
 
 | Package | Exports |
 |---|---|
-| `hyperlattices/generic-interface` | One generic function for each operation, 144 in all |
+| `hyperlattices/generic-interface` | One generic function for each operation, 156 in all |
 | `hyperlattices/conditions` | `hyperlattice-error` `axiom-violation` `not-an-element` `not-single-valued` `infinite-join` `not-enumerable` and their readers |
 | `hyperlattices/hyperstructure` | `hyperstructure`, the class of every type with a join and a meet |
 | `hyperlattices/finite-hyperstructure` | `finite-hyperstructure`, the type of those whose elements can be listed; `axiom-description` `operation-from-table` |
@@ -416,8 +418,9 @@ one. [docs/](./docs/index.md) has a page for each package.
 | `hyperlattices/quantum-lattice` | `quantum-lattice` `decoherence-quantum-lattice` |
 | `hyperlattices/orthomodular-hyperlattice` | `orthomodular-hyperlattice` |
 | `hyperlattices/quantum-hyperlattice` | `quantum-hyperlattice` `decoherence-quantum-hyperlattice` |
-| `hyperlattices/projection-hyperlattice` | `projection-structure` `projection-hyperlattice` `projection-lattice` `projection-quantum-hyperlattice` `projection-quantum-lattice` `projection` `projection-index` |
-| `hyperlattices/linear-map` | `linear-map` |
+| `hyperlattices/projection-hyperlattice` | `projection-structure` `projection-hyperlattice` `projection-lattice` `projection-quantum-hyperlattice` `projection-quantum-lattice` `root-two-quantum-hyperlattice` `root-two-quantum-lattice` `projection` `projection-index` |
+| `hyperlattices/linear-map` | `linear-map` `root-two-map` |
+| `hyperlattices/root-two` | `root-two-number` `make-root-two-number` |
 | `hyperlattices/tensor-train` | `tensor-train` |
 | `hyperlattices/flat-basis` | `flat-basis` |
 
@@ -441,6 +444,7 @@ The generic functions, by area:
 | States on projections | `make-projection-quantum-hyperlattice` `density-matrix` `state-support` `purity` `equal-states-p` `conditional-state`, and `probability` `decoherence` `conditional-quasiprobability` `mix-states` from above |
 | Composites | `tensor-product` `reduced-state` `draw-values` `schmidt-ranks` |
 | Linear maps | `make-linear-map` `place-linear-map` `linear-map-terms` `unitary-factor` `transform` `transform-in-turn` `transform-basis` |
+| Exact numbers with √2 | `exact-sum` `exact-difference` `exact-product` `exact-quotient` `exact-conjugate` `exact-equal-p` `exact-sign` `exact-less-p` `exact-floor` `exact-float` `exact-rational-part` `exact-root-part` |
 | Indexes of projections | `make-projection-index` `index-structure` `store-element` `stored-position` `stored-element` |
 | Encodings | `encode-basis` `encode-product` `decode-basis` `factor-dimensions` `basis-size` `cut-sizes` `canonical-form` `basis-equal-p` `append-bases` `combine-basis` `inner-products` `tensor-basis` `split-basis` `write-basis` `read-basis` |
 | Display | `print-tables` |
@@ -546,7 +550,8 @@ since 1.4.0. Quantum hyperlattices, for which no published definition was
 found, are a postulate too, in `hyperlattices/quantum-hyperlattice` since
 1.5.0. Projection hyperlattices, a postulate built on published theorems, and
 the composites of quantum systems are in `hyperlattices/projection-hyperlattice`
-since 1.6.0, and linear maps on them in `hyperlattices/linear-map` since 2.1.0. The
+since 1.6.0, and linear maps on them in `hyperlattices/linear-map` since 2.1.0. Maps and states
+with √2 are there since 2.4.0. The
 `generalized-lattice` of this library is wider than what the literature
 calls a generalised lattice, which is a `multilattice` here. Gates and circuits are not
 included.
@@ -611,15 +616,15 @@ newer commit on a pull request cancels the run still going for an older one.
 
 | Implementation | Version | Result |
 |----------------|---------|--------|
-| SBCL | 2.6.11 (sbcl.org binary release) | passes: 260 tests, 13221 trials |
-| Clozure CL | 1.14 (binary release) | passes: 260 tests, 13221 trials |
-| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 260 tests, 13221 trials |
-| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 260 tests, 13221 trials |
-| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | fails 1 of 260 tests in most runs, by its own fractions (see below) |
-| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 260 tests, 13221 trials |
-| CMUCL | 21f (common-lisp.net binary release) | passes: 260 tests, 13221 trials |
-| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 260 tests, 13221 trials |
-| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 260 tests, 13221 trials |
+| SBCL | 2.6.11 (sbcl.org binary release) | passes: 278 tests, 15149 trials |
+| Clozure CL | 1.14 (binary release) | passes: 278 tests, 15149 trials |
+| ECL | 21.2.1 (Ubuntu's package; ECL publishes no Linux binaries) | passes: 278 tests, 15149 trials |
+| ABCL | 1.9.2 (abcl.org binary release, on OpenJDK 17.0.21.1) | passes: 278 tests, 15149 trials |
+| Clasp | 3.0.1-432-g90f0ff882 (the developers' nightly Ubuntu 24.04 package) | fails 1 of 278 tests in most runs, by its own fractions (see below) |
+| CLISP | 2.49.93+ (Ubuntu's package 1:2.49.20210628.gitde01f0f-3.1build3) | passes: 278 tests, 15149 trials |
+| CMUCL | 21f (common-lisp.net binary release) | passes: 278 tests, 15149 trials |
+| SBCL on macOS | 2.6.11 (Homebrew), macOS 26.7.3, arm64 | passes: 278 tests, 15149 trials |
+| SBCL on Windows | 2.6.11 (sbcl.org installer), Windows Server 2025, with CR LF line ends | passes: 278 tests, 15149 trials |
 | LispWorks on Windows | 8.1.2 | version 2.2.0 passes: 236 tests, 8298 trials; not in CI, run by the maintainer with `tests/tools/run-tests-lispworks.ps1` |
 
 This Clasp gets some fractions wrong whose numerator or denominator is near 2^61, the end of its
@@ -633,7 +638,7 @@ for them, and gives up on one that has no machine after 6 minutes. On Windows
 every text file is checked out with CR LF line ends, and the tests need
 cl-falsify 0.1.2 or later, the first version that reads them. GCL is not tested, because Quicklisp does not support it.
 
-Results are from 2026-12-23, from CI on PR 16, and for LispWorks from the run on PR 15.
+Results are from 2026-12-24, from CI on PR 17, and for LispWorks from the run on PR 15.
 
 ## References
 
@@ -707,7 +712,8 @@ probabilistic hyperlattices, release 1.3.0, the quantum measures and
 decoherence functionals, release 1.4.0, the ortholattices and quantum
 lattices, release 1.5.0, the quantum hyperlattices, release 1.6.0, the
 projection hyperlattices and composites, release 2.0.0, the class hierarchy and
-the encodings, release 2.1.0, the linear maps, and releases 2.2.0 and 2.3.0, their faster ways.
+the encodings, release 2.1.0, the linear maps, releases 2.2.0 and 2.3.0, their faster ways, and release 2.4.0, the
+states with √2.
 Releases up to 0.1.5 were written by Colin with GitHub Copilot Chat.
 
 ## License

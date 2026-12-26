@@ -362,16 +362,16 @@ values, by these values, the last of them changing fastest."
                      (%start-groups dimensions positions))
     sums))
 
-(defmethod %draw-values ((basis flat-basis) weights positions number split)
-  "Go through the vectors once for the weight of each list of values. Those of shorter lists are sums
-of these."
-  (let* ((dimensions (loop for position in positions collect (nth position (factor-dimensions basis))))
-         (tables (list (%sums-by-values basis weights positions))))
+(defun %draw-from-table (table dimensions number split)
+  "What %DRAW-VALUES returns, for factors with DIMENSIONS and the vector TABLE of the weights of
+their lists of values. Those of shorter lists are sums of these."
+  (let ((tables (list table)))
     (loop for d in (reverse (rest dimensions))
           do (let* ((longer (first tables))
                     (sums (make-array (floor (length longer) d) :initial-element 0)))
                (dotimes (k (length longer))
-                 (incf (svref sums (floor k d)) (svref longer k)))
+                 (setf (svref sums (floor k d))
+                       (exact-sum (svref sums (floor k d)) (svref longer k))))
                (push sums tables)))
     (labels ((go-on (tables dimensions place values number)
                (if (null tables)
@@ -387,6 +387,71 @@ of these."
                            append (go-on (rest tables) (rest dimensions) (+ value (* d place))
                                          (cons value values) count)))))
       (go-on tables dimensions 0 '() number))))
+
+(defmethod %draw-values ((basis flat-basis) weights positions number split)
+  "Go through the vectors once for the weight of each list of values."
+  (%draw-from-table (%sums-by-values basis weights positions)
+                    (loop for position in positions
+                          collect (nth position (factor-dimensions basis)))
+                    number split))
+
+(defun %root-two-weight-at (rows weights)
+  "A function of the places of a and b, the entries for both values of the added factor. It returns
+the numbers A and B with A + B r the entry on the diagonal of the operator that has the matrix
+WEIGHTS on the vectors V v = a + b w for the vector ROWS, times a positive number that is the same
+for all places."
+  (if (= 1 (length rows))
+      (let ((re (row-real-parts (svref rows 0)))
+            (im (row-imaginary-parts (svref rows 0))))
+        ;; |a + b w|^2 = |a|^2 + |b|^2 + 2 Re(w b a*)
+        (lambda (a b)
+          (let ((x (aref re a)) (y (aref im a))
+                (u (aref re b)) (v (aref im b)))
+            (values (+ (* x x) (* y y) (* u u) (* v v))
+                    (+ (* u (+ x y)) (* v (- y x)))))))
+      (let ((p (%rational-part weights))
+            (q (%root-part weights)))
+        (lambda (a b)
+          (let ((plain 0)
+                (root 0))
+            (dotimes (i (length rows) (values (realpart plain) (realpart root)))
+              (let ((x (%row-entry (svref rows i) a))
+                    (y (%row-entry (svref rows i) b)))
+                (dotimes (j (length rows))
+                  (let* ((u (conjugate (%row-entry (svref rows j) a)))
+                         (v (conjugate (%row-entry (svref rows j) b)))
+                         ;; (x + y w) (u + v w*) = s + e r
+                         (s (+ (* x u) (* y v)))
+                         (e (+ (* #C(1/2 1/2) y u) (* #C(1/2 -1/2) x v))))
+                    (incf plain (* (aref p i j) s))
+                    (incf root (* (aref p i j) e))
+                    (when q
+                      (incf plain (* 2 (aref q i j) e))
+                      (incf root (* (aref q i j) s))))))))))))
+
+(defmethod %draw-root-two-values ((basis flat-basis) weights positions number split)
+  "The same for both places of the added factor together."
+  (let* ((dimensions (factor-dimensions basis))
+         (both (append positions (list (1- (length dimensions)))))
+         (distances (%distances dimensions both))
+         (size (floor (length distances) 2))
+         (weight (%root-two-weight-at (coerce (flat-basis-rows basis) 'simple-vector) weights))
+         (plain (make-array size :initial-element 0))
+         (root (make-array size :initial-element 0)))
+    (%for-each-start (lambda (start count step)
+                       (loop repeat count
+                             for place from start by step
+                             do (dotimes (k size)
+                                  (multiple-value-bind (a b)
+                                      (funcall weight
+                                               (+ place (svref distances (* 2 k)))
+                                               (+ place (svref distances (1+ (* 2 k)))))
+                                    (incf (svref plain k) a)
+                                    (incf (svref root k) b)))))
+                     (%start-groups dimensions both))
+    (%draw-from-table (map 'simple-vector #'make-root-two-number plain root)
+                      (loop for position in positions collect (nth position dimensions))
+                      number split)))
 
 (defmethod %traced-out ((basis flat-basis) weights positions)
   "When fewer values stay than go, the matrix on those that stay is one of inner products."

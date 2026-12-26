@@ -95,6 +95,16 @@ that is not exact."
             (dotimes (j (array-dimension whole 1))
               (setf (aref whole i j) (* factor (aref whole i j))))))))))
 
+(defun %primitive (matrix)
+  "MATRIX times the positive number that makes its entries whole with no common divisor."
+  (let* ((whole (%one-denominator matrix))
+         (size (array-total-size whole))
+         (content (%content (replace (make-array size) (make-array size :displaced-to whole)) 0)))
+    (unless (<= content 1)
+      (dotimes (k size)
+        (setf (row-major-aref whole k) (/ (row-major-aref whole k) content))))
+    whole))
+
 ;;; Products
 
 (defun %plain-product (a b blocks)

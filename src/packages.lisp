@@ -30,6 +30,7 @@
 ;;;;   hyperlattices/ortholattice           lattices with an orthocomplement
 ;;;;   hyperlattices/quantum-hyperlattice   orthomodular hyperlattices with a state
 ;;;;   hyperlattices/quantum-lattice        orthomodular lattices with a state
+;;;;   hyperlattices/root-two               exact numbers with the root of 2
 ;;;;   hyperlattices/linear-map             linear maps of tensor products of spaces
 ;;;;   hyperlattices/tensor-train           an encoding of subspaces
 ;;;;   hyperlattices/flat-basis             another one, with every entry of its vectors
@@ -44,7 +45,8 @@
 ;;;;   hyperlattices/hyperjoin              hyperoperations by a rule on an order, or as sets
 ;;;;   hyperlattices/state-vectors          decoherence functionals of finite types
 ;;;;
-;;;; HYPERLATTICES/MATRICES has the exact matrices under the encodings, and
+;;;; HYPERLATTICES/MATRICES has the exact matrices under the encodings,
+;;;; HYPERLATTICES/ROOT-TWO-MATRICES those with the root of 2, and
 ;;;; HYPERLATTICES/INTERNALS names the helpers that the packages share. They are
 ;;;; not part of the API either.
 
@@ -119,6 +121,10 @@ signals TYPE-ERROR.")
    #:equal-states-p #:conditional-state
    ;; Composites of quantum systems
    #:split-basis #:tensor-product #:reduced-state #:schmidt-ranks
+   ;; Exact numbers
+   #:exact-rational-part #:exact-root-part #:exact-sum #:exact-difference #:exact-product
+   #:exact-quotient #:exact-conjugate #:exact-equal-p #:exact-sign #:exact-less-p
+   #:exact-floor #:exact-float
    ;; Linear maps
    #:make-linear-map #:linear-map-terms #:unitary-factor #:place-linear-map #:transform-basis
    #:transform #:transform-in-turn #:draw-values))
@@ -182,7 +188,8 @@ signals TYPE-ERROR.")
    ;; Encodings
    #:%factors-name #:%check-factors #:%check-numbers #:%check-vector #:%check-same-space
    #:%canonical-image #:%canonical-image-in-turn #:%check-maps #:%placed-factor #:%joined-maps
-   #:%joined-for #:%draw-values #:%split-number #:%weight-on #:%traced-out
+   #:%joined-for #:%draw-values #:%draw-root-two-values #:%split-number
+   #:%root-two-products #:%on-added-factor #:%unfolded-in-turn #:*products-with-the-root* #:*root-of-unity* #:%weight-on #:%traced-out
    #:%write-natural #:%read-natural #:%write-integer #:%read-integer
    #:%write-rational #:%read-rational))
 
@@ -218,7 +225,27 @@ kept once. Not part of the API.")
 HYPERLATTICES. Not part of the API.")
   (:export #:exact-matrix #:matrix-size
            #:%matrix #:%plus-product #:%product #:%adjoint #:%columns #:%zero-matrix-p
-           #:%echelon #:%null-vectors #:%solve #:%one-denominator #:%content #:%common-denominator))
+           #:%echelon #:%null-vectors #:%solve #:%one-denominator #:%content #:%common-denominator
+           #:%primitive))
+
+(defpackage #:hyperlattices/root-two
+  (:use #:common-lisp #:hyperlattices/generic-interface)
+  (:documentation "ROOT-TWO-NUMBER: the numbers p + q r for the positive root r of 2 and complex
+rationals p and q, in exact arithmetic. EXACT-SUM, EXACT-PRODUCT and the other functions on exact
+numbers take them together with the rationals and complex rationals.")
+  (:export #:root-two-number #:make-root-two-number))
+
+(defpackage #:hyperlattices/root-two-matrices
+  (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/matrices
+        #:hyperlattices/root-two)
+  (:documentation "Exact matrices of rationals, complex rationals and ROOT-TWO-NUMBERs. Not part
+of the API.")
+  (:export #:root-two-matrix #:%rational-part #:%root-part #:%root-two-matrix
+           #:%row-count #:%column-count #:%entry #:%matrix-of-numbers #:%array-of-numbers
+           #:%root-two-product #:%root-two-adjoint #:%transposed #:%with-each-part #:%root-two-conjugated #:%root-two-scaled
+           #:%root-two-kronecker #:%root-two-trace #:%real-number #:%unfolded #:%folded
+           #:%root-two-solve #:%root-two-echelon #:%root-two-part #:%negative-direction-p
+           #:%jointly-primitive))
 
 (defpackage #:hyperlattices/state-vectors
   (:use #:common-lisp #:hyperlattices/matrices)
@@ -431,18 +458,20 @@ the 1.4.0 roadmap.")
 
 (defpackage #:hyperlattices/linear-map
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals
-        #:hyperlattices/matrices)
+        #:hyperlattices/matrices #:hyperlattices/root-two
+        #:hyperlattices/root-two-matrices)
   (:documentation "LINEAR-MAP: a linear map of a tensor product of spaces to itself, as a sum
 of products of one matrix for each factor it touches, in exact arithmetic.
 TRANSFORM-BASIS applies one to the vectors of a basis, and TRANSFORM to an event or
 to a structure with a state. A map U with U* U = c for a number c > 0, its
 UNITARY-FACTOR, keeps the order, the operations and the orthocomplement of the
-projections.")
-  (:export #:linear-map))
+projections. A ROOT-TWO-MAP is one with the root of 2 in its matrices.")
+  (:export #:linear-map #:root-two-map))
 
 (defpackage #:hyperlattices/tensor-train
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals
-        #:hyperlattices/matrices #:hyperlattices/linear-map)
+        #:hyperlattices/matrices #:hyperlattices/root-two #:hyperlattices/root-two-matrices
+        #:hyperlattices/linear-map)
   (:documentation "TENSOR-TRAIN: a list of vectors in a tensor product of spaces, as one matrix
 for each factor, in exact arithmetic. In canonical form each matrix is in
 reduced row echelon form, so that lists with one span have one train. The
@@ -451,7 +480,8 @@ first encoding of the 1.6.0 roadmap.")
 
 (defpackage #:hyperlattices/flat-basis
   (:use #:common-lisp #:hyperlattices/generic-interface #:hyperlattices/internals
-        #:hyperlattices/matrices #:hyperlattices/linear-map #:hyperlattices/tensor-train)
+        #:hyperlattices/matrices #:hyperlattices/root-two #:hyperlattices/root-two-matrices
+        #:hyperlattices/linear-map #:hyperlattices/tensor-train)
   (:documentation "FLAT-BASIS: a list of vectors in a tensor product of spaces, with every entry,
 in exact arithmetic. Its size is that of the space, whatever the vectors are, and small whole
 numbers are kept in machine words. The second encoding, for deep circuits on few qubits.")
@@ -462,7 +492,8 @@ numbers are kept in machine words. The second encoding, for deep circuits on few
         #:hyperlattices/internals #:hyperlattices/hyperstructure #:hyperlattices/poset
         #:hyperlattices/orthomodular-hyperlattice #:hyperlattices/ortholattice
         #:hyperlattices/quantum-hyperlattice #:hyperlattices/quantum-lattice
-        #:hyperlattices/matrices #:hyperlattices/linear-map #:hyperlattices/tensor-train)
+        #:hyperlattices/matrices #:hyperlattices/root-two #:hyperlattices/root-two-matrices
+        #:hyperlattices/linear-map #:hyperlattices/tensor-train)
   (:documentation "PROJECTION-HYPERLATTICE: all projections on a finite-dimensional complex
 space, or all its subspaces, with the superposition join { z : x + z = y + z =
 x + y }. PROJECTION-LATTICE has the span for its join, and PROJECTION-STRUCTURE is
@@ -470,12 +501,14 @@ the class above both. Their elements are
 instances of PROJECTION, computed when asked for, and a PROJECTION-INDEX stores
 some of them under unique keys with their order. With a density matrix R they
 become a PROJECTION-QUANTUM-HYPERLATTICE and a PROJECTION-QUANTUM-LATTICE, with
-s(P) = tr(P R) and D(P, Q) = tr(P R Q). TENSOR-PRODUCT makes the composite of two
+s(P) = tr(P R) and D(P, Q) = tr(P R Q), or a ROOT-TWO-QUANTUM-HYPERLATTICE and a
+ROOT-TWO-QUANTUM-LATTICE when R has the root of 2 in it. TENSOR-PRODUCT makes the composite of two
 systems, of their states and of their events. The postulate of the 1.6.0
 roadmap.")
   (:export #:projection-structure #:projection-hyperlattice #:projection-lattice
            #:projection #:projection-index
-           #:projection-quantum-hyperlattice #:projection-quantum-lattice))
+           #:projection-quantum-hyperlattice #:projection-quantum-lattice
+           #:root-two-quantum-hyperlattice #:root-two-quantum-lattice))
 
 (defpackage #:hyperlattices
   (:use)
@@ -524,6 +557,9 @@ HYPERLATTICES/CONDITIONS and the type packages. No global nicknames are
 defined. Use a package-local nickname if you want a short prefix, e.g.
 (:local-nicknames (#:hl #:hyperlattices)).")
   (:import-from #:hyperlattices/generic-interface
+                #:exact-conjugate #:exact-difference #:exact-equal-p #:exact-float #:exact-floor
+                #:exact-less-p #:exact-product #:exact-quotient #:exact-rational-part
+                #:exact-root-part #:exact-sign #:exact-sum
                 #:linear-map-terms #:make-linear-map #:place-linear-map #:transform
                 #:transform-basis #:transform-in-turn #:draw-values #:unitary-factor
                 #:axiom-violations #:boolean-p #:bottom #:bounded-p #:cardinality
@@ -610,7 +646,9 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
                 #:decoherence-quantum-hyperlattice #:quantum-hyperlattice)
   (:import-from #:hyperlattices/quantum-lattice
                 #:decoherence-quantum-lattice #:quantum-lattice)
-  (:import-from #:hyperlattices/linear-map #:linear-map)
+  (:import-from #:hyperlattices/root-two
+                #:make-root-two-number #:root-two-number)
+  (:import-from #:hyperlattices/linear-map #:linear-map #:root-two-map)
   (:import-from #:hyperlattices/tensor-train
                 #:tensor-train)
   (:import-from #:hyperlattices/flat-basis
@@ -618,7 +656,7 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
   (:import-from #:hyperlattices/projection-hyperlattice
                 #:projection #:projection-hyperlattice #:projection-index #:projection-lattice
                 #:projection-quantum-hyperlattice #:projection-quantum-lattice
-                #:projection-structure)
+                #:projection-structure #:root-two-quantum-hyperlattice #:root-two-quantum-lattice)
   (:export #:axiom-description #:axiom-violation #:axiom-violation-axiom
            #:axiom-violation-structure #:axiom-violation-witnesses #:axiom-violations
            #:boolean-lattice #:boolean-p #:bottom #:bounded-p #:cardinality
@@ -676,5 +714,9 @@ defined. Use a package-local nickname if you want a short prefix, e.g.
            #:make-projection-quantum-hyperlattice #:projection-quantum-hyperlattice
            #:projection-quantum-lattice #:projection-structure #:purity #:state-support
            #:reduced-state #:schmidt-ranks #:split-basis #:tensor-product
+           #:exact-conjugate #:exact-difference #:exact-equal-p #:exact-float #:exact-floor
+           #:exact-less-p #:exact-product #:exact-quotient #:exact-rational-part #:exact-root-part
+           #:exact-sign #:exact-sum #:make-root-two-number #:root-two-map #:root-two-number
+           #:root-two-quantum-hyperlattice #:root-two-quantum-lattice
            #:linear-map #:linear-map-terms #:make-linear-map #:place-linear-map #:transform
            #:transform-basis #:transform-in-turn #:draw-values #:unitary-factor))

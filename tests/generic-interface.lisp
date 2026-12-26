@@ -23,7 +23,7 @@
     :hyperlattices/probabilistic-lattice :hyperlattices/quantum-measure
     :hyperlattices/orthomodular-hyperlattice :hyperlattices/ortholattice
     :hyperlattices/quantum-hyperlattice :hyperlattices/quantum-lattice
-    :hyperlattices/linear-map :hyperlattices/tensor-train :hyperlattices/flat-basis
+    :hyperlattices/root-two :hyperlattices/linear-map :hyperlattices/tensor-train :hyperlattices/flat-basis
     :hyperlattices/projection-hyperlattice)
   "The packages whose external symbols HYPERLATTICES re-exports.")
 
@@ -241,7 +241,7 @@
      ((or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:factor-dimensions (object)
      ((or hyperlattices:tensor-train hyperlattices:flat-basis
-          hyperlattices:linear-map
+          hyperlattices:linear-map hyperlattices:root-two-map
           hyperlattices:projection
           hyperlattices:projection-structure)))
     (hyperlattices:basis-size (basis)
@@ -305,16 +305,22 @@
     (hyperlattices:make-projection-quantum-hyperlattice (structure state)
      (hyperlattices:projection-structure))
     (hyperlattices:density-matrix (structure)
-     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)))
     (hyperlattices:state-support (structure)
-     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)))
     (hyperlattices:purity (structure)
-     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)))
     (hyperlattices:equal-states-p (first second)
-     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)
-      (or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)
+      (or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)))
     (hyperlattices:conditional-state (structure given)
-     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)))
     (hyperlattices:split-basis (basis count)
      ((or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:tensor-product (first second)
@@ -323,30 +329,59 @@
       (or hyperlattices:projection
           hyperlattices:projection-structure)))
     (hyperlattices:reduced-state (structure positions)
-     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)))
     (hyperlattices:draw-values (structure positions number split)
-     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+     ((or hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)))
     (hyperlattices:schmidt-ranks (object)
      ((or hyperlattices:projection
-          hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+          hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)))
+    (hyperlattices:exact-rational-part (number)
+     ((or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-root-part (number)
+     ((or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-sum (x y)
+     ((or number hyperlattices:root-two-number) (or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-difference (x y)
+     ((or number hyperlattices:root-two-number) (or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-product (x y)
+     ((or number hyperlattices:root-two-number) (or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-quotient (x y)
+     ((or number hyperlattices:root-two-number) (or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-conjugate (x)
+     ((or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-equal-p (x y)
+     ((or number hyperlattices:root-two-number) (or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-sign (x)
+     ((or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-less-p (x y)
+     ((or number hyperlattices:root-two-number) (or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-floor (x)
+     ((or number hyperlattices:root-two-number)))
+    (hyperlattices:exact-float (x common-lisp:&optional prototype)
+     ((or number hyperlattices:root-two-number)))
     (hyperlattices:make-linear-map (factors terms)
      ((or integer list)))
     (hyperlattices:linear-map-terms (map)
-     (hyperlattices:linear-map))
+     ((or hyperlattices:linear-map hyperlattices:root-two-map)))
     (hyperlattices:unitary-factor (map)
-     (hyperlattices:linear-map))
+     ((or hyperlattices:linear-map hyperlattices:root-two-map)))
     (hyperlattices:place-linear-map (map positions factors)
-     (hyperlattices:linear-map))
+     ((or hyperlattices:linear-map hyperlattices:root-two-map)))
     (hyperlattices:transform-basis (map basis)
      (hyperlattices:linear-map (or hyperlattices:tensor-train hyperlattices:flat-basis)))
     (hyperlattices:transform (map object)
-     (hyperlattices:linear-map
+     ((or hyperlattices:linear-map hyperlattices:root-two-map)
       (or hyperlattices:projection
-          hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice)))
+          hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice)))
     (hyperlattices:transform-in-turn (maps object)
      (common-lisp:list
       (or hyperlattices:projection
-          hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice))))
+          hyperlattices:projection-quantum-hyperlattice hyperlattices:projection-quantum-lattice
+          hyperlattices:root-two-quantum-hyperlattice hyperlattices:root-two-quantum-lattice))))
   "Every generic function with a method on T, with its lambda list and the
 types its leading required arguments must have: the interface the tests
 hold the library to.")
@@ -369,7 +404,7 @@ file tests."
         (member (second (first-type type)))
         (array (make-array '(1 1) :initial-element 1)))))
   (ecase (first-type type)
-    (integer 2)
+    ((integer number) 2)
     (list (list (sample-of 'hyperlattices:linear-map)))
     (hyperlattices:linear-map (hyperlattices:make-linear-map 2 '(())))
     (hyperlattices:tensor-train (hyperlattices:encode-basis 'hyperlattices:tensor-train '(2) '((1 0))))
@@ -419,6 +454,7 @@ none above it a number or a name that is no instance."
     (return-from near-miss 'no-such-name))
   (ecase (first-type type)
     ((integer list) 5/2)
+    (number 'one)
     ((hyperlattices:hyperstructure hyperlattices:finite-hyperstructure hyperlattices:tensor-train
       hyperlattices:linear-map
       hyperlattices:projection hyperlattices:projection-structure hyperlattices:projection-index)

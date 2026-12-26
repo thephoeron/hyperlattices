@@ -4,7 +4,45 @@ All notable changes to HYPERLATTICES are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.3.0] - UNRELEASED
+## [2.4.0] - 2026-12-24
+
+Roadmap milestone "States with the root of 2". No exported name, package or class relation of 2.3.0
+has changed, and code written for it needs no change.
+
+### Added
+
+- Exact numbers *p* + *q*√2, for complex rationals *p* and *q*, in the new package
+  `hyperlattices/root-two`: the class `root-two-number`, `make-root-two-number`, and the generic functions
+  `exact-sum`, `exact-difference`, `exact-product`, `exact-quotient`, `exact-conjugate`, `exact-equal-p`,
+  `exact-sign`, `exact-less-p`, `exact-floor`, `exact-float`, `exact-rational-part` and `exact-root-part`. They take
+  ordinary rationals and complex rationals too, and return one wherever the result needs no √2.
+- `root-two-map`, the class of a linear map with such numbers, as the gate T needs. `make-linear-map` makes one
+  when a matrix has one in it, where it signalled an error before.
+- `root-two-quantum-hyperlattice` and `root-two-quantum-lattice`, the projections of a space with a
+  density matrix that may have √2 in it. `make-projection-quantum-hyperlattice` makes one of such a
+  state, and `transform` and `transform-in-turn` with such a map. Each generic function on states has a
+  method for them that returns the true value.
+
+### Changed
+
+- `reduced-state` of a tensor train takes far less time and memory for a few factors of many, when
+  the cuts are large: 0.08 s in place of 2 s for 2 of 16 qubits with cuts of 16, on one machine with SBCL
+  2.6.11. The state is the same.
+
+### Fixed
+
+- `transform` and `transform-in-turn` could signal an error on a tensor train whose neighbouring factors
+  have different dimensions, such as 1 and 3, when a map crosses them. That came with 2.3.0. It
+  affected no factors of equal dimensions, such as qubits, and no wrong result was found.
+
+### Documentation and tests
+
+- [docs/root-two.md](docs/root-two.md), and the states and maps on their pages.
+- The reasons, in [ROADMAP.md](ROADMAP.md#240-states-with-the-root-of-2).
+- Drawn numbers, maps, states and events against whole matrices of polynomials in an eighth root of
+  unity, and a test that goes through every exported generic function for both new classes.
+
+## [2.3.0] - 2026-12-24
 
 Roadmap milestone "Linear maps in less time". No exported name, package or class relation of
 2.2.0 has changed, and its results are the same, number for number.
@@ -59,7 +97,7 @@ Roadmap milestone "Linear maps in less time". No exported name, package or class
 - Two more sequences and a column for maps in turn in `tests/tools/map-times.lisp`, and 40 more
   deliberate breaks.
 
-## [2.2.0] - UNRELEASED
+## [2.2.0] - 2026-12-23
 
 Roadmap milestone "Linear maps where they act". No exported name, package, class relation or
 result of 2.1.0 has changed, and code written for it needs no change.
@@ -93,7 +131,7 @@ result of 2.1.0 has changed, and code written for it needs no change.
   methods the documentation asks for.
 - `tests/tools/map-times.lisp`, which prints the times above and also runs with 2.1.0.
 
-## [2.1.0] - UNRELEASED
+## [2.1.0] - 2026-12-22
 
 Roadmap milestone "Linear maps". No exported name, package or class relation of 2.0.0
 has changed, and code written for it needs no change.
@@ -136,7 +174,7 @@ has changed, and code written for it needs no change.
   [OPEN-BLACKFIRE](https://github.com/thephoeron/open-blackfire), with the quantum gates
   that make them.
 
-## [2.0.0] - UNRELEASED
+## [2.0.0] - 2026-12-22
 
 Roadmap milestone "The class hierarchy, from type theory". One type is now under
 another exactly when its axioms entail the other's, for operations that mean the same.
@@ -269,7 +307,7 @@ name is gone. What changes for code that uses them:
 - Tests of the hierarchy, against axioms written without the library, for every pair of
   types; and of the bits against finite tables, for every function on every finite type.
 
-## [1.6.0] - UNRELEASED
+## [1.6.0] - 2026-12-22
 
 Roadmap milestone 1.6.0: projection hyperlattices, a postulate of this library
 built on published results. Every symbol 1.5.0 exported is still exported, with
@@ -325,7 +363,7 @@ classes stand beside it.
   Kirkwood–Dirac distribution, and Youssef's axioms fail for the two outcomes
   of a qubit. The milestone for composites is part of 1.6.0.
 
-## [1.5.0] - UNRELEASED
+## [1.5.0] - 2026-12-21
 
 Roadmap milestone 1.5.0: orthomodular and quantum hyperlattices, a postulate
 of this library. Every symbol 1.4.0 exported is still exported, with the same
@@ -381,7 +419,7 @@ added to it.
 - `tests/tools/join-readings.lisp` takes the definitions it shares with the new
   search from the tests. What it prints is the same.
 
-## [1.4.0] - UNRELEASED
+## [1.4.0] - 2026-12-21
 
 Roadmap milestone 1.4.0: ortholattices, orthomodular lattices and quantum
 lattices, a postulate of this library. Every symbol 1.3.0 exported is still
@@ -440,7 +478,7 @@ kept, with four classes added under `lattice`.
   the new packages through `hyperlattices/internals`, which is not part of
   the API.
 
-## [1.3.0] - UNRELEASED
+## [1.3.0] - 2026-12-21
 
 Roadmap milestone 1.3.0: quantum measures, after R. D. Sorkin's quantum
 measure theory, a postulate of this library. Every symbol 1.2.0 exported is
@@ -517,7 +555,7 @@ line ends.
   keep their text on one line and print exactly what they printed before;
   the Hasse diagrams are the same, byte for byte.
 
-## [1.2.0] - UNRELEASED
+## [1.2.0] - 2026-12-20
 
 Roadmap milestone 1.2.0: probabilistic hyperlattices, a postulate of this
 library. Every symbol 1.1.0 exported is still exported, with the same
@@ -582,7 +620,7 @@ added to it.
 - `docs/probabilistic-lattice.md` said that five generic functions have
   their methods on `lattice`; there are four.
 
-## [1.1.0] - UNRELEASED
+## [1.1.0] - 2026-12-20
 
 Roadmap milestone 1.1.0: probabilistic lattices, and the library
 organized by algebraic data type around a generic interface. Every
@@ -652,7 +690,7 @@ internal helpers, which now name them through a package of their own.
 - `docs/api.md` and the tool that generated it, replaced by the pages in
   `docs/`.
 
-## [1.0.1] - UNRELEASED
+## [1.0.1] - 2026-12-19
 
 ### Added
 

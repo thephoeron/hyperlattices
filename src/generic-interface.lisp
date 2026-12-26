@@ -823,7 +823,8 @@ negative number, and all the integers together do.")
 same elements and operations, with the rational WEIGHT, from 0 to 1, on the
 first: a QUANTUM-LATTICE with the state WEIGHT s1 + (1 - WEIGHT) s2. When both
 carry a decoherence functional, so does the mixture. Two quantum hyperlattices
-with the same join make a QUANTUM-HYPERLATTICE in the same way.")
+with the same join make a QUANTUM-HYPERLATTICE in the same way. For two states on projections WEIGHT
+may be a ROOT-TWO-NUMBER.")
   (:method (first second weight)
     (declare (ignore weight))
     (%no-method-applies 'mix-states (list first second)
@@ -992,6 +993,7 @@ right: an encoded basis, a linear map, a projection, or a PROJECTION-HYPERLATTIC
                         '((or hyperlattices/tensor-train:tensor-train
                               hyperlattices/flat-basis:flat-basis
                               hyperlattices/linear-map:linear-map
+                              hyperlattices/linear-map:root-two-map
                               hyperlattices/projection-hyperlattice:projection
                               hyperlattices/projection-hyperlattice:projection-structure)))))
 
@@ -1199,13 +1201,34 @@ true when it is new. Positions count from 0 and never change.")
 
 ;;; States on projection hyperlattices
 
+(defparameter *a-state*
+  '(or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+    hyperlattices/projection-hyperlattice:projection-quantum-lattice
+    hyperlattices/projection-hyperlattice:root-two-quantum-hyperlattice
+    hyperlattices/projection-hyperlattice:root-two-quantum-lattice)
+  "The type of a structure of projections with a density matrix.")
+
+(defparameter *a-moved-object*
+  '(or hyperlattices/projection-hyperlattice:projection
+    hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
+    hyperlattices/projection-hyperlattice:projection-quantum-lattice
+    hyperlattices/projection-hyperlattice:root-two-quantum-hyperlattice
+    hyperlattices/projection-hyperlattice:root-two-quantum-lattice)
+  "The type of an event or a structure of projections with a density matrix.")
+
+(defparameter *a-map*
+  '(or hyperlattices/linear-map:linear-map hyperlattices/linear-map:root-two-map)
+  "The type of a linear map.")
+
 (defgeneric make-projection-quantum-hyperlattice (structure state)
   (:documentation "The projections of STRUCTURE with STATE, a PROJECTION-QUANTUM-HYPERLATTICE, or a
 PROJECTION-QUANTUM-LATTICE when STRUCTURE is a PROJECTION-LATTICE. STATE is one
 of three things: a density matrix, as an array of rationals and complex
 rationals; a mixture, as a list of conses of a weight and a vector, with
 rational weights that add up to 1; or one vector that PRODUCT-VECTOR or
-SUPERPOSE returned, for a pure state. Vectors need not be normalized. Signals
+SUPERPOSE returned, for a pure state. Vectors need not be normalized. A matrix, a weight or a
+vector given as a sequence may have a ROOT-TWO-NUMBER in it, and then the result is a
+ROOT-TWO-QUANTUM-HYPERLATTICE or a ROOT-TWO-QUANTUM-LATTICE. Signals
 HYPERLATTICE-ERROR for anything else.")
   (:method (structure state)
     (declare (ignore state))
@@ -1214,36 +1237,34 @@ HYPERLATTICE-ERROR for anything else.")
 
 (defgeneric density-matrix (structure)
   (:documentation "The density matrix of the state of STRUCTURE, with as many rows as the
-dimension of the space.")
+dimension of the space. An entry is a ROOT-TWO-NUMBER where it needs the root of 2.")
   (:method (structure)
     (%no-method-applies 'density-matrix (list structure)
-                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list *a-state*))))
 
 (defgeneric state-support (structure)
   (:documentation "The projection onto the range of the density matrix of STRUCTURE: the least
-event that is certain. Its rank is 1 exactly for a pure state.")
+event that is certain. Its rank is 1 exactly for a pure state. When the density matrix has the root
+of 2 in it, the range may be no event, since every event has a basis of complex rationals. The least
+certain event is then a larger one, also for a pure state.")
   (:method (structure)
     (%no-method-applies 'state-support (list structure)
-                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list *a-state*))))
 
 (defgeneric purity (structure)
   (:documentation "tr(R R) for the density matrix R of STRUCTURE: 1 for a pure state, and less
 for a mixed one.")
   (:method (structure)
     (%no-method-applies 'purity (list structure)
-                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list *a-state*))))
 
 (defgeneric equal-states-p (first second)
-  (:documentation "True when FIRST and SECOND have the same density matrix.")
+  (:documentation "True when FIRST and SECOND have the same density matrix. A state that maps with
+the root of 2 led away from the complex rationals and back is equal to the one it was, though its
+class says that it may have that root in it.")
   (:method (first second)
     (%no-method-applies 'equal-states-p (list first second)
-                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)
-                          (or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list *a-state* *a-state*))))
 
 (defgeneric conditional-state (structure given)
   (:documentation "STRUCTURE with the state after the event GIVEN was found: X R X / tr(X R), for
@@ -1253,8 +1274,7 @@ HYPERLATTICE-ERROR when GIVEN has probability 0.")
   (:method (structure given)
     (declare (ignore given))
     (%no-method-applies 'conditional-state (list structure)
-                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list *a-state*))))
 
 ;;; Composites of quantum systems
 
@@ -1290,8 +1310,7 @@ anything of the rest.")
   (:method (structure positions)
     (declare (ignore positions))
     (%no-method-applies 'reduced-state (list structure)
-                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list *a-state*))))
 
 (defgeneric draw-values (structure positions number split)
   (:documentation "What NUMBER measurements find, each of them in the state of STRUCTURE, when each
@@ -1300,15 +1319,15 @@ the values 0, 1 and so on stand for the basis vectors of a factor. Returns a fre
 conses (VALUES . COUNT), one for each list of values that is found, in increasing order, with
 how many of the measurements find it. STRUCTURE keeps its state.
 No chance is in the library. SPLIT is a function of a positive integer N and a list of
-probabilities, which add up to 1. It decides how many of N independent draws find each of as
+probabilities, which add up to 1, each a rational or, for a state with the root of 2 in it, a
+ROOT-TWO-NUMBER. It decides how many of N independent draws find each of as
 many values, and returns the list of these numbers. It is called only where more than one value
 is possible, for the first factor first. Signals HYPERLATTICE-ERROR for wrong POSITIONS and for
 an answer of SPLIT that can't be.")
   (:method (structure positions number split)
     (declare (ignore positions number split))
     (%no-method-applies 'draw-values (list structure)
-                        '((or hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list *a-state*))))
 
 (defgeneric schmidt-ranks (object)
   (:documentation "For a pure state or a projection of rank 1, the Schmidt rank at the cut after
@@ -1317,9 +1336,82 @@ side of the cut, whose sum the vector is. It is entangled across a cut exactly
 when that is more than 1. Signals HYPERLATTICE-ERROR at any other rank.")
   (:method (object)
     (%no-method-applies 'schmidt-ranks (list object)
-                        '((or hyperlattices/projection-hyperlattice:projection
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list *a-moved-object*))))
+
+;;; Exact numbers with the root of 2
+
+(defparameter *an-exact-number* '(or number hyperlattices/root-two:root-two-number)
+  "The type that the arguments of the functions on exact numbers have.")
+
+(defgeneric exact-rational-part (number)
+  (:documentation "The part p of NUMBER = p + q times the root of 2, for a rational, a complex
+rational or a ROOT-TWO-NUMBER: a rational or a complex rational. A float is a TYPE-ERROR here and
+in every function on exact numbers.")
+  (:method (number)
+    (%no-method-applies 'exact-rational-part (list number) (list *an-exact-number*))))
+
+(defgeneric exact-root-part (number)
+  (:documentation "The part q of NUMBER = p + q times the root of 2, which is 0 for a rational or a
+complex rational.")
+  (:method (number)
+    (%no-method-applies 'exact-root-part (list number) (list *an-exact-number*))))
+
+(defgeneric exact-sum (x y)
+  (:documentation "X + Y, for rationals, complex rationals and ROOT-TWO-NUMBERs. Like the results of
+the other functions on them it is a ROOT-TWO-NUMBER only when it needs the root of 2.")
+  (:method (x y)
+    (%no-method-applies 'exact-sum (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-difference (x y)
+  (:documentation "X - Y, for numbers as in EXACT-SUM.")
+  (:method (x y)
+    (%no-method-applies 'exact-difference (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-product (x y)
+  (:documentation "X times Y, for numbers as in EXACT-SUM.")
+  (:method (x y)
+    (%no-method-applies 'exact-product (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-quotient (x y)
+  (:documentation "X / Y, for numbers as in EXACT-SUM. Signals DIVISION-BY-ZERO when Y is 0.")
+  (:method (x y)
+    (%no-method-applies 'exact-quotient (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-conjugate (x)
+  (:documentation "The complex conjugate of X, a number as in EXACT-SUM.")
+  (:method (x)
+    (%no-method-applies 'exact-conjugate (list x) (list *an-exact-number*))))
+
+(defgeneric exact-equal-p (x y)
+  (:documentation "True when X and Y, numbers as in EXACT-SUM, are equal. = takes no
+ROOT-TWO-NUMBER, and EQUALP tells two of them apart that are equal.")
+  (:method (x y)
+    (%no-method-applies 'exact-equal-p (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-sign (x)
+  (:documentation "-1, 0 or 1, the sign of the real number X, a rational or a ROOT-TWO-NUMBER.
+It is exact, however near to 0 X is.")
+  (:method (x)
+    (%no-method-applies 'exact-sign (list x) (list *an-exact-number*))))
+
+(defgeneric exact-less-p (x y)
+  (:documentation "True when X < Y, for two real numbers as in EXACT-SIGN.")
+  (:method (x y)
+    (%no-method-applies 'exact-less-p (list x y) (list *an-exact-number* *an-exact-number*))))
+
+(defgeneric exact-floor (x)
+  (:documentation "The greatest integer that is at most the real number X, as in EXACT-SIGN, and as
+a second value what X has above it.")
+  (:method (x)
+    (%no-method-applies 'exact-floor (list x) (list *an-exact-number*))))
+
+(defgeneric exact-float (x &optional prototype)
+  (:documentation "A float near X, a number as in EXACT-SUM, or a complex number of two of them, in
+the format of PROTOTYPE, which is a double float unless it is given. For showing a result: nothing
+in the library computes with floats.")
+  (:method (x &optional prototype)
+    (declare (ignore prototype))
+    (%no-method-applies 'exact-float (list x) (list *an-exact-number*))))
 
 ;;; Linear maps
 
@@ -1329,7 +1421,8 @@ TERMS. FACTORS is a list of the dimensions of the spaces, or one dimension. A
 term is a list of conses of the position of a factor, counted from 0, and a
 square matrix of rationals and complex rationals, and stands for the tensor
 product of its matrices with 1 on every other factor. So the term () is the
-identity, and no terms at all are the map to 0.")
+identity, and no terms at all are the map to 0. When a matrix has a ROOT-TWO-NUMBER in it, the map
+is a ROOT-TWO-MAP, and otherwise a LINEAR-MAP.")
   (:method (factors terms)
     (declare (ignore terms))
     (%no-method-applies 'make-linear-map (list factors) '((or integer list)))))
@@ -1338,15 +1431,15 @@ identity, and no terms at all are the map to 0.")
   (:documentation "The terms of MAP, a list as MAKE-LINEAR-MAP takes it. Don't change it, nor its
 matrices.")
   (:method (map)
-    (%no-method-applies 'linear-map-terms (list map) '(hyperlattices/linear-map:linear-map))))
+    (%no-method-applies 'linear-map-terms (list map) (list *a-map*))))
 
 (defgeneric unitary-factor (map)
   (:documentation "The number c > 0 with U* U = c for the linear MAP U, or NIL when there is none.
 U is then a unitary map times the root of c, which no projection shows. These are
 the linear maps that keep the orthocomplement of the projections, besides their
-order, meet, span and superposition join.")
+order, meet, span and superposition join. That of a ROOT-TWO-MAP may be a ROOT-TWO-NUMBER.")
   (:method (map)
-    (%no-method-applies 'unitary-factor (list map) '(hyperlattices/linear-map:linear-map))))
+    (%no-method-applies 'unitary-factor (list map) (list *a-map*))))
 
 (defgeneric place-linear-map (map positions factors)
   (:documentation "The linear MAP on some of FACTORS, a list of dimensions, with 1 on the others.
@@ -1355,7 +1448,7 @@ POSITIONS lists where the factors of MAP go, in their order, each position count
 MAP is placed.")
   (:method (map positions factors)
     (declare (ignore positions factors))
-    (%no-method-applies 'place-linear-map (list map) '(hyperlattices/linear-map:linear-map))))
+    (%no-method-applies 'place-linear-map (list map) (list *a-map*))))
 
 (defgeneric transform-basis (map basis)
   (:documentation "The images of the vectors of BASIS under the linear MAP, exactly and in their
@@ -1371,15 +1464,13 @@ For a projection it is the projection onto the image of its range, and K must ha
 a UNITARY-FACTOR. For a structure with the density matrix R it is the same
 structure with the state K R K* / tr(K R K*), and a second value, that trace. The
 trace is the UNITARY-FACTOR when there is one. For a projection K it is the
-probability of K, and the state is that of CONDITIONAL-STATE. Signals
-HYPERLATTICE-ERROR for a projection when K has no UNITARY-FACTOR, and for a state
-that K takes to 0.")
+probability of K, and the state is that of CONDITIONAL-STATE. A ROOT-TWO-MAP takes a structure
+with a state to a ROOT-TWO-QUANTUM-HYPERLATTICE or a ROOT-TWO-QUANTUM-LATTICE. Signals
+HYPERLATTICE-ERROR for a projection when K has no UNITARY-FACTOR or when the image of its range has
+no basis of complex rationals, and for a state that K takes to 0.")
   (:method (map object)
     (%no-method-applies 'transform (list map object)
-                        '(hyperlattices/linear-map:linear-map
-                          (or hyperlattices/projection-hyperlattice:projection
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list *a-map* *a-moved-object*))))
 
 (defgeneric transform-in-turn (maps object)
   (:documentation "The image of OBJECT under each of the list MAPS, one after another, the first
@@ -1392,7 +1483,4 @@ HYPERLATTICE-ERROR for a projection when one of MAPS has no UNITARY-FACTOR, and 
 MAPS take to 0.")
   (:method (maps object)
     (%no-method-applies 'transform-in-turn (list maps object)
-                        '(list
-                          (or hyperlattices/projection-hyperlattice:projection
-                              hyperlattices/projection-hyperlattice:projection-quantum-hyperlattice
-                              hyperlattices/projection-hyperlattice:projection-quantum-lattice)))))
+                        (list 'list *a-moved-object*))))

@@ -239,7 +239,7 @@ instances of their own."
       (let ((class (find-class name nil)))
         (when (and class
                    (not (eq name 'hyperstructure))
-                   (not (search "PROJECTION" (symbol-name name)))
+                   (not (subtypep class 'projection-structure))
                    (subtypep class 'encoded-set))
           (push name names))))))
 

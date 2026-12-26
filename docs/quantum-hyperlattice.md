@@ -38,7 +38,8 @@ orthomodular-hyperlattice
     ├── quantum-lattice
     └── decoherence-quantum-hyperlattice
         ├── decoherence-quantum-lattice
-        └── projection-quantum-hyperlattice
+        ├── projection-quantum-hyperlattice
+        └── root-two-quantum-hyperlattice
 ```
 
 ## The classes
