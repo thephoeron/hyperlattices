@@ -64,7 +64,8 @@ their bases, `linear-map` and `root-two-map`, which act on them, and `root-two-n
 
 ## Loading
 
-From [Quicklisp](https://www.quicklisp.org/beta/), or with a checkout in
+From [Quicklisp](https://www.quicklisp.org/beta/), or for the latest version
+from [Ultralisp](https://ultralisp.org/) or a checkout in
 `~/quicklisp/local-projects/`:
 
 ```

@@ -142,8 +142,18 @@ The library is in [Quicklisp](https://www.quicklisp.org/beta/):
 ```
 
 Quicklisp's dist of 2026-12-26 has version 2.3.0. The numbers with √2 came
-after it, in 2.4.0. To have them before the next dist, clone this repository
-into `~/quicklisp/local-projects/`, and the same form loads your copy instead.
+after it, in 2.4.0. To have them before the next dist, add
+[Ultralisp](https://ultralisp.org/), which follows this repository, to
+Quicklisp:
+
+```lisp
+(ql-dist:install-dist "http://dist.ultralisp.org/" :prompt nil)
+```
+
+In a new session, the same `ql:quickload` loads the latest version. Quicklisp
+then takes any other library that Ultralisp has from there too. If you would
+rather not, clone this repository into `~/quicklisp/local-projects/`, and the
+same form loads your copy instead.
 
 ## Quick start
 
