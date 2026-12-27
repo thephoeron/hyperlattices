@@ -558,8 +558,7 @@ included.
 
 ## Running the Tests
 
-The tests use [cl-falsify][], which is not in Quicklisp yet: clone it into
-`~/quicklisp/local-projects/` first. Then:
+The tests use [cl-falsify][], which `ql:quickload` fetches with them:
 
 ```lisp
 (ql:quickload "hyperlattices/test")
