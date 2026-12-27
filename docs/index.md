@@ -64,12 +64,15 @@ their bases, `linear-map` and `root-two-map`, which act on them, and `root-two-n
 
 ## Loading
 
-With the checkout where ASDF can find it, or from Quicklisp:
+From [Quicklisp](https://www.quicklisp.org/beta/), or for the latest version
+from [Ultralisp](https://ultralisp.org/) or a checkout in
+`~/quicklisp/local-projects/`:
 
 ```
-(asdf:load-system "hyperlattices")
-(asdf:test-system "hyperlattices")
+(ql:quickload "hyperlattices")
 ```
+
+[Testing](testing.md) says how to run the tests.
 
 ## Quick start
 

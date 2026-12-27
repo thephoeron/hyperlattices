@@ -133,10 +133,32 @@ counterexample for each pair of types without one. A type says which
 axioms hold, and nothing about how the elements are kept. The probabilistic and quantum
 types below have [a diagram with all 33](./docs/hyperstructure.md).
 
+## Installing
+
+The library is in [Quicklisp](https://www.quicklisp.org/beta/):
+
+```lisp
+(ql:quickload "hyperlattices")
+```
+
+Quicklisp's dist of 2026-12-26 has version 2.3.0. The numbers with √2 came
+after it, in 2.4.0. To have them before the next dist, add
+[Ultralisp](https://ultralisp.org/), which follows this repository, to
+Quicklisp:
+
+```lisp
+(ql-dist:install-dist "http://dist.ultralisp.org/" :prompt nil)
+```
+
+In a new session, the same `ql:quickload` loads the latest version. Quicklisp
+then takes any other library that Ultralisp has from there too. If you would
+rather not, clone this repository into `~/quicklisp/local-projects/`, and the
+same form loads your copy instead.
+
 ## Quick start
 
 ```lisp
-(asdf:load-system "hyperlattices")
+(ql:quickload "hyperlattices")
 (defpackage #:demo (:use #:cl) (:local-nicknames (#:hl #:hyperlattices)))
 (in-package #:demo)
 
@@ -558,13 +580,15 @@ included.
 
 ## Running the Tests
 
-The tests use [cl-falsify][], which is not in Quicklisp yet: clone it into
-`~/quicklisp/local-projects/` first. Then:
+The tests use [cl-falsify][], which `ql:quickload` fetches with them:
 
 ```lisp
 (ql:quickload "hyperlattices/test")
 (asdf:test-system "hyperlattices")
 ```
+
+The suite needs more memory than the 1 GB that sbcl.org's SBCL takes unless told
+otherwise: start it with `sbcl --dynamic-space-size 4GB`, as CI does.
 
 Each test states the prediction it could falsify and records its seed, so any
 failure can be replayed. Property tests compare the library with reference
