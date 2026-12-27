@@ -1,9 +1,8 @@
 # Testing
 
 The tests are in `tests/`, in the system `hyperlattices/test`, and use
-[cl-falsify](https://github.com/thephoeron/cl-falsify). cl-falsify is not
-in Quicklisp yet, so clone it into `~/quicklisp/local-projects/` first.
-Then:
+[cl-falsify](https://github.com/thephoeron/cl-falsify). `ql:quickload`
+fetches it with them:
 
 ```
 (ql:quickload "hyperlattices/test")
@@ -11,6 +10,9 @@ Then:
 ```
 
 or `(cl-falsify:run 'hyperlattices-test:all)` for a report at the REPL.
+
+The suite needs more memory than the 1 GB that sbcl.org's SBCL takes unless told
+otherwise: start it with `sbcl --dynamic-space-size 4GB`, as CI does.
 
 Each test states the prediction it could falsify and records its seed, so
 that any failure can be replayed. Property tests compare the library with
