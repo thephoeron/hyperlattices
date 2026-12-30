@@ -1973,6 +1973,14 @@ before a literature search for it, which `papers/README.md` records.
 The last milestone reviews all of the library, its tests and its documentation,
 to find what the milestones missed. No paper is submitted before it is done.
 
+## Later: linear algebra from EigenLisp
+
+HYPERLATTICES has matrix code of its own, for projections, states and linear maps, and so does
+OPEN-BLACKFIRE. The standard libraries of EigenLisp are to have linear algebra in portable Common Lisp, for
+exact rationals too. Once they exist, our own code moves to them, as far as they cover it. Whether they will
+have numbers *p* + *q*√2 is not settled, and what needs those stays here until they do. There is no date for
+this.
+
 ## Open questions
 
 - Which hyper-valuation reading (A, B or C) a probabilistic hyperlattice
