@@ -19,7 +19,7 @@ not a published definition. It is an orthomodular hyperlattice with infinitely m
 elements. The roadmap has the proof, and says in what sense its
 events, states and dynamics are those of quantum mechanics.
 
-![Hasse diagram of the projections of a qubit along three axes, with those in the join of |0> and |1> marked: |+>, |->, |+i>, |-i> and 1](assets/images/hasse/qubit-projections.svg)
+![Hasse diagram of the projections of a qubit along three axes, with those in the join of the rays of 0 and 1 marked: the rays of +, -, +i and -i, and the greatest element](assets/images/hasse/qubit-projections.svg)
 
 These are eight of the projections of a qubit. The marked ones are in
 |0⟩ ∨ |1⟩: every superposition of the two, and the identity.
@@ -270,7 +270,7 @@ quasiprobability of R. On a finite [quantum lattice](quantum-lattice.md) a state
 is a table of values, and some tables belong to no quantum system. Here the
 state is made from vectors or from a matrix, so it is always quantum.
 
-![Hasse diagram of the projections of a qubit along three axes with their probabilities in the state 3/5 |0> + 4i/5 |1>: 9/25 and 16/25 along z, 1/2 and 1/2 along x, 49/50 and 1/50 along y](assets/images/hasse/qubit-state.svg)
+![Hasse diagram of the projections of a qubit along three axes with their probabilities in the state with the amplitudes 3/5 and 4i/5: 9/25 and 16/25 along z, 1/2 and 1/2 along x, 49/50 and 1/50 along y](assets/images/hasse/qubit-state.svg)
 
 R is kept as a basis of its range and a matrix on that basis, in a form that
 depends on R alone. So a pure state costs one vector, whatever the dimension,
@@ -404,7 +404,7 @@ product of their spaces. Its events and states include all the entangled ones,
 which no combination of finite [quantum lattices](quantum-lattice.md) in this
 library has.
 
-![Hasse diagram of events of two qubits with their probabilities in the Bell state (|00> + |11>)/sqrt 2, with those in the join of |00> and |11> marked: the Bell events P+ and P- and the event E that both bits are equal](assets/images/hasse/two-qubits.svg)
+![Hasse diagram of events of two qubits with their probabilities in the Bell state 00 + 11, scaled, with those in the join of 00 and 11 marked: the Bell events P+ and P- and the event E that both bits are equal](assets/images/hasse/two-qubits.svg)
 
 Ten events of two qubits, with their probabilities in the Bell state
 |00⟩ + |11⟩, scaled. *P+* and *P−* are the events |00⟩ ± |11⟩, *E* says that both

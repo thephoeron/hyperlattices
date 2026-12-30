@@ -7,12 +7,13 @@ A **quantum measure** is the postulate of milestone 1.3.0 of
 [ROADMAP.md](https://github.com/thephoeron/hyperlattices/blob/main/ROADMAP.md),
 after R. D. Sorkin's quantum measure theory. Sorkin measures sets of
 histories, and for mutually disjoint sets *A*, *B*, *C* he defines the
-interference terms
+interference terms below, where μ(*A*) is the measure of *A*, which he writes
+as |*A*|:
 
-- I₁(*A*) = |*A*|,
-- I₂(*A*, *B*) = |*A* ⊔ *B*| − |*A*| − |*B*|,
-- I₃(*A*, *B*, *C*) = |*A* ⊔ *B* ⊔ *C*| − |*A* ⊔ *B*| − |*B* ⊔ *C*| −
-  |*A* ⊔ *C*| + |*A*| + |*B*| + |*C*|.
+- I₁(*A*) = μ(*A*),
+- I₂(*A*, *B*) = μ(*A* ⊔ *B*) − μ(*A*) − μ(*B*),
+- I₃(*A*, *B*, *C*) = μ(*A* ⊔ *B* ⊔ *C*) − μ(*A* ⊔ *B*) − μ(*B* ⊔ *C*) −
+  μ(*A* ⊔ *C*) + μ(*A*) + μ(*B*) + μ(*C*).
 
 I₂ = 0 is classical additivity. I₃ = 0 without I₂ = 0 is the level of
 quantum mechanics: the measure of two disjoint sets need not be the sum of
@@ -317,7 +318,7 @@ the state ρ gives D(*S*, *T*) = Tr(C_*S* ρ C_*T*†). For
 (3/10, −3/10) and (−2/5, 2/5), and μ of a set is the squared norm of their
 sum:
 
-![Hasse diagram of the sets of four two-time histories of a qubit, with the quantum measure of 3/5 |0> + 4/5 |1>](assets/images/hasse/b4-histories.svg)
+![Hasse diagram of the sets of four two-time histories of a qubit, with the quantum measure of the qubit with the amplitudes 3/5 and 4/5](assets/images/hasse/b4-histories.svg)
 
 μ(*a*) + μ(*b*) = 9/50 + 16/50, but μ(*ab*) = 49/50: the two ways of
 reaching |+⟩ interfere, with I₂ = 12/25. Coarser sets follow the first time

@@ -179,10 +179,11 @@ rationals. The library checks that the projectors are projectors, that those
 of a block add up to the identity, that they are ordered as the elements are,
 and that ρ is a density matrix; anything else signals `hyperlattice-error`.
 
-A qubit in the state 3/5 |0⟩ + 4*i*/5 |1⟩, measured along *z* (the atoms 1 and
-−1, for |0⟩ and |1⟩) and along *x* (2 and −2, for |+⟩ and |−⟩):
+A qubit is measured along two axes, *z* and *x*. Its state is
+3/5 |0⟩ + 4*i*/5 |1⟩. The atoms 1 and −1 stand for |0⟩ and |1⟩, along *z*, and
+the atoms 2 and −2 for |+⟩ and |−⟩, along *x*:
 
-![Hasse diagram of MO2 with the Born probabilities of 3/5 |0> + 4i/5 |1>](assets/images/hasse/mo2-qubit.svg)
+![Hasse diagram of MO2 with the Born probabilities of the qubit with the amplitudes 3/5 and 4i/5](assets/images/hasse/mo2-qubit.svg)
 
 ```lisp
 (defun matrix (&rest rows)
@@ -291,7 +292,8 @@ The state alone does not fix the qubit above, because no measurement along
 (aref (representing-density-matrix *qubit* *z-and-x*) 0 1)     ; => #C(0 -12/25)
 ```
 
-And `*sure*`, certain of both |0⟩ and |+⟩, is a state that no qubit has:
+And `*sure*` is a state that no qubit has, since it is certain of an outcome
+along *z* and of one along *x*, |0⟩ and |+⟩:
 
 ```lisp
 (representing-density-matrix *sure* *z-and-x*)  ; => NIL, :NONE

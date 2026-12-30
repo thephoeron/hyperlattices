@@ -138,7 +138,7 @@ since a map with a `unitary-factor` permutes its elements, and signals a `type-e
 ;; => #2A((1/2 0 0 1/2) (0 0 0 0) (0 0 0 0) (1/2 0 0 1/2))
 ```
 
-![Hasse diagram of the projections of a qubit along three axes, each with its image under Hadamard beside it: |0> and |+> change places, so do |1> and |->, and |+i> and |-i>, while 0 and 1 stay](assets/images/hasse/qubit-hadamard.svg)
+![Hasse diagram of the projections of a qubit along three axes, each with its image under Hadamard beside it: the rays of 0 and + change places, so do those of 1 and -, and those of +i and -i, while the least and the greatest element stay](assets/images/hasse/qubit-hadamard.svg)
 
 The diagram has the image of each event beside it. 0 and 1 stay, and each pair of
 orthogonal rays goes to another such pair.
